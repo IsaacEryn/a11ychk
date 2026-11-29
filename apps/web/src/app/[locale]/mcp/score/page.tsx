@@ -1,5 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
-import { CopyBlock } from "./CopyBlock";
+import { CopyBlock, PRE } from "./CopyBlock";
 import { CONTENT, type Block, type CopyLabels } from "./content";
 import { Inline } from "./Inline";
 import { scoreGuideMetadata } from "./metadata";
@@ -43,14 +43,12 @@ function Blocks({ blocks, copy }: { blocks: Block[]; copy: CopyLabels }) {
         }
         if (b.type === "code") {
           if (b.copy) return <CopyBlock key={i} label={b.label} code={b.code} labels={copy} />;
-          // 출력 예시는 줄 모양을 지켜야 읽힌다. 접지 않고 가로로 넘기되 키보드로 밀어 볼 수 있게 초점을 받는다
+          // 출력 예시도 줄을 접는다. 가로로 넘기려면 키보드로 밀어 볼 수 있게 초점을 받아야 하는데,
+          // 그러면 이름도 역할도 없는 탭 정지가 하나 생긴다. 열을 맞춘 출력이 아니라 접혀도 읽힌다
           return (
             <div key={i} className="mt-3">
-              <p className="text-xs font-semibold text-[var(--color-ink-soft)]">{b.label}</p>
-              <pre
-                tabIndex={0}
-                className="mt-1.5 overflow-x-auto rounded border-[1.5px] border-[var(--color-line)] bg-[var(--color-paper-warm)] p-3 text-sm leading-normal"
-              >
+              <p className="text-sm font-semibold text-[var(--color-ink-soft)]">{b.label}</p>
+              <pre className={PRE}>
                 <code>{b.code}</code>
               </pre>
             </div>

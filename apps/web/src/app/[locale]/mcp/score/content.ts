@@ -116,7 +116,7 @@ const ko: GuideContent = {
           id: "setup-agent",
           heading: "AI 도구에 맡기기",
           blocks: [
-            { type: "p", text: "쓰시는 AI 도구에 아래 문장을 붙여 넣으시면 도구가 문서를 읽고 설정합니다." },
+            { type: "p", text: "쓰시는 AI 도구에 다음 문장을 붙여 넣으시면 도구가 문서를 읽고 설정합니다." },
             {
               type: "code",
               lang: "text",
@@ -126,7 +126,7 @@ const ko: GuideContent = {
             },
             {
               type: "p",
-              text: "웹 문서를 읽지 못하는 도구라면 위 주소의 파일을 내려받아 대화에 넣고 같은 말을 하시면 됩니다. 설정이 끝나면 도구가 확인용 화면 하나를 재어 보고 결과를 알려 줍니다.",
+              text: "웹 문서를 읽지 못하는 도구라면 문장에 적힌 주소의 파일을 내려받아 대화에 넣고 같은 말을 하시면 됩니다. 설정이 끝나면 도구가 확인용 화면 하나를 재어 보고 결과를 알려 줍니다.",
             },
           ],
         },
@@ -227,7 +227,7 @@ const ko: GuideContent = {
       blocks: [
         {
           type: "p",
-          text: "수치만 보아서는 무엇을 어떻게 만든 결과인지 알 수 없습니다. 아래를 함께 적어 주시면 서로 견주기 쉽습니다.",
+          text: "수치만 보아서는 무엇을 어떻게 만든 결과인지 알 수 없습니다. 다음 항목을 함께 적어 주시면 서로 견주기 쉽습니다.",
         },
         {
           type: "table",
@@ -244,7 +244,7 @@ const ko: GuideContent = {
         },
         {
           type: "p",
-          text: "터미널 명령으로 만든 JSON 파일을 그대로 올리셔도 됩니다. 위 표에서 검사 도구 버전과 수치는 그 안에 들어 있습니다.",
+          text: "터미널 명령으로 만든 JSON 파일을 그대로 올리셔도 됩니다. 표에 적은 것 가운데 검사 도구 버전과 수치는 그 파일에 들어 있습니다.",
         },
       ],
     },
@@ -327,7 +327,7 @@ const en: GuideContent = {
           id: "setup-agent",
           heading: "Let your AI tool do it",
           blocks: [
-            { type: "p", text: "Paste the lines below into your AI tool. It reads the document and sets things up." },
+            { type: "p", text: "Paste this text into your AI tool. It reads the document and sets things up." },
             {
               type: "code",
               lang: "text",
@@ -337,7 +337,7 @@ const en: GuideContent = {
             },
             {
               type: "p",
-              text: "The setup document is written in Korean. If your tool cannot read web pages, download the file at that address, add it to the conversation, and say the same thing. When setup is done, the tool scores one test screen and reports the result.",
+              text: "The setup document is written in Korean. If your tool cannot read web pages, download the file at the address in that text, add it to the conversation, and say the same thing. When setup is done, the tool scores one test screen and reports the result.",
             },
           ],
         },
@@ -350,7 +350,7 @@ const en: GuideContent = {
             { type: "code", lang: "bash", label: "Command for Codex", copy: true, code: CMD_CODEX },
             {
               type: "p",
-              text: `Cursor, Gemini CLI, Claude Desktop, and GitHub Copilot need an entry in a config file. Step 2 of the [setup document](${SETUP_DOC}) lists the file location and the entry for each tool.`,
+              text: `Cursor, Gemini CLI, Claude Desktop, and GitHub Copilot need an entry in a config file. Step 2 of the [setup document (in Korean)](${SETUP_DOC}) lists the file location and the entry for each tool.`,
             },
             {
               type: "p",
@@ -438,7 +438,7 @@ const en: GuideContent = {
       blocks: [
         {
           type: "p",
-          text: "Numbers alone do not say what was built or how. Noting the items below makes results easier to compare.",
+          text: "Numbers alone do not say what was built or how. Noting the following items makes results easier to compare.",
         },
         {
           type: "table",
@@ -455,7 +455,7 @@ const en: GuideContent = {
         },
         {
           type: "p",
-          text: "You can also share the JSON file from the terminal command as it is. It already holds the tool version and the figures from the table above.",
+          text: "You can also share the JSON file from the terminal command as it is. Of the items in the table, it already holds the tool version and the figures.",
         },
       ],
     },
