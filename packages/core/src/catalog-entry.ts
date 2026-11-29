@@ -14,6 +14,7 @@ export * from "./catalog/stats";
 export * from "./manual/manualChecks";
 export * from "./report/aggregate";
 export * from "./report/aiFix";
+export * from "./report/kwcagPageRate";
 export * from "./report/siteChecks";
 export * from "./crawler/urlTemplate";
 export * from "./util/locale";
