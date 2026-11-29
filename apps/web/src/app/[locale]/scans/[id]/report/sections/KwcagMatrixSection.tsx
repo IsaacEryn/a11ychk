@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import {
   KWCAG_BY_SLUG,
   KWCAG_PRINCIPLE_LABEL,
+  kwcagRateApplicable,
   pickLocale as pick,
   type ScanSummary,
   type WcagOutcome,
@@ -150,7 +151,7 @@ export async function KwcagMatrixSection({
                     <span className="blind-ph text-[var(--color-ink-faint)]">—</span>
                     <span className="blind-mask">
                       {(() => {
-                        const applicable = row.status === "pass" || row.status === "fail" || row.status === "review";
+                        const applicable = kwcagRateApplicable(row.status);
                         const rate = kwcagRates.get(row.itemId)?.rate;
                         if (!applicable || rate == null) return <span className="text-[var(--color-ink-faint)]">—</span>;
                         return (

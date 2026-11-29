@@ -1,5 +1,5 @@
 import "server-only";
-import type { KwcagMatrixRow } from "@a11ychk/core/catalog";
+import { kwcagRateApplicable, type KwcagMatrixRow } from "@a11ychk/core/catalog";
 import type { ReviewValue } from "./ReviewCell";
 import type { KwcagPageRate } from "./kwcagPageRate";
 
@@ -52,7 +52,7 @@ function itemRate(
     }
     // cannotTell 등 — 자동 측정치가 있으면 사용
   }
-  if ((row.status === "pass" || row.status === "fail" || row.status === "review") && pageRate?.rate != null) {
+  if (kwcagRateApplicable(row.status) && pageRate?.rate != null) {
     return pageRate.rate;
   }
   return null; // manual·not-applicable이고 판정도 없음 — 평가 근거 없음

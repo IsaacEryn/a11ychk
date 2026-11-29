@@ -5,6 +5,7 @@ import {
   getRuleEntry,
   kwcagItemsOf,
   kwcagNoListLabel,
+  kwcagRateApplicable,
   normalizeKwcagMatrix,
   normalizeReviewRows,
   type Impact,
@@ -149,7 +150,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const item = KWCAG_BY_SLUG.get(row.itemId);
       if (!item) continue;
       const r = rates.get(row.itemId);
-      const rateApplicable = row.status === "pass" || row.status === "fail" || row.status === "review";
+      const rateApplicable = kwcagRateApplicable(row.status);
       rows.push(
         [
           item.serial,
