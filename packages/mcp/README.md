@@ -81,6 +81,8 @@ instead of the latest release, and the server exited with
 | `scan_page` | Audit one page — compliance rate, violations with Korean fix guides | required |
 | `scan_pages` | Audit up to 10 pages at once | required |
 | `scan_dir` | Audit static HTML files in a local folder, collected recursively (up to 10) | required |
+| `score_pages` | Figures only for up to 10 pages — overall rate, per-checkpoint KWCAG page rates, WCAG outcomes | required |
+| `score_dir` | Figures only for static HTML files in a local folder (up to 10) | required |
 | `crawl_sample` | Collect a representative page sample (sitemap/links, robots-aware) | no |
 | `get_fix_guide` | Remediation guide + WCAG/KWCAG mapping for a rule | no |
 | `kwcag_checkpoint` | One of KWCAG 2.2's 33 checkpoints: how to test, mapped rules | no |
@@ -92,6 +94,43 @@ advisories and excluded from the compliance rate — the same judgment used by t
 audio or video count WCAG 1.2.x as not applicable, and multi-page scans add site-level checks
 (duplicate titles, multiple ways, consistent navigation) to the rate; failed ones are listed in
 `siteCheckFailures`.
+
+### Figures only (`score_pages`, `score_dir`, `score` command)
+
+When you measure the same output repeatedly, or compare results across people, you want numbers
+rather than fix guides. The `score_*` tools run the same audit as `scan_*` and return only:
+
+- `automatedComplianceRate` — the same value as `complianceRate` from `scan_*` (`null` when no page
+  could be scanned), with `criteria` giving the counts behind it
+- `kwcag[]` — all 33 KWCAG checkpoints with `status`, `violatedPages`, and `pageRate`
+  (pages without a violation ÷ pages scanned, the same formula as the a11ychk.com report).
+  A violation found by a site-level check, such as every page sharing one title, counts against
+  every scanned page
+- `wcag[]` — the outcome for each WCAG 2.2 A/AA success criterion
+- `tool` — the `@a11ychk/mcp` and axe-core versions that produced the figures
+- `truncated` — `true` when there were more targets than one call takes (10 for the tools, 100 for
+  the command) and only the first ones were scored; `failedUrls` lists pages that could not be opened
+
+`pageRate` is `null` for checkpoints that were not judged automatically: no automated rule exists,
+or the rules cover the checkpoint only partly and a person still has to check. Each call treats its
+pages as one site, so score unrelated outputs separately; a URL given twice is scored once. Pin
+the version when several people measure (`npx -y @a11ychk/mcp@0.3.0`); rules change between
+releases. Each release pins one exact axe-core version, so the same `@a11ychk/mcp` version always
+runs the same engine.
+
+The same figures are available from a terminal, without a model in the loop:
+
+```bash
+npx -y @a11ychk/mcp@0.3.0 score ./out            # JSON on stdout
+npx -y @a11ychk/mcp@0.3.0 score ./out --text     # human-readable summary
+```
+
+Targets can be folders, HTML files, or URLs (up to 100 pages per run). Progress and errors go to
+stderr. Exit code is 0 when every target was scored, 1 when any target could not be scanned (figures
+for the rest are still printed), 2 on bad arguments.
+
+To let an AI coding tool set this up by itself, hand it
+[docs/mcp-agent-setup.md](https://github.com/IsaacEryn/a11ychk/blob/main/docs/mcp-agent-setup.md).
 
 ## Why KWCAG?
 
