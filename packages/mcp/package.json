@@ -42,9 +42,10 @@
     "axe-core",
     "웹접근성"
   ],
+  "//axe-core": "axe-core만 범위(^)가 아니라 정확한 버전으로 적는다. 이 패키지는 lockfile 없이 npm으로 설치되므로, 범위로 적으면 같은 @a11ychk/mcp 버전도 설치한 날에 따라 axe-core가 달라져 규칙과 수치가 갈린다. 버전은 루트 lockfile(웹·Action이 쓰는 것)과 같아야 한다 — tests/axePin.test.ts가 확인한다.",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "axe-core": "^4.10.3",
+    "axe-core": "4.12.1",
     "playwright-core": "^1.53.0",
     "undici": "^8.7.0",
     "zod": "^3.25.0"
