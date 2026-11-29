@@ -22,6 +22,10 @@ const ROUTES = [
   ["/en", 200, "영문 홈"],
   ["/ko/about", 200, "정적 공개 페이지"],
   ["/ko/bot", 200, "크롤러 안내(검사 UA가 가리키는 주소)"],
+  // 주소를 받은 사람만 여는 안내 — 사이트맵·메뉴에 없어 여기서 보지 않으면 깨져도 아무도 모른다
+  ["/ko/mcp/score", 200, "수치 검사 안내(주소로만 여는 페이지)"],
+  ["/en/mcp/score", 200, "수치 검사 안내(영문)"],
+  ["/ko/mcp", 404, "수치 검사 안내의 윗 경로에는 페이지 없음"],
   ["/ko/guide", 200, "가이드 허브"],
   ["/ko/guide/alternative-text", 200, "가이드 항목 상세(슬러그 해석)"],
   ["/ko/directory", 200, "DB를 읽는 공개 페이지"],
@@ -111,6 +115,7 @@ const STATIC_ROUTES = [
   ["/ko/guide", "가이드 허브"],
   ["/ko/guide/alternative-text", "동적 세그먼트(가이드 항목)"],
   ["/en/guide/text-contrast", "가이드 항목(영문)"],
+  ["/ko/mcp/score", "수치 검사 안내(복사 버튼이 든 정적 페이지)"],
 ];
 
 const INLINE_JS_TYPES = new Set(["", "text/javascript", "application/javascript", "module"]);
@@ -186,6 +191,10 @@ const BODY_CHECKS = [
   // 색인 거부 — 요금제(시행 전)·로그인
   ["/ko/pricing", /<meta name="robots" content="noindex/, "요금제 noindex"],
   ["/ko/login", /<meta name="robots" content="noindex/, "로그인 noindex"],
+  // 색인 거부 — 주소로만 여는 수치 검사 안내. 공유 카드는 자기 주소를 낸다
+  ["/ko/mcp/score", /<meta name="robots" content="noindex/, "수치 검사 안내 noindex"],
+  ["/en/mcp/score", /<meta name="robots" content="noindex/, "수치 검사 안내 noindex(영문)"],
+  ["/ko/mcp/score", /property="og:url" content="[^"]*\/ko\/mcp\/score"/, "수치 검사 안내 og:url 자기 경로"],
   // breadcrumb 구조화 데이터가 화면처럼 홈에서 시작
   ["/ko/guide/alternative-text", /"@type":"ListItem","position":1,"name":"홈"/, "가이드 항목 breadcrumb 홈"],
   // 비로그인 결제 관리 → 로그인, 돌아올 주소 보존(결제 모드와 무관하게 로그인이 먼저)
@@ -203,6 +212,12 @@ const BODY_ABSENT = [
   // noindex 페이지는 canonical을 내지 않는다(신호 충돌)
   ["/ko/login", /rel="canonical"/, "로그인에 canonical 없음"],
   ["/ko/pricing", /rel="canonical"/, "요금제에 canonical 없음"],
+  // 수치 검사 안내는 주소를 받은 사람만 연다 — 색인 신호도, 들어오는 링크도, 주소를 알리는 공개 파일도 없어야 한다
+  ["/ko/mcp/score", /rel="canonical"/, "수치 검사 안내에 canonical 없음"],
+  ["/sitemap.xml", /mcp\/score/, "sitemap에 수치 검사 안내 없음"],
+  ["/robots.txt", /mcp\/score/, "robots.txt에 수치 검사 안내 주소 없음"],
+  ["/ko/sitemap", /mcp\/score/, "사람이 읽는 사이트맵에 수치 검사 안내 없음"],
+  ["/ko", /mcp\/score/, "홈(헤더·푸터 메뉴 포함)에 수치 검사 안내 링크 없음"],
 ];
 
 /**
