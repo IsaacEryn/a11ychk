@@ -14,9 +14,9 @@
     "NOTICE"
   ],
   "//": "core는 npm 미게시라 esbuild가 워크스페이스 소스를 dist에 번들한다(action과 같은 패턴). 아래 dependencies는 번들에서 external로 남는 런타임 패키지들. apps/*(AGPL) 코드는 import 금지 — 이 패키지는 Apache-2.0이다.",
-  "//build": "진입점(dist/cli.mjs)과 서버 본체(dist/server.mjs)를 나눠 낸다. 진입점이 Node 버전을 확인한 뒤 본체를 불러와야 낮은 Node에서 의존성 오류보다 안내가 먼저 나온다(src/cli.ts).",
+  "//build": "진입점(dist/cli.mjs), 서버 본체(dist/server.mjs), score 명령(dist/scoreCli.mjs)을 나눠 낸다. 진입점이 Node 버전을 확인한 뒤 본체를 불러와야 낮은 Node에서 의존성 오류보다 안내가 먼저 나온다(src/cli.ts). 셋을 모두 빌드 입력으로 적어 고정된 이름을 받게 하고, 공용 청크는 esbuild 기본값대로 해시가 붙은 이름으로 둔다 — 청크 이름을 고정하면 공용 청크가 둘이 될 때 이름이 겹쳐 빌드가 깨진다. 해시 이름은 빌드마다 쌓이므로 dist를 먼저 비운다.",
   "scripts": {
-    "build": "esbuild src/cli.ts --bundle --splitting --platform=node --format=esm --target=node22 --banner:js='#!/usr/bin/env node' --define:__PACKAGE_VERSION__=\"\\\"$npm_package_version\\\"\" --external:@modelcontextprotocol/sdk --external:zod --external:axe-core --external:undici --external:playwright-core --outdir=dist --out-extension:.js=.mjs '--chunk-names=[name]' --log-level=warning",
+    "build": "rm -rf dist && esbuild src/cli.ts src/server.ts src/scoreCli.ts --bundle --splitting --platform=node --format=esm --target=node22 --banner:js='#!/usr/bin/env node' --define:__PACKAGE_VERSION__=\"\\\"$npm_package_version\\\"\" --external:@modelcontextprotocol/sdk --external:zod --external:axe-core --external:undici --external:playwright-core --outdir=dist --out-extension:.js=.mjs --log-level=warning",
     "prepack": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

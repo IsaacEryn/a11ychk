@@ -17,17 +17,12 @@ import { SERVER_INSTRUCTIONS } from "./funnel";
 import { LocalPathError, collectHtmlFiles, validateFileUrl } from "./localFiles";
 import { CRAWL_MAX_PAGES, runCrawlSampleTool } from "./sample";
 import { runScanTool } from "./scan";
+import { runScoreTool } from "./score";
+import { planTargets } from "./targets";
+import { VERSION } from "./version";
 
 /** 한 호출당 검사 상한 — 클라이언트 도구 타임아웃 보호. 대량은 웹의 사이트 단위 검사로 안내 */
 const SCAN_MAX_URLS = 10;
-
-/**
- * 게시 버전 — 빌드 시 esbuild가 package.json의 version을 주입한다(build 스크립트의
- * --define). 상수로 적어 두면 릴리스마다 갱신을 잊어 serverInfo가 실제 배포본과
- * 어긋난다. 주입이 없는 환경(타입체크·직접 실행)에서는 dev로 보고한다.
- */
-declare const __PACKAGE_VERSION__: string | undefined;
-const VERSION = typeof __PACKAGE_VERSION__ === "string" ? __PACKAGE_VERSION__ : "dev";
 
 const server = new McpServer({ name: "a11ychk", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
 
@@ -156,6 +151,108 @@ server.registerTool(
           `이 규모부터는 a11ychk.com의 사이트 단위 검사(표본 자동 수집 + 통합 보고서)가 적합합니다.\n\n` + text;
       }
       return ok(text, r.structuredContent);
+    } catch (e) {
+      return scanFailure(e);
+    }
+  },
+);
+
+// ── 수치만 내는 도구 — 판정은 scan_*과 같고, 가이드·위반 요소 대신 준수율만 돌려준다 ──
+
+/** 진행 알림 — 클라이언트가 도구 타임아웃을 리셋할 근거 (실패해도 검사는 계속) */
+function progressNotifier(extra: {
+  _meta?: { progressToken?: string | number };
+  sendNotification: (n: {
+    method: "notifications/progress";
+    params: { progressToken: string | number; progress: number; total: number; message: string };
+  }) => Promise<void>;
+}) {
+  const progressToken = extra._meta?.progressToken;
+  return (done: number, total: number, current: string) => {
+    if (progressToken === undefined) return;
+    void extra
+      .sendNotification({
+        method: "notifications/progress",
+        params: { progressToken, progress: done, total, message: current },
+      })
+      .catch(() => undefined);
+  };
+}
+
+const SCORE_SCOPE_NOTE =
+  "전체 자동 검사 준수율, KWCAG 33개 검사항목별 페이지 준수율, WCAG 성공기준별 판정과 검사에 쓴 도구 버전을 돌려준다. " +
+  "개선 가이드와 위반 요소 목록은 싣지 않는다 — 무엇을 고칠지 보려면 scan_* 도구를 쓴다. " +
+  "주어진 페이지들을 한 사이트로 보고 사이트 수준 검사(제목 중복 등)를 준수율에 넣으므로, 서로 다른 결과물은 따로 호출한다. " +
+  "같은 주소는 한 번만 잰다. 대상이 상한을 넘으면 앞부분만 재고 결과의 truncated를 true로 싣는다.";
+
+server.registerTool(
+  "score_pages",
+  {
+    title: "접근성 수치만 재기 (페이지)",
+    description:
+      `웹 페이지(최대 ${SCAN_MAX_URLS}개)를 검사해 수치만 돌려준다. 같은 결과물을 여러 번 재어 견줄 때 쓴다. ` +
+      SCORE_SCOPE_NOTE +
+      " localhost 개발 서버와 로컬 정적 HTML(file:///…)도 잴 수 있다.",
+    inputSchema: {
+      urls: z.array(z.string().url()).min(1).describe(`잴 URL 목록 (http/https 또는 file://, 최대 ${SCAN_MAX_URLS}개)`),
+      lang: langShape,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ urls, lang }, extra) => {
+    // 실제로 잴 대상(겹침을 빼고 상한에 맞춘 것)만 본다
+    for (const url of planTargets(urls, SCAN_MAX_URLS).targets) {
+      // 부재 파일·디렉터리는 크로미엄이 오류/목록 페이지를 렌더링해 유령 수치를 만든다 — 기동 전에 거른다
+      const problem = url.startsWith("file:") ? validateFileUrl(url) : null;
+      if (problem) return toolError(problem.replace("scan_dir", "score_dir"));
+    }
+    try {
+      // 상한을 넘는 대상은 runScoreTool이 버리고 결과(truncated·요약)에 알린다
+      const r = await runScoreTool(urls, {
+        lang: lang ?? "ko",
+        maxUrls: SCAN_MAX_URLS,
+        version: VERSION,
+        onProgress: progressNotifier(extra),
+      });
+      return ok(r.text, { ...r.structuredContent });
+    } catch (e) {
+      return scanFailure(e);
+    }
+  },
+);
+
+server.registerTool(
+  "score_dir",
+  {
+    title: "접근성 수치만 재기 (로컬 폴더)",
+    description:
+      `로컬 디렉터리의 정적 HTML 파일들을 재귀 수집해(최대 ${SCAN_MAX_URLS}개, 닷파일·node_modules 등 제외) 수치만 돌려준다. ` +
+      SCORE_SCOPE_NOTE +
+      " file://로 열므로 fetch에 의존하는 CSR SPA 산출물은 빈 페이지가 된다 — 그런 경우 dev 서버를 띄워 score_pages를 쓴다.",
+    inputSchema: {
+      dir: z.string().min(1).describe("잴 디렉터리 절대 경로 — 결과물 하나(한 사이트)의 폴더"),
+      lang: langShape,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  async ({ dir, lang }, extra) => {
+    let urls: string[];
+    try {
+      // 상한보다 하나 더 모은다 — 넘치면 runScoreTool이 앞부분만 재고 결과에 잘렸다고 싣는다.
+      // 상한만큼만 모으면 뒤쪽 파일을 버린 것을 알 길이 없다
+      urls = collectHtmlFiles(dir, SCAN_MAX_URLS + 1);
+    } catch (e) {
+      if (e instanceof LocalPathError) return toolError(e.message.replace("scan_page", "score_pages"));
+      return toolError(`디렉터리 수집 실패: ${(e as Error).message ?? e}`);
+    }
+    try {
+      const r = await runScoreTool(urls, {
+        lang: lang ?? "ko",
+        maxUrls: SCAN_MAX_URLS,
+        version: VERSION,
+        onProgress: progressNotifier(extra),
+      });
+      return ok(r.text, { ...r.structuredContent });
     } catch (e) {
       return scanFailure(e);
     }
