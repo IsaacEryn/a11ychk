@@ -217,6 +217,19 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
         </section>
       </div>
 
+      {/* 외부 연동 키 — 관리 화면은 /mypage/integrations */}
+      <section aria-labelledby="integrations-heading" className="doc-card mt-6 p-6">
+        <h2 id="integrations-heading" className="font-display text-xl font-bold">
+          {t("integrations.title")}
+        </h2>
+        <p className="mt-2 text-sm text-[var(--color-ink-soft)]">{t("integrations.cardBody")}</p>
+        <p className="mt-3 text-sm">
+          <Link href="/mypage/integrations" className="font-semibold text-[var(--color-seal)] underline underline-offset-2">
+            {t("integrations.manageLink")}
+          </Link>
+        </p>
+      </section>
+
       {/* 등급 올리기 — 미션 진행 + 초대 (프로 등급 미만에게만 노출) */}
       {showMissions && (
         <MissionCard

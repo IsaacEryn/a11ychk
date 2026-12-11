@@ -89,6 +89,7 @@ const ROUTES = [
   // 비로그인 리다이렉트는 본문(meta refresh)으로 간다. 리다이렉트 대상은 아래 BODY_CHECKS가 본다
   ["/ko/mypage", 200, "마이페이지 (비로그인 → 본문 리다이렉트)"],
   ["/ko/mypage/billing", 200, "결제 관리 (비로그인 → 본문 리다이렉트)"],
+  ["/ko/mypage/integrations", 200, "연동 키 관리 (비로그인 → 본문 리다이렉트)"],
 ];
 
 /**
@@ -201,6 +202,7 @@ const BODY_CHECKS = [
   ["/ko/guide/alternative-text", /"@type":"ListItem","position":1,"name":"홈"/, "가이드 항목 breadcrumb 홈"],
   // 비로그인 결제 관리 → 로그인, 돌아올 주소 보존(결제 모드와 무관하게 로그인이 먼저)
   ["/ko/mypage/billing", /\/ko\/login\?next=%2Fko%2Fmypage%2Fbilling/, "결제 관리 비로그인 → 로그인(next 보존)"],
+  ["/ko/mypage/integrations", /\/ko\/login\?next=%2Fko%2Fmypage%2Fintegrations/, "연동 키 관리 비로그인 → 로그인(next 보존)"],
   // 프록시를 안 거친 없는 주소도 오류 껍데기가 아니라 lang 있는 404 문서로 나간다
   ["/apple-touch-icon.png", /<html\b[^>]*\blang="ko"/, "프록시 미통과 404 문서의 lang"],
 ];
