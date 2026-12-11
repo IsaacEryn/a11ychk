@@ -76,7 +76,53 @@ const MESSAGES = {
     en: "A page is on a different domain or invalid: {url}",
   },
   pagesEmpty: { ko: "검사할 페이지를 1개 이상 입력해 주세요.", en: "Enter at least one page to scan." },
+  // ── 검사 생성 정책(createScanForUser의 code) — 연동 API(/api/v1)가 로케일 번역에 쓴다 ──
+  blocked: { ko: "검사를 실행할 수 없는 계정입니다.", en: "This account cannot run scans." },
+  quota_daily: {
+    ko: "일간 검사 한도({limit}회)를 모두 사용했습니다.",
+    en: "You have used all of your daily scan quota ({limit}).",
+  },
+  quota_weekly: {
+    ko: "주간 검사 한도({limit}회)를 모두 사용했습니다.",
+    en: "You have used all of your weekly scan quota ({limit}).",
+  },
+  quota_monthly: {
+    ko: "월간 검사 한도({limit}회)를 모두 사용했습니다.",
+    en: "You have used all of your monthly scan quota ({limit}).",
+  },
+  concurrent: {
+    ko: "이미 진행 중인 검사가 있습니다. 완료 후 다시 시도해 주세요.",
+    en: "A scan is already in progress. Please try again after it finishes.",
+  },
+  manualOverLimit: {
+    ko: "직접 입력한 페이지가 {count}개인데, 이 도메인의 검사 한도는 {limit}페이지입니다.",
+    en: "You entered {count} pages, but this domain's limit is {limit} pages.",
+  },
+  manualOverLimitVerify: {
+    ko: "직접 입력한 페이지가 {count}개인데, 이 도메인의 검사 한도는 {limit}페이지입니다. 도메인 소유를 확인하면 더 많은 페이지를 검사할 수 있습니다.",
+    en: "You entered {count} pages, but this domain's limit is {limit} pages. Verify domain ownership to scan more pages.",
+  },
+  createFailed: {
+    ko: "검사 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    en: "Failed to create the scan. Please try again shortly.",
+  },
+  // ── 연동 키(/api/v1) ──
+  keyMissing: {
+    ko: "연동 키가 필요합니다. Authorization: Bearer a11y_... 헤더로 보내 주세요.",
+    en: "An integration key is required. Send it as Authorization: Bearer a11y_...",
+  },
+  keyInvalid: { ko: "연동 키가 올바르지 않습니다.", en: "The integration key is invalid." },
+  keyRevoked: { ko: "폐기된 연동 키입니다.", en: "The integration key has been revoked." },
+  serverError: {
+    ko: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    en: "Something went wrong. Please try again shortly.",
+  },
 } as const;
+
+/** 문자열 code가 사전에 있는지 — createScanForUser처럼 code를 string으로 돌려주는 쪽을 번역할 때 */
+export function isApiErrorCode(code: string): code is ApiErrorCode {
+  return Object.prototype.hasOwnProperty.call(MESSAGES, code);
+}
 
 /** 요청 로케일 해석 — ?lang= 명시가 우선(기존 csv/pdf/ai-fix 관례), 없으면 Accept-Language. negotiateLocale과 같은 규칙 */
 export const resolveApiLocale: (req: Request) => ApiLocale = negotiateLocale;
