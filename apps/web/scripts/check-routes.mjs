@@ -68,6 +68,8 @@ const ROUTES = [
   // 서버가 오류를 남기는지는 맨 끝의 서버 로그 검사가 본다
   ["/ko/guide/x.png", 404, "확장자가 붙은 없는 가이드 슬러그 (프록시 미통과)"],
   ["/api/scans/x", 404, "동적 route handler 접두어 아래의 없는 주소"],
+  // 연동 API 동적 라우트(/api/v1/scans/[id])가 rewrite에 먹히지 않고 닿는다 — 키 없이 부르면 404가 아니라 401
+  ["/api/v1/scans/00000000-0000-4000-8000-000000000000", 401, "연동 API 검사 조회 (키 없음 → 401)"],
   ["/api/scans/x/report", 404, "동적 route handler 접두어 아래의 없는 주소 (loading.tsx가 있는 페이지 모양)"],
   ["/_next/static/nope.js", 404, "없는 빌드 산출물"],
   // 없는 주소를 돌려보내는 rewrite(next.config.ts)가 route handler를 삼키면 안 된다
