@@ -24,6 +24,8 @@ export type { ScanPreset, PresetOptions } from "./actions/presets";
 
 export { submitReferralAppeal } from "./actions/referral";
 export { issueExtensionToken } from "./actions/extension";
+export { issueIntegrationKey, revokeIntegrationKey } from "./actions/integrationKeys";
+export type { IssueKeyState, RevokeKeyState } from "./actions/integrationKeys";
 export { saveReview, saveReportMeta, savePublicView, toggleShareLink } from "./actions/reports";
 export type { ShareState, ReviewSaveState } from "./actions/reports";
 

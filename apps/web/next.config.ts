@@ -27,7 +27,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
  * 다시 [locale]에 닿는다. [locale] 밖에 동적 라우트를 새로 두면 여기에 더한다 — 빠뜨리면 test:routes가 잡는다.
  */
 const DYNAMIC_OUTSIDE_LOCALE = [
-  "api/(?:scans|badge)/", // /api/scans/[id]/…, /api/badge/[hostname] — 이 접두어 아래는 통째로 건너뛴다
+  "api/(?:scans|badge|v1/scans)/", // /api/scans/[id]/…, /api/badge/[hostname], /api/v1/scans/[id] — 이 접두어 아래는 통째로 건너뛴다
   "(?:join|site)/[^/]+/?$", // /join/[code], /site/[hostname] — 한 세그먼트짜리만
 ];
 /** 로케일로 시작하지 않는 주소. /_next/static 아래의 없는 파일은 Next가 가볍게 404로 끝내므로 건드리지 않는다 */
@@ -42,7 +42,7 @@ const DOTTED_GUIDE_SOURCE = `/:locale(${routing.locales.join("|")})/guide/:slug(
 const monorepoRoot = path.join(process.cwd(), "..", "..");
 
 /** 브라우저 번들을 넣는 /api 최상위 폴더 — 결제(billing)만 뺀 전부(아래 outputFileTracingIncludes) */
-const API_WITH_BROWSER = "{access-check,admin,auth,badge,cron,extension,health,internal,scans,shell,teaser-scan}";
+const API_WITH_BROWSER = "{access-check,admin,auth,badge,cron,extension,health,internal,scans,shell,teaser-scan,v1}";
 
 /** 브라우저 실행 패키지 — 검사 API 함수 번들에 강제로 넣는다(아래 outputFileTracingIncludes) */
 const BROWSER_TRACE = [
