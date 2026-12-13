@@ -90,6 +90,14 @@ const ROUTES = [
   ["/ko/mypage", 200, "마이페이지 (비로그인 → 본문 리다이렉트)"],
   ["/ko/mypage/billing", 200, "결제 관리 (비로그인 → 본문 리다이렉트)"],
   ["/ko/mypage/integrations", 200, "연동 키 관리 (비로그인 → 본문 리다이렉트)"],
+
+  // 재검사 데모 — 동적 페이지(요청마다 렌더)와 쓰기 API. 이 API는 [locale] 밖의 동적 라우트라 next.config.ts의 예외 목록에 있어야 닿는다
+  ["/en/demo/forge", 307, "재검사 데모 진입 (새 슬롯의 제어 페이지로)"],
+  ["/en/demo/forge/0123456789abcdef", 200, "재검사 데모 대상 (모르는 슬롯 = 오류 상태)"],
+  ["/en/demo/forge/0123456789abcdef/control", 200, "재검사 데모 제어 페이지"],
+  ["/en/demo/forge/nope", 404, "재검사 데모 슬롯 형식 오류"],
+  ["/ko/demo/forge/0123456789abcdef", 404, "재검사 데모는 영문 경로만"],
+  ["/api/demo/forge/0123456789abcdef", 400, "재검사 데모 쓰기 API 도달 (rewrite 미적용, 상태 없는 본문 → 400, 저장 안 함)", "POST"],
 ];
 
 /**
@@ -108,6 +116,8 @@ const NONCE_ROUTES = [
   ["/ko/guide/nope", "없는 가이드 슬러그(런타임 404)"],
   ["/ko/directory/nonexistent-host.example", "점이 든 경로"],
   ["/ko/login", "로그인"],
+  ["/en/demo/forge/0123456789abcdef", "재검사 데모 대상(요청마다 렌더)"],
+  ["/en/demo/forge/0123456789abcdef/control", "재검사 데모 제어 페이지"],
 ];
 /** 빌드 때 만든 HTML — 헤더는 바깥 한계, 인라인 스크립트는 HTML의 meta 해시 정책이 허용 */
 const STATIC_ROUTES = [
