@@ -3,6 +3,7 @@ import {
   automatedComplianceRate,
   getRuleEntry,
   kwcagItemsOf,
+  localizeDiagnosis,
   pickLocale,
   type Impact,
   type ScanSummary,
@@ -105,7 +106,8 @@ export function serializeViolation(f: FindingRow, lang: ApiLang, bestPracticeIds
       name: pickLocale(i.name, lang),
     })),
     title: pickLocale(entry.title, lang),
-    description: f.failure_summary ?? "",
+    // 저장된 자체 규칙 진단문은 한국어 — 영어 요청이면 core 문장 틀로 옮긴다(axe 진단문은 원래 영어)
+    description: localizeDiagnosis(f.failure_summary ?? "", lang),
     help: pickLocale(entry.guide, lang),
     helpUrl: f.help_url,
     selector: f.selector,
