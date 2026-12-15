@@ -1093,6 +1093,54 @@
         "failed": "Could not delete the account. Try again later or contact us.",
         "billingCancelFailed": "We could not cancel your international (Polar) subscription, so your account was not deleted. Please try again shortly, and contact us if this keeps happening."
       }
+    },
+    "integrations": {
+      "title": "Integration keys",
+      "cardBody": "Issue and revoke keys that let external apps such as Jira request scans on your account.",
+      "manageLink": "Manage integration keys",
+      "backToMypage": "Back to My page",
+      "intro": "An external app holding an integration key can request web page scans under your account and fetch the results. Scans created with a key count toward your scan quota.",
+      "docsLink": "Integration API docs",
+      "issue": {
+        "title": "Issue a new key",
+        "nameLabel": "Key name",
+        "nameHint": "Use a name that tells you where the key is used, e.g. Jira integration. Up to 60 characters.",
+        "submit": "Issue",
+        "pending": "Issuing…",
+        "issuedTitle": "Key “{name}” issued",
+        "issuedBody": "This key is shown only once. Copy it into your external app now. If you lose it, revoke it and issue a new one.",
+        "keyLabel": "Issued key",
+        "copy": "Copy key",
+        "copied": "Key copied.",
+        "copyFailed": "Could not copy. Select the key and copy it manually.",
+        "error": {
+          "invalid": "Enter a key name between 1 and 60 characters.",
+          "limit": "You can have up to {max} active keys. Revoke a key you no longer use, then try again.",
+          "failed": "Could not issue the key. Please try again shortly."
+        }
+      },
+      "list": {
+        "title": "Your keys",
+        "empty": "You have not issued any keys yet.",
+        "colName": "Name",
+        "colPrefix": "Key prefix",
+        "colCreated": "Issued",
+        "colLastUsed": "Last used",
+        "colStatus": "Status",
+        "never": "Never used",
+        "active": "Active",
+        "revokedOn": "Revoked ({date})",
+        "revoke": "Revoke",
+        "revokeLabel": "Revoke key “{name}”",
+        "revokePending": "Revoking…",
+        "revokeConfirm": "Revoke key “{name}”? Apps using this key will be disconnected immediately. This cannot be undone.",
+        "cancel": "Cancel",
+        "revoked": "Key “{name}” revoked.",
+        "error": {
+          "invalid": "This key was already revoked or could not be found.",
+          "failed": "Could not revoke the key. Please try again shortly."
+        }
+      }
     }
   },
   "inquiries": {

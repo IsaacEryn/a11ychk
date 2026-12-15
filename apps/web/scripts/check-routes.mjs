@@ -22,6 +22,10 @@ const ROUTES = [
   ["/en", 200, "영문 홈"],
   ["/ko/about", 200, "정적 공개 페이지"],
   ["/ko/bot", 200, "크롤러 안내(검사 UA가 가리키는 주소)"],
+  // 주소를 받은 사람만 여는 안내 — 사이트맵·메뉴에 없어 여기서 보지 않으면 깨져도 아무도 모른다
+  ["/ko/mcp/score", 200, "수치 검사 안내(주소로만 여는 페이지)"],
+  ["/en/mcp/score", 200, "수치 검사 안내(영문)"],
+  ["/ko/mcp", 404, "수치 검사 안내의 윗 경로에는 페이지 없음"],
   ["/ko/guide", 200, "가이드 허브"],
   ["/ko/guide/alternative-text", 200, "가이드 항목 상세(슬러그 해석)"],
   ["/ko/directory", 200, "DB를 읽는 공개 페이지"],
@@ -64,6 +68,8 @@ const ROUTES = [
   // 서버가 오류를 남기는지는 맨 끝의 서버 로그 검사가 본다
   ["/ko/guide/x.png", 404, "확장자가 붙은 없는 가이드 슬러그 (프록시 미통과)"],
   ["/api/scans/x", 404, "동적 route handler 접두어 아래의 없는 주소"],
+  // 연동 API 동적 라우트(/api/v1/scans/[id])가 rewrite에 먹히지 않고 닿는다 — 키 없이 부르면 404가 아니라 401
+  ["/api/v1/scans/00000000-0000-4000-8000-000000000000", 401, "연동 API 검사 조회 (키 없음 → 401)"],
   ["/api/scans/x/report", 404, "동적 route handler 접두어 아래의 없는 주소 (loading.tsx가 있는 페이지 모양)"],
   ["/_next/static/nope.js", 404, "없는 빌드 산출물"],
   // 없는 주소를 돌려보내는 rewrite(next.config.ts)가 route handler를 삼키면 안 된다
@@ -83,6 +89,15 @@ const ROUTES = [
   // 비로그인 리다이렉트는 본문(meta refresh)으로 간다. 리다이렉트 대상은 아래 BODY_CHECKS가 본다
   ["/ko/mypage", 200, "마이페이지 (비로그인 → 본문 리다이렉트)"],
   ["/ko/mypage/billing", 200, "결제 관리 (비로그인 → 본문 리다이렉트)"],
+  ["/ko/mypage/integrations", 200, "연동 키 관리 (비로그인 → 본문 리다이렉트)"],
+
+  // 재검사 데모 — 동적 페이지(요청마다 렌더)와 쓰기 API. 이 API는 [locale] 밖의 동적 라우트라 next.config.ts의 예외 목록에 있어야 닿는다
+  ["/en/demo/forge", 307, "재검사 데모 진입 (새 슬롯의 제어 페이지로)"],
+  ["/en/demo/forge/0123456789abcdef", 200, "재검사 데모 대상 (모르는 슬롯 = 오류 상태)"],
+  ["/en/demo/forge/0123456789abcdef/control", 200, "재검사 데모 제어 페이지"],
+  ["/en/demo/forge/nope", 404, "재검사 데모 슬롯 형식 오류"],
+  ["/ko/demo/forge/0123456789abcdef", 404, "재검사 데모는 영문 경로만"],
+  ["/api/demo/forge/0123456789abcdef", 400, "재검사 데모 쓰기 API 도달 (rewrite 미적용, 상태 없는 본문 → 400, 저장 안 함)", "POST"],
 ];
 
 /**
@@ -101,6 +116,8 @@ const NONCE_ROUTES = [
   ["/ko/guide/nope", "없는 가이드 슬러그(런타임 404)"],
   ["/ko/directory/nonexistent-host.example", "점이 든 경로"],
   ["/ko/login", "로그인"],
+  ["/en/demo/forge/0123456789abcdef", "재검사 데모 대상(요청마다 렌더)"],
+  ["/en/demo/forge/0123456789abcdef/control", "재검사 데모 제어 페이지"],
 ];
 /** 빌드 때 만든 HTML — 헤더는 바깥 한계, 인라인 스크립트는 HTML의 meta 해시 정책이 허용 */
 const STATIC_ROUTES = [
@@ -111,6 +128,7 @@ const STATIC_ROUTES = [
   ["/ko/guide", "가이드 허브"],
   ["/ko/guide/alternative-text", "동적 세그먼트(가이드 항목)"],
   ["/en/guide/text-contrast", "가이드 항목(영문)"],
+  ["/ko/mcp/score", "수치 검사 안내(복사 버튼이 든 정적 페이지)"],
 ];
 
 const INLINE_JS_TYPES = new Set(["", "text/javascript", "application/javascript", "module"]);
@@ -186,10 +204,15 @@ const BODY_CHECKS = [
   // 색인 거부 — 요금제(시행 전)·로그인
   ["/ko/pricing", /<meta name="robots" content="noindex/, "요금제 noindex"],
   ["/ko/login", /<meta name="robots" content="noindex/, "로그인 noindex"],
+  // 색인 거부 — 주소로만 여는 수치 검사 안내. 공유 카드는 자기 주소를 낸다
+  ["/ko/mcp/score", /<meta name="robots" content="noindex/, "수치 검사 안내 noindex"],
+  ["/en/mcp/score", /<meta name="robots" content="noindex/, "수치 검사 안내 noindex(영문)"],
+  ["/ko/mcp/score", /property="og:url" content="[^"]*\/ko\/mcp\/score"/, "수치 검사 안내 og:url 자기 경로"],
   // breadcrumb 구조화 데이터가 화면처럼 홈에서 시작
   ["/ko/guide/alternative-text", /"@type":"ListItem","position":1,"name":"홈"/, "가이드 항목 breadcrumb 홈"],
   // 비로그인 결제 관리 → 로그인, 돌아올 주소 보존(결제 모드와 무관하게 로그인이 먼저)
   ["/ko/mypage/billing", /\/ko\/login\?next=%2Fko%2Fmypage%2Fbilling/, "결제 관리 비로그인 → 로그인(next 보존)"],
+  ["/ko/mypage/integrations", /\/ko\/login\?next=%2Fko%2Fmypage%2Fintegrations/, "연동 키 관리 비로그인 → 로그인(next 보존)"],
   // 프록시를 안 거친 없는 주소도 오류 껍데기가 아니라 lang 있는 404 문서로 나간다
   ["/apple-touch-icon.png", /<html\b[^>]*\blang="ko"/, "프록시 미통과 404 문서의 lang"],
 ];
@@ -203,6 +226,12 @@ const BODY_ABSENT = [
   // noindex 페이지는 canonical을 내지 않는다(신호 충돌)
   ["/ko/login", /rel="canonical"/, "로그인에 canonical 없음"],
   ["/ko/pricing", /rel="canonical"/, "요금제에 canonical 없음"],
+  // 수치 검사 안내는 주소를 받은 사람만 연다 — 색인 신호도, 들어오는 링크도, 주소를 알리는 공개 파일도 없어야 한다
+  ["/ko/mcp/score", /rel="canonical"/, "수치 검사 안내에 canonical 없음"],
+  ["/sitemap.xml", /mcp\/score/, "sitemap에 수치 검사 안내 없음"],
+  ["/robots.txt", /mcp\/score/, "robots.txt에 수치 검사 안내 주소 없음"],
+  ["/ko/sitemap", /mcp\/score/, "사람이 읽는 사이트맵에 수치 검사 안내 없음"],
+  ["/ko", /mcp\/score/, "홈(헤더·푸터 메뉴 포함)에 수치 검사 안내 링크 없음"],
 ];
 
 /**

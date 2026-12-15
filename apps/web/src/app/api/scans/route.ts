@@ -1,9 +1,9 @@
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
-import { UrlGuardError, assertPublicHttpUrl, isSameOrigin, normalizeUrl, type EvaluationScope } from "@a11ychk/core";
 import { createClient } from "@/lib/supabase/server";
-import { apiError, resolveApiLocale, type ApiErrorCode } from "@/lib/apiError";
-import { DEFAULT_BASELINE, createScanForUser } from "@/lib/scan/createScan";
+import { apiError, resolveApiLocale } from "@/lib/apiError";
+import { createScanForUser } from "@/lib/scan/createScan";
+import { prepareScanInput } from "@/lib/scan/scanInput";
 import { drainQueue } from "@/lib/scan/drain";
 import { MAX_PAGES_PER_SCAN } from "@/lib/quota";
 
@@ -55,49 +55,15 @@ export async function POST(request: Request) {
     return apiError(locale, "invalidInput", 400);
   }
 
-  // 3) SSRF 가드 (형식 + DNS 검증)
-  let url: URL;
-  try {
-    url = await assertPublicHttpUrl(parsed.data.url);
-  } catch (e) {
-    // UrlGuardError.code → i18n 코드 (invalid-url → url_invalid_url) — 전 코드가 MESSAGES에 등재됨
-    const code = (e instanceof UrlGuardError ? `url_${e.code.replaceAll("-", "_")}` : "urlUnknown") as ApiErrorCode;
-    return apiError(locale, code, 400);
+  // 3) SSRF 가드 → 4) 직접 입력 표본 검증 → 5) 평가 범위 (lib/scan/scanInput — 연동 API와 공용)
+  const prepared = await prepareScanInput(parsed.data);
+  if (!prepared.ok) {
+    return apiError(locale, prepared.code, 400, prepared.params ? { params: prepared.params } : {});
   }
 
-  // 4) 점검자 직접 입력 표본 검증: 정규화 → 같은 origin만 → 중복 제거
-  let manualPages: string[] | undefined;
-  if (parsed.data.pages && parsed.data.pages.length > 0) {
-    const seen = new Set<string>();
-    for (const raw of parsed.data.pages) {
-      const normalized = normalizeUrl(raw);
-      if (!normalized || !isSameOrigin(normalized, url.origin)) {
-        return apiError(locale, "pageOtherDomain", 400, { params: { url: raw } });
-      }
-      seen.add(normalized);
-    }
-    manualPages = [...seen];
-    if (manualPages.length === 0) {
-      return apiError(locale, "pagesEmpty", 400);
-    }
-  }
-
-  // 5) WCAG-EM 2.0 Step 1 평가 범위 (미입력 시 합리적 기본값) → 생성 정책 공통 처리
-  const scope: EvaluationScope = {
-    conformanceTarget: parsed.data.scope?.conformanceTarget ?? "AA",
-    accessibilitySupportBaseline: parsed.data.scope?.accessibilitySupportBaseline?.length
-      ? parsed.data.scope.accessibilitySupportBaseline
-      : DEFAULT_BASELINE,
-    includePatterns: parsed.data.scope?.includePatterns,
-    excludePatterns: parsed.data.scope?.excludePatterns,
-    manualPages,
-    notes: parsed.data.scope?.notes,
-  };
-
-  const result = await createScanForUser(user.id, url, scope, {
+  const result = await createScanForUser(user.id, prepared.url, prepared.scope, {
     strictManualLimit: true,
-    // 자동 수집일 때만 페이지 수 선택 반영 (직접 입력 표본은 배열 길이가 곧 페이지 수)
-    requestedPages: manualPages ? undefined : parsed.data.pageCount,
+    requestedPages: prepared.requestedPages,
   });
   if (!result.ok) {
     return NextResponse.json(

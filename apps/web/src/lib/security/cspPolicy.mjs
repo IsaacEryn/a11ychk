@@ -20,7 +20,7 @@
  * 여기에 더하거나(정적), 요청마다 렌더해야 하면 페이지에서 await connection()을 부른다 — 빌드 어댑터가
  * 둘 중 하나가 아니면 빌드를 실패시킨다.
  */
-export const STATIC_PAGE_PATHS = ["", "/about", "/accessibility", "/auth/reset", "/bot", "/guide", "/privacy", "/sitemap", "/terms"];
+export const STATIC_PAGE_PATHS = ["", "/about", "/accessibility", "/auth/reset", "/bot", "/guide", "/mcp/score", "/privacy", "/sitemap", "/terms"];
 
 /** 슬러그가 붙는 정적 페이지 — 가이드 항목(KWCAG 슬러그, generateStaticParams로 전부 미리 만든다) */
 export const STATIC_GUIDE_PREFIX = "/guide/";
