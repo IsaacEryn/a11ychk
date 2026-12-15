@@ -18,6 +18,17 @@ function orderConsistent(a: string[], b: string[]): boolean {
   return common.join("␟") === commonB.join("␟");
 }
 
+/**
+ * 사이트 수준 검사가 내는 규칙 id. 여러 페이지를 견주어 내는 판정이라 위반이 어느 한 페이지에
+ * 붙지 않는다 — 항목별 페이지 준수율(kwcagPageRates)이 이 목록으로 그런 위반을 가려낸다.
+ * computeSiteChecks에 검사를 더하면 여기에도 넣는다(시험이 어긋남을 잡는다).
+ */
+export const SITE_CHECK_RULE_IDS: ReadonlySet<string> = new Set([
+  "a11ychk:page-title-unique",
+  "a11ychk:consistent-navigation",
+  "a11ychk:multiple-ways",
+]);
+
 /** 미디어(오디오·비디오)가 없을 때 '해당 없음' 처리할 WCAG 성공기준 (A/AA의 1.2.x) */
 export const MEDIA_SCS = ["1.2.1", "1.2.2", "1.2.3", "1.2.4", "1.2.5"];
 

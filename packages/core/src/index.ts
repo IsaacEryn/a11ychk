@@ -26,4 +26,5 @@ export * from "./catalog/wcag";
 export * from "./manual/manualChecks";
 export * from "./report/aggregate";
 export * from "./report/aiFix";
+export * from "./report/kwcagPageRate";
 export * from "./report/siteChecks";

@@ -15,9 +15,14 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 const MAX_DIR_ENTRIES = 2_000;
 
 /** 진단 대상이 아닌 디렉터리 — 의존성·빌드 캐시·숨김 폴더 */
-const SKIP_DIRS = new Set(["node_modules", ".git", ".next", ".cache", "coverage"]);
+export const SKIP_DIRS = new Set(["node_modules", ".git", ".next", ".cache", "coverage"]);
 
 const HTML_EXT = /\.x?html?$/i;
+
+/** 검사할 수 있는 HTML 파일 이름인지 (.html·.htm·.xhtml) */
+export function isHtmlFile(name: string): boolean {
+  return HTML_EXT.test(name);
+}
 
 export class LocalPathError extends Error {}
 
@@ -56,7 +61,7 @@ export function collectHtmlFiles(dir: string, maxFiles: number): string[] {
       if (entry.name.startsWith(".")) continue;
       const full = path.join(current, entry.name);
       if (entry.isSymbolicLink()) continue;
-      if (entry.isFile() && HTML_EXT.test(entry.name)) found.push(full);
+      if (entry.isFile() && isHtmlFile(entry.name)) found.push(full);
     }
     for (const entry of entries) {
       if (found.length >= maxFiles || visited >= MAX_DIR_ENTRIES) return;
