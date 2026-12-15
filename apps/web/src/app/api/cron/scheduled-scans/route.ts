@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { drainQueue } from "@/lib/scan/drain";
 import { reclaimStaleScans } from "@/lib/scan/reclaimStale";
 import { DEFAULT_SCOPE, createScanForUser } from "@/lib/scan/createScan";
+import { buildScheduledScope, latestBrowserScanScope } from "@/lib/scan/scheduledScope";
 import { markReferralValidOnFirstScan } from "@/lib/referral/validate";
 import { reevaluateEarnedPlan } from "@/lib/referral/promote";
 import { isAuthorizedCron } from "@/lib/cronAuth";
@@ -149,7 +150,13 @@ async function runScheduledScans(): Promise<Record<string, unknown>> {
     // 도메인이 한 주기 통째로 밀렸다(scope도 null로 저장됨).
     // 도메인에 지정된 제외 경로(0032)를 정기 검사 표본에서 뺀다 (컬럼 미적용 환경은 undefined → 무시)
     const excludePaths = Array.isArray(d.excluded_paths) ? (d.excluded_paths as string[]) : [];
-    const scheduledScope = excludePaths.length > 0 ? { ...DEFAULT_SCOPE, excludePatterns: excludePaths } : DEFAULT_SCOPE;
+    // 검사 언어(브라우저 locale)는 이 도메인의 가장 최근 브라우저 검사에서 이어받는다 — 영어로 검사한 사이트를
+    // 정기 검사가 한국어판으로 검사해 다른 언어판끼리 견주지 않게. 키가 없는 옛 검사·한국어 검사는 예전과 같은 범위
+    const scheduledScope = buildScheduledScope(
+      DEFAULT_SCOPE,
+      excludePaths,
+      await latestBrowserScanScope(admin, d.id as string, d.user_id as string),
+    );
     const created = await createScanForUser(d.user_id, url, scheduledScope, { source: "scheduled" });
     if (created.ok) {
       // 직접 실행하지 않고 큐에 남긴다(queued 상태로 생성됨) — 아래 drainQueue가 전역 상한
