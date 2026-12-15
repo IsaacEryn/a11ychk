@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defaultBaseline } from "@a11ychk/core";
-import { buildScheduledScope, latestBrowserScanScope } from "../src/lib/scan/scheduledScope";
+const logAppError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/logs", () => ({ logAppError }));
+import { buildScheduledScope, scheduleSourceScope } from "../src/lib/scan/scheduledScope";
 import { DEFAULT_SCOPE } from "../src/lib/scan/createScan";
 import { scopeBrowserLocale } from "../src/lib/scan/scanLocale";
 
@@ -39,38 +41,74 @@ describe("buildScheduledScope — 정기 검사는 일정을 만든 쪽의 언�
   });
 });
 
-/** supabase 조회 사슬을 흉내 낸다 — 어떤 조건으로 불렸는지 기록 */
-function fakeAdmin(result: { data: unknown; error: unknown }) {
-  const calls: [string, ...unknown[]][] = [];
-  const chain = {
-    select: (...a: unknown[]) => (calls.push(["select", ...a]), chain),
-    eq: (...a: unknown[]) => (calls.push(["eq", ...a]), chain),
-    in: (...a: unknown[]) => (calls.push(["in", ...a]), chain),
-    order: (...a: unknown[]) => (calls.push(["order", ...a]), chain),
-    limit: (...a: unknown[]) => (calls.push(["limit", ...a]), chain),
-    maybeSingle: async () => (calls.push(["maybeSingle"]), result),
+/** supabase 조회 사슬을 흉내 낸다 — source별 결과를 돌려주고 어떤 조건으로 불렸는지 기록 */
+type Result = { data: unknown; error: unknown };
+function fakeAdmin(bySource: Partial<Record<"scheduled" | "user", Result>>) {
+  const queries: Record<string, unknown[]>[] = [];
+  const admin = {
+    from: (table: string) => {
+      const q: Record<string, unknown[]> = { from: [table], eq: [] };
+      queries.push(q);
+      const chain = {
+        select: (...a: unknown[]) => ((q.select = a), chain),
+        eq: (...a: unknown[]) => (q.eq.push(a), chain),
+        in: (...a: unknown[]) => ((q.in = a), chain),
+        order: (...a: unknown[]) => ((q.order = a), chain),
+        limit: (...a: unknown[]) => ((q.limit = a), chain),
+        maybeSingle: async () => {
+          const src = (q.eq as unknown[][]).find((e) => e[0] === "source")?.[1] as "scheduled" | "user";
+          return bySource[src] ?? { data: null, error: null };
+        },
+      };
+      return chain;
+    },
   };
-  const admin = { from: (t: string) => (calls.push(["from", t]), chain) };
-  return { admin: admin as never, calls };
+  return { admin: admin as never, queries };
 }
 
-describe("latestBrowserScanScope — 같은 도메인·소유자의 최근 브라우저 검사", () => {
-  it("도메인·소유자·사용자/정기 검사로 좁혀 가장 최근 한 건의 scope를 읽는다", async () => {
-    const { admin, calls } = fakeAdmin({ data: { scope: { browserLocale: "en-US" } }, error: null });
-    expect(await latestBrowserScanScope(admin, "dom-1", "user-1")).toStrictEqual({ browserLocale: "en-US" });
-    expect(calls).toContainEqual(["from", "scans"]);
-    expect(calls).toContainEqual(["eq", "domain_id", "dom-1"]);
-    expect(calls).toContainEqual(["eq", "user_id", "user-1"]);
-    expect(calls).toContainEqual(["in", "source", ["user", "scheduled"]]);
-    expect(calls).toContainEqual(["order", "created_at", { ascending: false }]);
-    expect(calls).toContainEqual(["limit", 1]);
+beforeEach(() => logAppError.mockReset());
+
+describe("scheduleSourceScope — 일정을 만든 검사의 언어를 찾는다", () => {
+  it("정기 검사가 있으면 가장 최근 정기 검사 scope — 그 뒤의 사용자 검사 언어로 바뀌지 않는다", async () => {
+    const { admin, queries } = fakeAdmin({
+      scheduled: { data: { scope: null }, error: null },
+      user: { data: { scope: { browserLocale: "en-US" } }, error: null },
+    });
+    expect(await scheduleSourceScope(admin, "dom-1", "user-1")).toBeNull();
+    expect(queries).toHaveLength(1);
+    expect(queries[0].from).toEqual(["scans"]);
+    expect(queries[0].eq).toEqual([
+      ["domain_id", "dom-1"],
+      ["user_id", "user-1"],
+      ["source", "scheduled"],
+    ]);
+    expect(queries[0].order).toEqual(["created_at", { ascending: false }]);
+    expect(queries[0].limit).toEqual([1]);
+    // 이미 있는 일정(정기 검사에 키 없음)은 ko-KR 그대로
+    expect(buildScheduledScope(DEFAULT_SCOPE, [], null)).toBe(DEFAULT_SCOPE);
   });
 
-  it("검사가 없거나 조회가 실패하면 null — 정기 검사는 예전처럼 ko-KR로 돈다", async () => {
-    expect(await latestBrowserScanScope(fakeAdmin({ data: null, error: null }).admin, "d", "u")).toBeNull();
-    expect(await latestBrowserScanScope(fakeAdmin({ data: { scope: null }, error: null }).admin, "d", "u")).toBeNull();
-    expect(await latestBrowserScanScope(fakeAdmin({ data: { scope: { browserLocale: "en-US" } }, error: { message: "x" } }).admin, "d", "u")).toBeNull();
-    expect(buildScheduledScope(DEFAULT_SCOPE, [], null)).toBe(DEFAULT_SCOPE);
+  it("정기 검사가 아직 없으면(새 일정) 최근 사용자 검사 scope — 확장 검사는 보지 않는다", async () => {
+    const { admin, queries } = fakeAdmin({ user: { data: { scope: { browserLocale: "en-US" } }, error: null } });
+    expect(await scheduleSourceScope(admin, "dom-1", "user-1")).toStrictEqual({ browserLocale: "en-US" });
+    expect(queries.map((q) => (q.eq as unknown[][]).find((e) => e[0] === "source")?.[1])).toEqual(["scheduled", "user"]);
+  });
+
+  it("검사가 없으면 null", async () => {
+    expect(await scheduleSourceScope(fakeAdmin({}).admin, "d", "u")).toBeNull();
+    expect(logAppError).not.toHaveBeenCalled();
+  });
+
+  it("조회가 실패하면 기록을 남기고 null — 정기 검사는 예전처럼 ko-KR로 돈다", async () => {
+    const failing = fakeAdmin({
+      scheduled: { data: { scope: { browserLocale: "en-US" } }, error: { message: "column source does not exist" } },
+    });
+    expect(await scheduleSourceScope(failing.admin, "d", "u")).toBeNull();
+    expect(logAppError).toHaveBeenCalledTimes(1);
+    const failingUser = fakeAdmin({
+      user: { data: { scope: { browserLocale: "en-US" } }, error: { message: "x" } },
+    });
+    expect(await scheduleSourceScope(failingUser.admin, "d", "u")).toBeNull();
   });
 });
 
@@ -80,7 +118,7 @@ describe("정기 검사 라우트가 이 범위를 쓴다", () => {
       fileURLToPath(new URL("../src/app/api/cron/scheduled-scans/route.ts", import.meta.url)),
       "utf8",
     );
-    expect(src).toMatch(/buildScheduledScope\(\s*DEFAULT_SCOPE,\s*excludePaths,\s*await latestBrowserScanScope\(admin, d\.id/);
+    expect(src).toMatch(/buildScheduledScope\(\s*DEFAULT_SCOPE,\s*excludePaths,\s*await scheduleSourceScope\(admin, d\.id/);
     expect(src).toMatch(/createScanForUser\(d\.user_id, url, scheduledScope,/);
   });
 });
