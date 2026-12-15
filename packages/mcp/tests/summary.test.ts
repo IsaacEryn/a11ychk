@@ -143,6 +143,15 @@ describe("runMetrics — 실행 하나에서 견줄 값을 뽑는다", () => {
     expect(m.hasViolation).toBe(true);
   });
 
+  it("WCAG 2.2로 셀 때는 마크업 오류(8.1.1)만 난 실행을 위반으로 세지 않는다", () => {
+    const m = runMetrics(score({ rate: 100, failed: 0, kwcag: [["8.1.1", "fail", 3]] }));
+    expect(m.hasWcagViolation).toBe(false);
+    expect(runMetrics(score({ rate: 94.1, failed: 1, kwcag: [contrast(2)] })).hasWcagViolation).toBe(true);
+    // 성공기준 수치가 없는 옛 score 결과는 예전 판정을 따른다
+    const old = { ...score({ kwcag: [["8.1.1", "fail", 3]] }), criteria: undefined };
+    expect(runMetrics(old).hasWcagViolation).toBe(true);
+  });
+
   it("재지 못한 대상이 있으면 수치를 내지 않는다", () => {
     const none = runMetrics(score({ scanned: 0, rate: null, failedUrls: [{ url: "file:///x/index.html", reason: "x" }] }));
     expect(none).toMatchObject({
@@ -422,5 +431,29 @@ describe("renderSummaryText — 사람이 읽는 표", () => {
       expect(text).toContain("Cannot compare: some score files have no per-criterion results (made by an older version): 나 1 run.");
       expect(text).not.toMatch(/KWCAG|checkpoint/i);
     });
+  });
+});
+
+describe("영어(WCAG 2.2) 요약의 「위반이 난 실행」", () => {
+  const groups = [
+    {
+      name: "a",
+      runs: runs(score({ rate: 100, failed: 0, kwcag: [["8.1.1", "fail", 3]] }), score({ rate: 94.1, failed: 1, kwcag: [contrast(2)] })),
+    },
+  ];
+  it("영어는 성공기준 위반만, 한국어는 예전처럼 검사항목 위반까지 센다", () => {
+    const en = buildSummary({ groups, unreadable: [], skippedFiles: 0, version: "0.3.0", lang: "en" });
+    const ko = buildSummary({ groups, unreadable: [], skippedFiles: 0, version: "0.3.0", lang: "ko" });
+    expect(en.groups[0]?.runsWithViolation).toBe(1);
+    expect(ko.groups[0]?.runsWithViolation).toBe(2);
+    expect(renderSummaryText(en, "en")).toContain("map only to 4.1.1 Parsing, which WCAG 2.2 removed");
+    expect(renderSummaryText(en, "en")).not.toContain("markup validity");
+  });
+  it("실행별 결과(results)에는 판정 필드를 싣지 않는다", () => {
+    const en = buildSummary({ groups, unreadable: [], skippedFiles: 0, version: "0.3.0", lang: "en" });
+    for (const r of en.groups[0]?.results ?? []) {
+      expect(r).not.toHaveProperty("hasViolation");
+      expect(r).not.toHaveProperty("hasWcagViolation");
+    }
   });
 });

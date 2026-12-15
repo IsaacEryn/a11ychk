@@ -3,6 +3,8 @@ import {
   automatedComplianceRate,
   getRuleEntry,
   kwcagItemsOf,
+  isWcag22OnlyAdvisory,
+  wcag22Criteria,
   localizeDiagnosis,
   pickLocale,
   type Impact,
@@ -97,8 +99,9 @@ export function serializeViolation(f: FindingRow, lang: ApiLang, bestPracticeIds
     ruleId: f.rule_id,
     impact: f.impact,
     level: entry.level,
-    bestPractice: bestPracticeIds.has(f.rule_id),
-    wcag: [...entry.wcag],
+    // 영어(WCAG 2.2 기준)는 폐기된 4.1.1만 걸린 규칙을 권고로, duplicate-id-aria를 4.1.2로 낸다. 한국어는 예전 그대로
+    bestPractice: bestPracticeIds.has(f.rule_id) || (lang === "en" && isWcag22OnlyAdvisory(entry)),
+    wcag: lang === "en" ? wcag22Criteria(entry) : [...entry.wcag],
     kwcag: kwcagItemsOf(entry.kwcag).map((i) => ({
       slug: i.slug,
       number: i.serial,

@@ -218,3 +218,18 @@ describe("wcagMatrixCsvRows — WCAG 성공기준 매트릭스 CSV", () => {
     expect(en.report.em.browserLocale).not.toMatch(HANGUL);
   });
 });
+
+describe("위반 목록 CSV — WCAG 2.2에서 폐기된 4.1.1", () => {
+  const markup: FindingCsvInput = { ...finding(""), rule_id: "a11ychk:markup-validity", impact: "moderate", tags: ["a11ychk"] };
+  const aria: FindingCsvInput = { ...finding(""), rule_id: "duplicate-id-aria", impact: "critical", tags: ["wcag2a", "wcag412"] };
+  it("영어 WCAG 칸: 4.1.1만 걸린 규칙은 비고, duplicate-id-aria는 4.1.2", () => {
+    expect(cells(findingCsvRow(markup, "en"))[2]).toBe("");
+    expect(cells(findingCsvRow(aria, "en"))[2]).toBe("4.1.2");
+  });
+  it("한국어 행은 바꾸기 전과 글자까지 같다(WCAG 4.1.1 그대로)", () => {
+    for (const f of [markup, aria]) {
+      expect(findingCsvRow(f, "ko")).toBe(referenceRow(f, "ko"));
+      expect(cells(findingCsvRow(f, "ko"))[2]).toBe("4.1.1");
+    }
+  });
+});

@@ -224,3 +224,32 @@ describe("로그·주석 문구", () => {
     expect(parseLang("fr")).toBeNull();
   });
 });
+
+describe("WCAG 2.2 기준 칸 — 폐기된 4.1.1", () => {
+  // 실제 흐름에서 4.1.1만 걸린 규칙은 영어에서 권고로 빠지지만(run.ts의 partitionAdvisory), 표가 혼자서도 4.1.1을 싣지 않는지 본다
+  const data: SummaryData = {
+    ...full,
+    rules: [
+      rule("duplicate-id-aria", "critical", 2, { ...entry("ARIA가 참조하는 id가 중복됩니다", "IDs used in ARIA must be unique", ["4.1.1"], ["valid-markup"]), wcag22: ["4.1.2"] }),
+      rule("duplicate-id-active", "serious", 1, entry("조작 가능한 요소의 id가 중복됩니다", "IDs of active elements must be unique", ["4.1.1"], ["valid-markup"])),
+    ],
+  };
+
+  it("영어는 duplicate-id-aria를 4.1.2로, 4.1.1만 걸린 규칙은 줄표로 적고 4.1.1을 싣지 않는다", () => {
+    const md = renderSummaryMarkdown(data, "en");
+    expect(md).toContain("| IDs used in ARIA must be unique (`duplicate-id-aria`) | 2 | WCAG 4.1.2 |");
+    expect(md).toContain("| IDs of active elements must be unique (`duplicate-id-active`) | 1 | — |");
+    // 기준 칸(표의 줄)에는 4.1.1이 없다 — 권고 절의 까닭 설명에만 나온다
+    expect(md.split("\n").filter((l) => l.startsWith("|") && l.includes("4.1.1"))).toEqual([]);
+  });
+
+  it("한국어는 예전 매핑(WCAG 4.1.1 · KWCAG) 그대로다", () => {
+    const md = renderSummaryMarkdown(data, "ko");
+    expect(md).toContain("(`duplicate-id-aria`) | 2 | WCAG 4.1.1 · KWCAG");
+    expect(md).toContain("(`duplicate-id-active`) | 1 | WCAG 4.1.1 · KWCAG");
+  });
+
+  it("영어 권고 절은 4.1.1이 WCAG 2.2에서 빠졌다는 까닭을 적는다", () => {
+    expect(renderSummaryMarkdown(full, "en")).toContain("map only to 4.1.1 Parsing, which WCAG 2.2 removed");
+  });
+});

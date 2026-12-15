@@ -22,6 +22,7 @@ import {
   pickLocale,
   scanUrls,
   siteLevelOptions,
+  wcag22Criteria,
   type Impact,
   type PageScanResult,
   type PageSignature,
@@ -108,7 +109,11 @@ export function buildScanResult(raw: ScanRaw, lang: "ko" | "en", rootUrl?: strin
     .map((g) => ({ ...g, entry: getRuleEntry(g.ruleId, g.tags) }))
     .sort((a, b) => IMPACT_ORDER.indexOf(a.impact) - IMPACT_ORDER.indexOf(b.impact));
   // 권고 분리·준수율 선택은 core 헬퍼로 — 웹·액션·확장과 같은 값을 쓰기 위한 단일 원천
-  const { violations: violationGroups, advisory: advisoryGroups } = partitionAdvisory(summary, allGroups);
+  // 영어(WCAG 2.2 기준)는 폐기된 4.1.1만 걸린 규칙(마크업 오류·id 중복)도 권고로 돌린다. 한국어는 예전 그대로
+  const { violations: violationGroups, advisory: advisoryGroups } = partitionAdvisory(summary, allGroups, {
+    wcag22Only: lang === "en",
+  });
+  const wcagOf = (e: { wcag: string[]; wcag22?: string[] }) => (lang === "en" ? wcag22Criteria(e) : e.wcag);
 
   const violationNodes = violationGroups.reduce((n, g) => n + g.nodes.length, 0);
   const complianceRate = automatedComplianceRate(summary);
@@ -125,7 +130,7 @@ export function buildScanResult(raw: ScanRaw, lang: "ko" | "en", rootUrl?: strin
       ruleId: g.ruleId,
       title: pickLocale(g.entry.title, lang),
       impact: g.impact,
-      wcag: g.entry.wcag,
+      wcag: wcagOf(g.entry),
       kwcag: kwcagItemsOf(g.entry.kwcag).map((i) => i.ksNo),
       helpUrl: g.helpUrl,
       guide: pickLocale(g.entry.guide, lang),
@@ -147,7 +152,7 @@ export function buildScanResult(raw: ScanRaw, lang: "ko" | "en", rootUrl?: strin
       .filter((c) => c.outcome === "failed")
       .map((c) => {
         const entry = getRuleEntry(c.ruleId);
-        return { ruleId: c.ruleId, title: pickLocale(entry.title, lang), wcag: entry.wcag };
+        return { ruleId: c.ruleId, title: pickLocale(entry.title, lang), wcag: wcagOf(entry) };
       }),
   };
 

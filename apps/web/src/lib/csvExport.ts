@@ -3,6 +3,7 @@ import {
   WCAG_PRINCIPLE_LABEL,
   getRuleEntry,
   kwcagItemsOf,
+  wcag22Criteria,
   kwcagNoListLabel,
   localizeDiagnosis,
   type Impact,
@@ -40,7 +41,8 @@ export function findingCsvRow(f: FindingCsvInput, lang: string): string {
   return [
     f.scan_pages?.url ?? "",
     kwcagNoListLabel(kwcagItemsOf(entry.kwcag), lang),
-    entry.wcag.join(" / "),
+    // 영어는 WCAG 2.2 기준(폐기된 4.1.1 제외, duplicate-id-aria는 4.1.2). 한국어는 예전 매핑 그대로
+    (lang === "en" ? wcag22Criteria(entry) : entry.wcag).join(" / "),
     title,
     impactLabel[f.impact] ?? f.impact,
     f.selector,

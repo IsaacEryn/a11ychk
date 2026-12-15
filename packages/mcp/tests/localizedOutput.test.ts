@@ -16,6 +16,8 @@ import {
   RULE_CATALOG,
   aggregateScan,
   diagnose,
+  getRuleEntry,
+  isWcag22OnlyAdvisory,
   resolveKwcagInput,
   siteLevelOptions,
   type SampleResult,
@@ -71,8 +73,11 @@ describe("scan_page·scan_pages — 한국어 페이지, 한국어로 저장된 
     const byRule = Object.fromEntries(summaries);
     expect(byRule["a11ychk:keyboard-clickable"]).toContain("cannot receive keyboard focus");
     expect(byRule["a11ychk:alt-quality"]).toContain('The alt text is a file name ("로고.png")');
-    expect(byRule["a11ychk:duplicate-id"]).toContain('The id "메뉴" is used 2 times');
     expect(byRule["image-alt"]).toBe("Fix any of the following:\n  Element does not have an alt attribute");
+    // 문서 id 중복은 폐기된 4.1.1만 걸린 규칙이라 영어(WCAG 2.2)에서는 위반이 아니라 권고다
+    expect(byRule["a11ychk:duplicate-id"]).toBeUndefined();
+    expect(en.structuredContent.advisory.map((a) => a.ruleId)).toContain("a11ychk:duplicate-id");
+    expect(en.text).not.toMatch(/WCAG[^\n]*4\.1\.1/);
   });
 
   it("권고·사이트 수준 검사 제목도 영어다", () => {
@@ -92,15 +97,17 @@ describe("scan_page·scan_pages — 한국어 페이지, 한국어로 저장된 
     expect(ko.text).toContain("각 위반의 guide 필드에 한국어 수정 방법이 있습니다");
   });
 
-  it("언어만 다르고 판정(준수율·위반 수)은 같다", () => {
+  it("준수율은 언어와 무관하고, 영어는 4.1.1만 걸린 규칙만큼 위반이 권고로 옮겨 간다", () => {
     const { structuredContent: a } = en;
     const { structuredContent: b } = ko;
-    expect([a.complianceRate, a.violationNodes, a.violationRules, a.advisoryRules]).toEqual([
-      b.complianceRate,
-      b.violationNodes,
-      b.violationRules,
-      b.advisoryRules,
-    ]);
+    expect(a.complianceRate).toBe(b.complianceRate);
+    const moved = b.violations.filter((v) => isWcag22OnlyAdvisory(getRuleEntry(v.ruleId)));
+    expect(moved.map((v) => v.ruleId)).toEqual(["a11ychk:duplicate-id"]);
+    expect(a.violationRules).toBe(b.violationRules - moved.length);
+    expect(a.advisoryRules).toBe(b.advisoryRules + moved.length);
+    expect(a.violationNodes).toBe(b.violationNodes - moved.reduce((n, v) => n + v.totalNodes, 0));
+    // 한국어는 예전처럼 위반으로 보이고 WCAG 4.1.1·KWCAG 표기도 그대로다
+    expect(ko.text).toMatch(/a11ychk:duplicate-id`[^\n]*WCAG 4\.1\.1 · KWCAG/);
   });
 });
 

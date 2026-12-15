@@ -3,7 +3,7 @@
  * 영어 텍스트에는 KWCAG와 한글이 없고, 한국어 텍스트에는 대응 KWCAG 줄이 있다.
  */
 import { describe, expect, it } from "vitest";
-import { RULE_CATALOG, WCAG_CRITERIA, understandingUrl } from "@a11ychk/core";
+import { RULE_CATALOG, WCAG_CRITERIA, understandingUrl, wcag22Criteria } from "@a11ychk/core";
 import { parseSuccessCriterion, runWcagCriterionTool } from "../src/catalog";
 
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
@@ -72,9 +72,16 @@ describe("wcag_criterion — 카탈로그에 있는 기준", () => {
 
   it("규칙 목록은 규칙 카탈로그의 역매핑과 같다", () => {
     for (const c of WCAG_CRITERIA) {
-      const expected = RULE_CATALOG.filter((r) => r.wcag.includes(c.id)).map((r) => r.ruleId);
+      // WCAG 2.2 매핑의 역매핑 — duplicate-id-aria는 4.1.2에 나온다
+      const expected = RULE_CATALOG.filter((r) => wcag22Criteria(r).includes(c.id)).map((r) => r.ruleId);
       expect(runWcagCriterionTool(c.id, "en").structuredContent.automatedRules?.map((r) => r.ruleId)).toEqual(expected);
     }
+  });
+
+  it("4.1.2에는 axe가 옮긴 duplicate-id-aria가 들어 있다", () => {
+    expect(runWcagCriterionTool("4.1.2", "en").structuredContent.automatedRules?.map((r) => r.ruleId)).toContain(
+      "duplicate-id-aria",
+    );
   });
 
   it("한국어 텍스트에는 대응 KWCAG 줄이 있다", () => {

@@ -59,7 +59,10 @@ To get the job summary and log messages in English, set `lang: en`:
 
 With `lang: en` the job summary is read in WCAG 2.2 terms only: the "Standards" line reads
 "WCAG 2.2 AA", and the criteria column of the violation table lists WCAG success criteria without
-KWCAG checkpoints. The Korean summary is unchanged.
+KWCAG checkpoints. Markup and duplicate-id checks map only to 4.1.1 Parsing, which WCAG 2.2
+removed, so with `lang: en` they are listed under best-practice advisories and do not count toward
+`fail-on` or the violation outputs. The Korean summary is unchanged: there they remain violations of
+KWCAG checkpoint 32 (markup error prevention).
 
 `lang` also sets the language the scan browser opens pages in: `en-US` for `lang: en`, and
 `ko-KR` for `ko` or when it is unset (the same as before). A site that picks a language version

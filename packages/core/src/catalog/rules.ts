@@ -663,6 +663,8 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   {
     ruleId: "duplicate-id-aria",
     wcag: ["4.1.1"],
+    // WCAG 2.2에서 4.1.1이 폐기된 뒤 axe는 이 규칙을 4.1.2(wcag412)로 분류한다
+    wcag22: ["4.1.2"],
     kwcag: ["valid-markup"],
     level: "A",
     title: { ko: "ARIA가 참조하는 id가 중복됩니다", en: "IDs used in ARIA must be unique" },
@@ -1222,6 +1224,26 @@ export function wcagFromTags(tags: string[]): string[] {
     if (m) out.push(`${m[1]}.${m[2]}.${m[3]}`);
   }
   return out;
+}
+
+/** WCAG 2.2에서 폐기된 성공기준 — 4.1.1 Parsing은 WCAG 2.2에서 "Obsolete and removed"다 */
+export const WCAG22_OBSOLETE: ReadonlySet<string> = new Set(["4.1.1"]);
+
+/**
+ * 규칙의 WCAG 2.2 성공기준 — WCAG 2.2 매트릭스 집계와 WCAG 2.2로만 읽는 출력(영어)이 쓴다.
+ * wcag22가 있으면 그것을, 없으면 wcag에서 폐기된 기준(4.1.1)을 뺀다. 한국어 출력의 'WCAG' 표기와
+ * KWCAG 축은 wcag를 그대로 쓴다(바뀌지 않는다).
+ */
+export function wcag22Criteria(entry: Pick<RuleCatalogEntry, "wcag" | "wcag22">): string[] {
+  return entry.wcag22 ?? entry.wcag.filter((sc) => !WCAG22_OBSOLETE.has(sc));
+}
+
+/**
+ * WCAG 2.2로 읽을 때만 권고가 되는 규칙 — 기존 매핑은 있지만(그래서 저장된 bestPractice에는 없다)
+ * 그 기준이 모두 폐기된 규칙. 예: 마크업 오류·문서 id 중복(4.1.1). KWCAG에서는 여전히 위반이다.
+ */
+export function isWcag22OnlyAdvisory(entry: Pick<RuleCatalogEntry, "wcag" | "wcag22">): boolean {
+  return entry.wcag.length > 0 && wcag22Criteria(entry).length === 0;
 }
 
 /**

@@ -185,8 +185,10 @@ You can scan build output, static sites, and offline web documents without runni
   pages**. For those projects, start the dev server and scan by URL. Statically generated (SSG)
   output and hand-written HTML are what this is for.
 
-Scans include **markup validation** of the original source (KWCAG 8.1.1: missing closing tags,
-invalid nesting, duplicate attributes and ids, with the location given as source `line:column`).
+Scans include **markup validation** of the original source (missing closing tags, invalid nesting,
+duplicate attributes and ids, with the location given as source `line:column`). These checks map
+only to 4.1.1 Parsing, which WCAG 2.2 removed, so English results list them as best-practice
+advisories rather than violations. Korean results report them as violations of KWCAG 8.1.1.
 
 ### Figures only (`score_pages`, `score_dir`, `score` command)
 
@@ -272,7 +274,7 @@ npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-
 | with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–2) | 38 (37–39) |
 
 Failed criteria (runs with the violation):
-- baseline: 1.1.1 Non-text Content 2 runs, 1.4.3 Contrast (Minimum) 4 runs, 3.3.2 Labels or Instructions 1 run
+- baseline: 1.1.1 Non-text Content 2 runs, 1.4.3 Contrast (Minimum) 4 runs, 4.1.2 Name, Role, Value 1 run
 - with-guide: 1.4.3 Contrast (Minimum) 1 run
 ```
 
@@ -286,9 +288,10 @@ The values in the table are made up for illustration. How to read it:
 - **"Measured" is the number of runs where every given target was scored.** That is the same as
   runs where `score` exited with 0. A run that was only partly scored counts toward "Runs" but is
   left out of the figures.
-- **"Runs with a violation" is the number of runs that violated at least one success criterion or
-  checkpoint.** A run counts even when its compliance rate is 100, if it violated a checkpoint with
-  no corresponding WCAG success criterion, such as markup error prevention (8.1.1).
+- **"Runs with a violation" is the number of runs that violated at least one WCAG 2.2 success
+  criterion.** Markup and duplicate-id checks map only to 4.1.1 Parsing, which WCAG 2.2 removed, so
+  a run whose only findings are those is not counted. (The Korean summary also counts KWCAG
+  checkpoint violations such as markup error prevention, 8.1.1.)
 - **"Violating elements" is the sum of violating elements across success criteria.** An element that
   falls under several criteria is counted once for each. "Needs review" is the number of success
   criteria that were not judged automatically, so a person still has to check them.

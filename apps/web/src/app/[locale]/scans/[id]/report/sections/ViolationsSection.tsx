@@ -1,5 +1,12 @@
 import { getTranslations } from "next-intl/server";
-import { WCAG_BY_ID, kwcagItemsOf, kwcagNoListLabel, localizeDiagnosis, pickLocale as pick } from "@a11ychk/core/catalog";
+import {
+  WCAG_BY_ID,
+  kwcagItemsOf,
+  kwcagNoListLabel,
+  localizeDiagnosis,
+  pickLocale as pick,
+  wcag22Criteria,
+} from "@a11ychk/core/catalog";
 import { GuideText } from "@/components/GuideText";
 import type { RuleGroup } from "../loadReport";
 
@@ -30,6 +37,9 @@ export async function ViolationsSection({ locale, ruleGroups }: { locale: string
       ) : (
         <div className="mt-5 space-y-8">
           {ruleGroups.map(({ ruleId, rows, entry, impact }) => {
+            // 영어(WCAG 2.2 기준)는 폐기된 4.1.1을 빼고 읽는다 — 4.1.1만 걸린 규칙은 '모범 사례',
+            // duplicate-id-aria는 4.1.2. 한국어는 예전 매핑 그대로
+            const wcag = locale === "en" ? wcag22Criteria(entry) : entry.wcag;
             // 규칙별 영향 페이지 → 위반 요소 수
             const pageCounts = new Map<string, number>();
             for (const row of rows) {
@@ -60,9 +70,9 @@ export async function ViolationsSection({ locale, ruleGroups }: { locale: string
                     카탈로그의 level이 BP라도 대응 성공기준이 있으면 판정·점수에 반영되므로
                     그때는 대응 성공기준에서 수준을 가져온다 */}
                 <span>
-                  {t("violations.level")}: {entry.wcag.length === 0 ? t("violations.bp") : `WCAG ${scLevel(entry.wcag) ?? entry.level}`}
+                  {t("violations.level")}: {wcag.length === 0 ? t("violations.bp") : `WCAG ${scLevel(wcag) ?? entry.level}`}
                 </span>
-                {entry.wcag.length > 0 && <span>{t("violations.wcag")} {entry.wcag.join(", ")}</span>}
+                {wcag.length > 0 && <span>{t("violations.wcag")} {wcag.join(", ")}</span>}
                 {entry.kwcag.length > 0 && (
                   <span data-std-item="kwcag">
                     {t("violations.kwcag")} {kwcagNoListLabel(kwcagItemsOf(entry.kwcag), locale)}

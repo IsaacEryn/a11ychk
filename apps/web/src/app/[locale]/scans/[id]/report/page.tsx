@@ -244,7 +244,7 @@ export default async function ReportPage({
 
       {/* ─── 요약: 자동/수동/통합 준수율 + 심각도별 위반 ─── */}
       <div id="sec-score">
-        <ScoreSection summary={summary} canEdit={canEdit} />
+        <ScoreSection summary={summary} canEdit={canEdit} locale={locale} />
       </div>
 
       {/* ─── 전후 비교 — 같은 대상의 직전 검사와 비교해 개선 효과를 보여준다 ─── */}

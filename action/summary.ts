@@ -12,6 +12,7 @@ import {
   localizeCoreMessage,
   localizeDiagnosis,
   pickLocale,
+  wcag22Criteria,
   type Impact,
   type LocalizedText,
 } from "../packages/core/src/index";
@@ -40,6 +41,8 @@ const IMPACT_LABEL: Record<Lang, Record<Impact, string>> = {
 export interface SummaryEntry {
   title: LocalizedText;
   wcag: string[];
+  /** WCAG 2.2 기준 매핑을 따로 둔 규칙만(duplicate-id-aria → 4.1.2) — 카탈로그 항목을 그대로 넘기면 들어 있다 */
+  wcag22?: string[];
   kwcag: string[];
 }
 
@@ -73,6 +76,8 @@ const SITE_LINK: Record<Lang, string> = { ko: "https://www.a11ychk.com", en: "ht
 
 export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
   const L = (ko: string, en: string) => pick(lang, ko, en);
+  // 영어 기준 칸은 WCAG 2.2 매핑(폐기된 4.1.1 제외, duplicate-id-aria는 4.1.2). 한국어는 예전 매핑 그대로
+  const wcagOf = (e: { wcag: string[]; wcag22?: string[] }) => (lang === "en" ? wcag22Criteria(e) : e.wcag);
   const { rules, siteFailures, advisory, failedUrls } = data;
   const impactLabel = IMPACT_LABEL[lang];
 
@@ -107,7 +112,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     md.push("|---|---|---:|---|");
     for (const r of rules) {
       const refs = [
-        r.entry.wcag.length ? `WCAG ${r.entry.wcag.join(", ")}` : "",
+        wcagOf(r.entry).length ? `WCAG ${wcagOf(r.entry).join(", ")}` : "",
         // 영어 요약의 기준 칸은 WCAG만 싣는다. 한국어는 예전 그대로 KWCAG를 함께 싣는다
         lang !== "en" && r.entry.kwcag.length ? `KWCAG ${kwcagNoListLabel(kwcagItemsOf(r.entry.kwcag), lang)}` : "",
       ]
@@ -148,7 +153,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     for (const c of siteFailures) {
       // 자체 규칙 진단문은 검사할 때 한국어로 만들어 두므로 보여 줄 언어로 바꾼다(ko는 그대로)
       const note = localizeDiagnosis(c.failureSummary ?? "", lang).replace(/\|/g, "\\|").replace(/\s+/g, " ");
-      md.push(`| ${pickLocale(c.entry.title, lang)} (\`${c.ruleId}\`) | WCAG ${c.entry.wcag.join(", ")} | ${note} |`);
+      md.push(`| ${pickLocale(c.entry.title, lang)} (\`${c.ruleId}\`) | WCAG ${wcagOf(c.entry).join(", ")} | ${note} |`);
     }
   }
   if (advisory.length > 0) {
@@ -158,7 +163,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     md.push(
       L(
         "WCAG 성공기준에 대응하지 않는 항목이라 준수율과 실패 판정에서 제외했습니다. 고치면 더 좋지만 적합성 여부와는 별개입니다.",
-        "These items do not map to a WCAG success criterion, so they are excluded from the compliance rate and the failure gate. Fixing them is worthwhile, but it is separate from whether the page conforms.",
+        "These items do not map to a WCAG 2.2 success criterion, so they are excluded from the compliance rate and the failure gate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. Fixing them is worthwhile, but it is separate from whether the page conforms.",
       ),
     );
     md.push("");

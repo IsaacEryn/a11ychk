@@ -10,7 +10,7 @@ import { kwcagNoLabel, kwcagNoListLabel } from "../catalog/kwcag";
 import { kwcagFromStored } from "../catalog/kwcagLegacy";
 import { kwcagItemsOf } from "../catalog/kwcagSlug";
 import { WCAG_BY_ID } from "../catalog/wcag";
-import { getRuleEntry } from "../catalog/rules";
+import { getRuleEntry, wcag22Criteria } from "../catalog/rules";
 import { localizeDiagnosis } from "../catalog/diagnostics";
 import type { Impact, PageScanResult } from "../types";
 
@@ -152,7 +152,8 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
       title: pickText(entry.title),
       impact,
       level: entry.level,
-      wcag: entry.wcag,
+      // 영어 요청서는 WCAG 2.2 기준(폐기된 4.1.1 제외)으로 적는다. 한국어는 예전 매핑 그대로
+      wcag: lang === "en" ? wcag22Criteria(entry) : entry.wcag,
       kwcag: kwcagItemsOf(entry.kwcag).map((i) => i.ksNo),
       helpUrl,
       guide: pickText(entry.guide),
@@ -190,8 +191,9 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
   groups.forEach(({ ruleId, nodes, entry, impact, helpUrl }, i) => {
     lines.push("");
     const kwItems = kwcagItemsOf(entry.kwcag);
+    const wcagRefs = lang === "en" ? wcag22Criteria(entry) : entry.wcag;
     const refs = [
-      entry.wcag.length > 0 ? `WCAG ${entry.wcag.join(", ")}` : null,
+      wcagRefs.length > 0 ? `WCAG ${wcagRefs.join(", ")}` : null,
       kwItems.length > 0 ? `KWCAG ${kwcagNoListLabel(kwItems, lang)}` : null,
     ]
       .filter(Boolean)

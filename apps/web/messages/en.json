@@ -641,7 +641,7 @@
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}",
-      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG success criterion and are not reflected in the compliance rate. They are labeled ‘best practice’ in the details below."
+      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG 2.2 success criterion and are not reflected in the compliance rate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. They are labeled ‘best practice’ in the details below."
     },
     "impact": {
       "title": "Violations by severity",

@@ -103,7 +103,9 @@ async function main() {
   //
   // 여기서 나누지 않으면 제3자 위젯 iframe(캡차 등)의 권고 위반이 준수율을 깎고 게이트까지
   // 건드린다. 웹 보고서는 이를 '권고'로만 보고하는데 액션만 감점하던 불일치를 없앤다.
-  const { violations: rules, advisory } = partitionAdvisory(summary, allRules);
+  // 영어(WCAG 2.2 기준) 결과는 WCAG 2.2에서 폐기된 4.1.1만 걸린 규칙(마크업 오류·id 중복)도 권고로 돌린다 —
+  // 위반 수·fail-on에 넣지 않는다. 한국어는 KWCAG 마크업 오류 방지 위반이라 예전처럼 센다.
+  const { violations: rules, advisory } = partitionAdvisory(summary, allRules, { wcag22Only: lang === "en" });
 
   // 준수율·심각도·게이트는 모두 적합성 대상(권고 제외)만으로 센다.
   // 준수율은 웹 보고서·MCP와 같은 값 — WCAG 성공기준 기준의 자동 점수다(사이트 수준 검사·해당 없음 포함).

@@ -12,8 +12,16 @@ export type RuleLevel = "A" | "AA" | "BP";
 /** 규칙 카탈로그 한 항목 — axe 규칙을 WCAG/KWCAG에 매핑하고 한국어 가이드를 제공 */
 export interface RuleCatalogEntry {
   ruleId: string;
-  /** WCAG 2.2 성공기준 번호 (예: "1.1.1") */
+  /**
+   * WCAG 성공기준 번호 (예: "1.1.1"). 한국어 출력과 KWCAG 축(권고 판별)이 쓰는 기존 매핑이라
+   * WCAG 2.2에서 폐기된 4.1.1도 남아 있다. WCAG 2.2 기준으로 셀 때는 wcag22Criteria()를 쓴다.
+   */
   wcag: string[];
+  /**
+   * WCAG 2.2 기준 매핑을 wcag와 다르게 둘 때만 — 폐기된 4.1.1 대신 실제로 걸리는 2.2 성공기준
+   * (근거: axe 규칙 태그). 없으면 wcag에서 폐기된 기준을 뺀 것이 WCAG 2.2 매핑이다.
+   */
+  wcag22?: string[];
   /** KWCAG 2.2 검사항목 슬러그 (예: "alternative-text") — 번호 표시는 kwcagItemsOf로 */
   kwcag: KwcagSlug[];
   level: RuleLevel;

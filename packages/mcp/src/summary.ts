@@ -64,6 +64,11 @@ export interface RunMetrics {
   /** 위반한 성공기준의 번호, 번호순. wcag가 없으면 null */
   failedCriteria: string[] | null;
   hasViolation: boolean | null;
+  /**
+   * WCAG 2.2 성공기준을 하나라도 위반했는지 — 영어(WCAG 2.2 기준) 요약의 「위반이 난 실행」.
+   * 폐기된 4.1.1만 걸린 마크업 오류·id 중복은 세지 않는다. 성공기준 수치가 없는 옛 score 결과는 hasViolation과 같다
+   */
+  hasWcagViolation: boolean | null;
 }
 
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
@@ -109,6 +114,7 @@ export function runMetrics(score: ScoreLike): RunMetrics {
       wcagReview: null,
       failedCriteria: null,
       hasViolation: null,
+      hasWcagViolation: null,
     };
   }
   const failed = score.kwcag.filter((k) => k.status === "fail");
@@ -127,6 +133,7 @@ export function runMetrics(score: ScoreLike): RunMetrics {
     failedCriteria: score.wcag ? score.wcag.filter((w) => w.outcome === "failed").map((w) => w.sc).sort(byKsNo) : null,
     // 마크업 오류 방지처럼 대응하는 WCAG 성공기준이 없는 항목의 위반은 검사항목 쪽에서만 잡힌다
     hasViolation: criteriaFailed > 0 || failed.length > 0,
+    hasWcagViolation: score.criteria ? criteriaFailed > 0 : failed.length > 0,
   };
 }
 
@@ -145,7 +152,7 @@ export function stat(values: number[]): Stat | null {
   return { median: Math.round(median * 100) / 100, min: sorted[0]!, max: sorted[sorted.length - 1]! };
 }
 
-export type RunRow = Omit<RunMetrics, "hasViolation"> & { path: string };
+export type RunRow = Omit<RunMetrics, "hasViolation" | "hasWcagViolation"> & { path: string };
 
 export interface GroupSummary {
   name: string;
@@ -250,13 +257,14 @@ function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[]
     runs: runs.length,
     measured: measured.length,
     truncated: metrics.filter((x) => x.m.truncated).length,
-    runsWithViolation: measured.filter((x) => x.m.hasViolation).length,
+    // 영어는 WCAG 2.2 성공기준 위반만, 한국어는 예전처럼 검사항목 위반까지 센다
+    runsWithViolation: measured.filter((x) => (lang === "en" ? x.m.hasWcagViolation : x.m.hasViolation)).length,
     ...stats,
     failedItems: [...failedItems.values()].sort((a, b) => byKsNo(a.ksNo, b.ksNo)),
     failedCriteria: [...failedCriteria.values()].sort((a, b) => byKsNo(a.sc, b.sc)),
     wcagMissing: measured.filter((x) => x.m.failedCriteria === null).length,
     results: metrics.map(({ path, m }) => {
-      const { hasViolation: _omit, ...row } = m;
+      const { hasViolation: _omit, hasWcagViolation: _omitWcag, ...row } = m;
       return { path, ...row };
     }),
   };
@@ -347,9 +355,9 @@ export function renderSummaryText(s: SummaryResult, lang: Lang): string {
     ),
   );
   if (lang === "en") {
-    // 위반 판정(hasViolation)은 판정 로직 그대로라 WCAG에 대응하지 않는 위반도 센다 — 표만 보면 어긋나 보여 밝혀 둔다
+    // 영어의 「위반이 난 실행」은 WCAG 2.2 성공기준 위반만 센다 — 마크업 오류가 빠지는 까닭을 밝혀 둔다
     lines.push(
-      "“Runs with a violation” also counts violations that do not map to a WCAG success criterion (for example markup validity), so a run can have a violation with 0 failed criteria.",
+      "“Runs with a violation” counts runs that failed at least one WCAG 2.2 success criterion. Markup and duplicate-id checks map only to 4.1.1 Parsing, which WCAG 2.2 removed, so they are not counted.",
     );
   }
 

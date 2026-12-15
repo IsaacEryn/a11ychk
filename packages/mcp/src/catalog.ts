@@ -18,6 +18,8 @@ import {
   pickLocale,
   resolveKwcagInput,
   understandingUrl,
+  isWcag22OnlyAdvisory,
+  wcag22Criteria,
   type KwcagInputMatch,
 } from "@a11ychk/core";
 import { footer } from "./funnel";
@@ -44,7 +46,8 @@ export function runFixGuideTool(ruleId: string, lang: "ko" | "en"): FixGuideResu
     known,
     title: pickLocale(entry.title, lang),
     level: entry.level,
-    wcag: entry.wcag,
+    // 영어는 WCAG 2.2 기준 매핑(폐기된 4.1.1 제외, duplicate-id-aria는 4.1.2). 한국어는 예전 매핑 그대로
+    wcag: lang === "en" ? wcag22Criteria(entry) : entry.wcag,
     // KWCAG는 공식 번호(KS X OT0003:2022)로 내보낸다
     kwcag: kwItems.map((i) => i.ksNo),
     guide: pickLocale(entry.guide, lang),
@@ -52,7 +55,7 @@ export function runFixGuideTool(ruleId: string, lang: "ko" | "en"): FixGuideResu
   const L = (ko: string, en: string) => (lang === "en" ? en : ko);
   // 영어 텍스트는 WCAG 2.2 기준으로만 읽히게 KWCAG 번호를 싣지 않는다(structuredContent.kwcag에는 그대로 있다)
   const refs = [
-    entry.wcag.length ? `WCAG ${entry.wcag.join(", ")}` : null,
+    structuredContent.wcag.length ? `WCAG ${structuredContent.wcag.join(", ")}` : null,
     lang !== "en" && kwItems.length ? `KWCAG ${kwcagNoListLabel(kwItems, lang)}` : null,
   ]
     .filter(Boolean)
@@ -62,6 +65,12 @@ export function runFixGuideTool(ruleId: string, lang: "ko" | "en"): FixGuideResu
     "",
     structuredContent.guide,
   ];
+  if (lang === "en" && isWcag22OnlyAdvisory(entry)) {
+    lines.push("");
+    lines.push(
+      "Under WCAG 2.2 this is a best-practice advisory, not a violation: it maps only to 4.1.1 Parsing, which WCAG 2.2 removed.",
+    );
+  }
   if (!known) {
     lines.push("");
     lines.push(L("카탈로그에 등재되지 않은 규칙이라 일반 안내만 제공합니다.", "This rule is not in the catalog; only generic guidance is available."));
@@ -238,7 +247,8 @@ export function runWcagCriterionTool(input: string, lang: "ko" | "en"): WcagCrit
     };
   }
 
-  const rules = RULE_CATALOG.filter((r) => r.wcag.includes(sc));
+  // WCAG 2.2 성공기준 조회라 WCAG 2.2 매핑으로 찾는다(duplicate-id-aria는 4.1.2에 나온다)
+  const rules = RULE_CATALOG.filter((r) => wcag22Criteria(r).includes(sc));
   const kwItems = KWCAG_ITEMS.filter((i) => i.wcag.includes(sc));
   const howToTest = [
     ...new Set(kwItems.flatMap((i) => (i.howToTest ? [pickLocale(i.howToTest, lang)] : []))),

@@ -170,3 +170,16 @@ describe("description — 저장된 자체 규칙 진단문", () => {
     expect(serializeViolation(row, "ko", new Set()).description).toBe(axe);
   });
 });
+
+describe("연동 API — WCAG 2.2에서 폐기된 4.1.1", () => {
+  const markup = finding({ rule_id: "a11ychk:markup-validity", tags: ["a11ychk"], impact: "moderate" });
+  const aria = finding({ rule_id: "duplicate-id-aria", tags: ["wcag2a", "wcag412"] });
+  it("영어는 4.1.1만 걸린 규칙을 권고로, duplicate-id-aria를 4.1.2 위반으로 낸다", () => {
+    expect(serializeViolation(markup, "en", new Set())).toMatchObject({ bestPractice: true, wcag: [] });
+    expect(serializeViolation(aria, "en", new Set())).toMatchObject({ bestPractice: false, wcag: ["4.1.2"] });
+  });
+  it("한국어는 예전 그대로다(위반, WCAG 4.1.1)", () => {
+    expect(serializeViolation(markup, "ko", new Set())).toMatchObject({ bestPractice: false, wcag: ["4.1.1"] });
+    expect(serializeViolation(aria, "ko", new Set())).toMatchObject({ bestPractice: false, wcag: ["4.1.1"] });
+  });
+});
