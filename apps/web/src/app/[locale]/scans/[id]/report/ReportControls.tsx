@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { savePublicView } from "@/lib/actions";
 import { PdfButton } from "./PdfButton";
-import { pdfStdQuery, stdQueryValue, type ReportStd, stdNoticeVisible } from "./reportFilter";
+import { pdfStdQuery, pdfViewQuery, stdQueryValue, type ReportStd, stdNoticeVisible } from "./reportFilter";
 
 type View = "all" | "auto" | "done" | "issues";
 type Std = ReportStd;
@@ -21,6 +21,8 @@ export function ReportControls({
   scanId,
   initialView,
   initialStd,
+  initialViewChosen,
+  initialStdChosen,
   defaultStd,
   preferred,
   hasWcag,
@@ -36,6 +38,9 @@ export function ReportControls({
   scanId: string;
   initialView: View;
   initialStd: Std;
+  /** 주소에 view·std가 있었는지 — 소유자가 고른 값이면 PDF도 그 값을 따른다(고르지 않았으면 PDF는 예전과 같다) */
+  initialViewChosen: boolean;
+  initialStdChosen: boolean;
   /** 이 언어의 기본 표시 표준(en=wcag, ko=both) — 토글이 이 값이면 주소의 std를 지운다 */
   defaultStd: Std;
   preferred: "wcag" | "kwcag";
@@ -65,6 +70,9 @@ export function ReportControls({
   // 블라인드 판정 모드 — 자동 결과를 가린 채 판정 기입(판정자 편향 완화). 화면 전용
   // 클라이언트 상태: URL·공개 보기 저장·PDF에 반영하지 않는다.
   const [blind, setBlind] = useState(false);
+  // 소유자가 출력 범위·표준을 직접 골랐는지 — PDF 링크에 그 값을 붙일지 정한다
+  const [viewChosen, setViewChosen] = useState(initialViewChosen);
+  const [stdChosen, setStdChosen] = useState(initialStdChosen);
   const stdNoticeShown = stdNoticeVisible(std, defaultStd, hasWcag);
   const [saveState, saveAction, saving] = useActionState(savePublicView, {} as Awaited<ReturnType<typeof savePublicView>>);
 
@@ -106,10 +114,12 @@ export function ReportControls({
 
   const onView = (next: View) => {
     setView(next);
+    setViewChosen(true);
     syncUrl(next, std);
   };
   const onStd = (next: Std) => {
     setStd(next);
+    setStdChosen(true);
     syncUrl(view, next);
   };
   /** 블라인드 켜기 시 출력 범위를 '전체'로 강제 — 상태별 행 필터링 자체가 자동 결과를 누설하므로 */
@@ -119,10 +129,12 @@ export function ReportControls({
     if (next && view !== "all") onView("all");
   };
 
+  // view·std는 소유자가 고른 경우에만 붙는다 — 고르지 않고 받는 PDF는 공유 보기 저장값을 따른다(예전과 같다)
   const pdfHref =
-    `/api/scans/${pdfBase.scanId}/pdf?view=${view}&lang=${pdfBase.locale}` +
+    `/api/scans/${pdfBase.scanId}/pdf?lang=${pdfBase.locale}` +
+    pdfViewQuery(view, viewChosen) +
     (pdfBase.compareParam ? `&compare=${pdfBase.compareParam}` : "") +
-    pdfStdQuery(std, defaultStd, preferred);
+    pdfStdQuery(std, defaultStd, preferred, stdChosen && hasWcag);
 
   const viewOpts: { value: View; label: string }[] = [
     { value: "all", label: labels.view.all },

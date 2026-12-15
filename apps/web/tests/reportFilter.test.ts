@@ -8,7 +8,11 @@ import {
   defaultReportStd,
   parseStdParam,
   pdfStdQuery,
+  pdfViewQuery,
+  pdfRenderQuery,
+  parseViewParam,
   resolveReportStd,
+  resolveReportView,
   stdQueryValue,
   type ReportView,
 } from "../src/app/[locale]/scans/[id]/report/reportFilter";
@@ -169,15 +173,20 @@ describe("resolveReportStd — 표시 표준 우선순위", () => {
     expect(resolveReportStd({ ...shared, locale: "en", stdParam: "both" })).toBe("wcag");
   });
 
-  it("PDF 렌더(단기 토큰): 주소 std가 both일 때만 따르고, 나머지는 공유 보기와 같다", () => {
+  it("PDF 렌더(단기 토큰): 주소에 std가 있으면 그것을, 없으면 공유 보기와 같은 값을 쓴다", () => {
     const pdf = { ...base, canEdit: false, viaPdfToken: true };
     expect(resolveReportStd({ ...pdf, locale: "en", stdParam: "both", publicStd: "wcag" })).toBe("both");
     expect(resolveReportStd({ ...pdf, locale: "en", publicStd: "kwcag" })).toBe("kwcag");
     expect(resolveReportStd({ ...pdf, locale: "en" })).toBe("wcag");
     expect(resolveReportStd({ ...pdf, locale: "ko" })).toBe("both");
-    // 한국어 PDF는 예전과 같다: wcag·kwcag 주소 값은 읽지 않고 저장값·기본값(both)을 쓴다
-    expect(resolveReportStd({ ...pdf, locale: "ko", stdParam: "wcag" })).toBe("both");
-    expect(resolveReportStd({ ...pdf, locale: "ko", stdParam: "kwcag", publicStd: "wcag" })).toBe("wcag");
+    // 소유자가 고른 표준(주소 std)을 따른다 — 예전에는 PDF가 이 선택을 무시했다
+    expect(resolveReportStd({ ...pdf, locale: "ko", stdParam: "wcag" })).toBe("wcag");
+    expect(resolveReportStd({ ...pdf, locale: "ko", stdParam: "kwcag", publicStd: "wcag" })).toBe("kwcag");
+    expect(resolveReportStd({ ...pdf, locale: "ko", stdParam: "both", publicStd: "wcag" })).toBe("both");
+    // 고르지 않았으면 공유 보기 저장값 > 언어 기본값(예전과 같다)
+    expect(resolveReportStd({ ...pdf, locale: "ko", publicStd: "wcag" })).toBe("wcag");
+    // WCAG 매트릭스가 없는 옛 검사는 무엇을 골라도 KWCAG만
+    expect(resolveReportStd({ ...pdf, locale: "ko", hasWcag: false, stdParam: "wcag" })).toBe("kwcag");
   });
 });
 
@@ -201,16 +210,128 @@ describe("stdQueryValue — 토글 → 주소의 std", () => {
 });
 
 describe("pdfStdQuery — PDF 요청의 표준 쿼리", () => {
-  it("한국어 출력은 예전과 같다: wcag·kwcag는 std, both는 pref", () => {
-    expect(pdfStdQuery("wcag", "both", "kwcag")).toBe("&std=wcag");
-    expect(pdfStdQuery("kwcag", "both", "wcag")).toBe("&std=kwcag");
-    expect(pdfStdQuery("both", "both", "kwcag")).toBe("&pref=kwcag");
+  it("고르지 않았으면 std를 붙이지 않는다: 한국어는 예전처럼 &pref=만, 영어는 아무것도", () => {
+    expect(pdfStdQuery("both", "both", "kwcag", false)).toBe("&pref=kwcag");
+    expect(pdfStdQuery("both", "both", "wcag", false)).toBe("&pref=wcag");
+    expect(pdfStdQuery("wcag", "wcag", "wcag", false)).toBe("");
   });
 
-  it("영어는 둘 다를 std=both로 명시해 PDF에 반영한다", () => {
-    expect(pdfStdQuery("both", "wcag", "wcag")).toBe("&std=both&pref=wcag");
-    expect(pdfStdQuery("wcag", "wcag", "wcag")).toBe("&std=wcag");
-    expect(pdfStdQuery("kwcag", "wcag", "wcag")).toBe("&std=kwcag");
+  it("고른 표준은 std로 명시한다(both면 pref도)", () => {
+    expect(pdfStdQuery("wcag", "both", "kwcag", true)).toBe("&std=wcag");
+    expect(pdfStdQuery("kwcag", "both", "wcag", true)).toBe("&std=kwcag");
+    expect(pdfStdQuery("both", "both", "kwcag", true)).toBe("&std=both&pref=kwcag");
+    expect(pdfStdQuery("both", "wcag", "wcag", true)).toBe("&std=both&pref=wcag");
+    expect(pdfStdQuery("wcag", "wcag", "wcag", true)).toBe("&std=wcag");
+    expect(pdfStdQuery("kwcag", "wcag", "wcag", true)).toBe("&std=kwcag");
+  });
+});
+
+describe("view — 출력 범위 해석과 PDF 쿼리", () => {
+  it("parseViewParam: all도 받고 모르는 값은 null", () => {
+    for (const v of VIEWS) expect(parseViewParam(v)).toBe(v);
+    expect(parseViewParam("ALL")).toBeNull();
+    expect(parseViewParam(undefined)).toBeNull();
+    expect(parseViewParam("")).toBeNull();
+  });
+
+  it("소유자: 주소 view > 전체(공유 보기 저장값은 따르지 않는다)", () => {
+    const owner = { canEdit: true, viaPdfToken: false };
+    expect(resolveReportView({ ...owner, viewParam: null, publicView: "issues" })).toBe("all");
+    expect(resolveReportView({ ...owner, viewParam: "done", publicView: "issues" })).toBe("done");
+  });
+
+  it("공유 보기: 저장값 > 전체, 주소 view는 읽지 않는다", () => {
+    const shared = { canEdit: false, viaPdfToken: false };
+    expect(resolveReportView({ ...shared, viewParam: "auto", publicView: "issues" })).toBe("issues");
+    expect(resolveReportView({ ...shared, viewParam: "auto", publicView: null })).toBe("all");
+  });
+
+  it("PDF 렌더: 주소 view(고른 경우) > 저장값 > 전체", () => {
+    const pdf = { canEdit: false, viaPdfToken: true };
+    expect(resolveReportView({ ...pdf, viewParam: "auto", publicView: "issues" })).toBe("auto");
+    expect(resolveReportView({ ...pdf, viewParam: "all", publicView: "issues" })).toBe("all");
+    expect(resolveReportView({ ...pdf, viewParam: null, publicView: "issues" })).toBe("issues");
+    expect(resolveReportView({ ...pdf, viewParam: null, publicView: null })).toBe("all");
+  });
+
+  it("pdfRenderQuery: 고른 '전체'도 렌더 주소로 넘기고, 모르는 값·형식이 틀린 값은 버린다", () => {
+    expect(pdfRenderQuery(new URLSearchParams("view=all&lang=ko"), null)).toBe("&view=all");
+    expect(pdfRenderQuery(new URLSearchParams("view=bogus&std=x&pref=y"), null)).toBe("");
+    expect(pdfRenderQuery(new URLSearchParams("view=done&std=kwcag&pref=wcag"), "c")).toBe("&view=done&compare=c&std=kwcag&pref=wcag");
+  });
+
+  it("pdfViewQuery: 고른 경우에만 붙인다(전체를 고른 것도)", () => {
+    expect(pdfViewQuery("all", false)).toBe("");
+    expect(pdfViewQuery("all", true)).toBe("&view=all");
+    expect(pdfViewQuery("issues", true)).toBe("&view=issues");
+  });
+});
+
+/**
+ * 예전 PDF 경로를 그대로 옮겨 둔 기준(8faa296 시점 ReportControls·pdf 라우트·page.tsx).
+ * 한국어 사용자가 아무것도 고르지 않고 받는 PDF가 바뀌지 않았는지 이 기준과 견준다.
+ */
+const COMPARE_ID = "11111111-1111-4111-8111-111111111111";
+function oldHref(view: ReportView, std: "both" | "wcag" | "kwcag", pref: "wcag" | "kwcag", compare: string | null) {
+  const stdQ = std !== "both" ? `&std=${std}` : `&pref=${pref}`; // 한국어(기본 both)의 예전 pdfStdQuery
+  return `?view=${view}&lang=ko${compare ? `&compare=${compare}` : ""}${stdQ}`;
+}
+function oldRenderQuery(sp: URLSearchParams, compare: string | null) {
+  const viewRaw = sp.get("view");
+  const view = viewRaw === "done" || viewRaw === "issues" || viewRaw === "auto" ? viewRaw : null;
+  const std = parseStdParam(sp.get("std"));
+  const prefRaw = sp.get("pref");
+  const pref = prefRaw === "wcag" || prefRaw === "kwcag" ? prefRaw : null;
+  return `${view ? `&view=${view}` : ""}${compare ? `&compare=${compare}` : ""}${std ? `&std=${std}` : ""}${pref ? `&pref=${pref}` : ""}`;
+}
+function oldRenderView(sp: URLSearchParams, publicView: ReportView | null): ReportView {
+  return publicView ?? "all"; // 예전 page.tsx: 비소유자(PDF 토큰 포함)는 주소 view를 읽지 않았다
+}
+function oldRenderStd(sp: URLSearchParams, publicStd: "both" | "wcag" | "kwcag" | null, hasWcag: boolean) {
+  if (!hasWcag) return "kwcag";
+  if (sp.get("std") === "both") return "both";
+  return publicStd ?? "both";
+}
+
+describe("한국어 기본 PDF는 예전과 같다(아무것도 고르지 않은 소유자)", () => {
+  const publicStds = [null, "both", "wcag", "kwcag"] as const;
+  const publicViews = [null, ...VIEWS];
+  it("렌더 주소와 렌더가 쓰는 view·std가 예전 경로와 같다", () => {
+    let cases = 0;
+    for (const pref of ["kwcag", "wcag"] as const)
+      for (const compare of [null, COMPARE_ID])
+        for (const hasWcag of [true, false])
+          for (const publicStd of publicStds)
+            for (const publicView of publicViews) {
+              // 고르지 않은 소유자의 화면 상태: view=all, std=both(한국어 기본)
+              const newHref =
+                `?lang=ko` + pdfViewQuery("all", false) + (compare ? `&compare=${compare}` : "") +
+                pdfStdQuery("both", "both", pref, false);
+              const oldSp = new URLSearchParams(oldHref("all", "both", pref, compare));
+              const newSp = new URLSearchParams(newHref);
+              expect(pdfRenderQuery(newSp, compare)).toBe(oldRenderQuery(oldSp, compare));
+              const renderSp = new URLSearchParams(pdfRenderQuery(newSp, compare).slice(1));
+              const oldRenderSp = new URLSearchParams(oldRenderQuery(oldSp, compare).slice(1));
+              expect(
+                resolveReportView({ viewParam: parseViewParam(renderSp.get("view")), publicView, canEdit: false, viaPdfToken: true }),
+              ).toBe(oldRenderView(oldRenderSp, publicView));
+              expect(
+                resolveReportStd({ locale: "ko", hasWcag, stdParam: parseStdParam(renderSp.get("std")), publicStd, canEdit: false, viaPdfToken: true }),
+              ).toBe(oldRenderStd(oldRenderSp, publicStd, hasWcag));
+              cases++;
+            }
+    expect(cases).toBe(2 * 2 * 2 * 4 * 5);
+  });
+
+  it("고른 경우에는 PDF가 그 선택을 따른다(의도한 변경)", () => {
+    const sp = new URLSearchParams(
+      `?lang=ko` + pdfViewQuery("issues", true) + pdfStdQuery("wcag", "both", "kwcag", true),
+    );
+    const render = new URLSearchParams(pdfRenderQuery(sp, null).slice(1));
+    expect(resolveReportView({ viewParam: parseViewParam(render.get("view")), publicView: null, canEdit: false, viaPdfToken: true })).toBe("issues");
+    expect(
+      resolveReportStd({ locale: "ko", hasWcag: true, stdParam: parseStdParam(render.get("std")), publicStd: null, canEdit: false, viaPdfToken: true }),
+    ).toBe("wcag");
   });
 });
 

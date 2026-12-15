@@ -76,9 +76,9 @@ export function defaultReportStd(locale: string): ReportStd {
  * 보고서가 실제로 쓸 표시 표준 — 순수 함수.
  * - WCAG 매트릭스가 없는 옛 검사는 KWCAG만(토글도 숨긴다)
  * - 소유자(canEdit): 주소 std > 언어 기본값
- * - PDF 렌더(소유자가 만든 단기 토큰): 공유 보기와 같고, 주소 std가 both일 때만 그것을 따른다.
- *   영어 기본값이 wcag라서 '둘 다' PDF를 받으려면 both를 읽어 줘야 한다. wcag·kwcag는 예전처럼
- *   읽지 않는다 — 한국어 PDF 출력을 바꾸지 않으려는 것이다(PDF가 토글 값을 따르지 않는 것은 기존 버그로 따로 다룬다)
+ * - PDF 렌더(소유자가 만든 단기 토큰): 주소에 std가 있으면 그것을 따른다(소유자가 토글로 고른 표준).
+ *   없으면 예전처럼 공유 보기와 같다 — 아무것도 고르지 않고 받는 PDF는 바뀌지 않는다.
+ *   PDF 링크는 소유자가 고른 경우에만 std를 붙인다(pdfStdQuery)
  * - 공유 보기: 소유자가 저장한 공개 표준 > 언어 기본값. 주소 std는 읽지 않는다(읽기 전용)
  */
 export function resolveReportStd(input: {
@@ -92,7 +92,7 @@ export function resolveReportStd(input: {
   if (!input.hasWcag) return "kwcag";
   const fallback = defaultReportStd(input.locale);
   if (input.canEdit) return input.stdParam ?? fallback;
-  if (input.viaPdfToken && input.stdParam === "both") return "both";
+  if (input.viaPdfToken && input.stdParam) return input.stdParam;
   return input.publicStd ?? fallback;
 }
 
@@ -112,13 +112,55 @@ export function stdQueryValue(std: ReportStd, defaultStd: ReportStd, hasWcag: bo
 }
 
 /**
- * PDF 요청 주소에 이어 붙일 표준 쿼리(& 포함). 보고서 렌더 쪽이 같은 언어 기본값을 쓰므로
- * 기본값과 다른 both 선택은 std로 명시한다. both 보기의 표준 순서(pref)는 both일 때만 뜻이 있다.
- * 한국어 출력은 예전과 같다: wcag·kwcag는 &std=, both는 &pref=.
+ * PDF 요청 주소에 이어 붙일 표준 쿼리(& 포함).
+ * - 소유자가 표준을 고른 경우(chosen: 주소에 std가 있었거나 토글을 눌렀다): 그 표준을 std로 명시한다.
+ *   보고서 렌더가 주소 std를 따르므로 PDF가 화면에서 고른 표준과 같아진다.
+ * - 고르지 않은 경우: std를 붙이지 않는다 — 렌더는 공유 보기 저장값·언어 기본값을 쓰고, 예전 PDF와 같다.
+ *   한국어 기본(both)은 예전처럼 &pref=만 붙인다.
+ * both 보기의 표준 순서(pref)는 both일 때만 뜻이 있다.
  */
-export function pdfStdQuery(std: ReportStd, defaultStd: ReportStd, preferred: "wcag" | "kwcag"): string {
-  if (std !== "both") return `&std=${std}`;
-  return defaultStd === "both" ? `&pref=${preferred}` : `&std=both&pref=${preferred}`;
+export function pdfStdQuery(std: ReportStd, defaultStd: ReportStd, preferred: "wcag" | "kwcag", chosen: boolean): string {
+  if (chosen) return std === "both" ? `&std=both&pref=${preferred}` : `&std=${std}`;
+  return defaultStd === "both" ? `&pref=${preferred}` : "";
+}
+
+/** 주소의 view 값 읽기 — all도 받는다(PDF가 '전체'를 고른 것과 안 고른 것을 가르기 위해). 모르는 값은 null */
+export function parseViewParam(raw: string | null | undefined): ReportView | null {
+  return raw === "all" || raw === "auto" || raw === "done" || raw === "issues" ? raw : null;
+}
+
+/**
+ * 보고서가 실제로 쓸 출력 범위(view) — 순수 함수. resolveReportStd와 같은 규칙.
+ * - 소유자(canEdit): 주소 view > 전체
+ * - PDF 렌더(단기 토큰): 주소 view(소유자가 고른 경우에만 붙는다) > 공유 보기 저장값 > 전체
+ * - 공유 보기: 공유 보기 저장값 > 전체. 주소 view는 읽지 않는다
+ */
+export function resolveReportView(input: {
+  viewParam: ReportView | null;
+  publicView: ReportView | null;
+  canEdit: boolean;
+  viaPdfToken: boolean;
+}): ReportView {
+  if (input.canEdit) return input.viewParam ?? "all";
+  if (input.viaPdfToken && input.viewParam) return input.viewParam;
+  return input.publicView ?? "all";
+}
+
+/** PDF 요청 주소의 view 쿼리(& 포함) — 소유자가 출력 범위를 고른 경우에만 붙인다('전체'를 고른 것도 포함) */
+export function pdfViewQuery(view: ReportView, chosen: boolean): string {
+  return chosen ? `&view=${view}` : "";
+}
+
+/**
+ * PDF 라우트가 보고서 렌더 주소에 이어 붙일 쿼리 — 요청 쿼리에서 view·compare·std·pref만 골라 넘긴다.
+ * compare는 호출 쪽에서 형식을 확인한 값만 받는다.
+ */
+export function pdfRenderQuery(sp: URLSearchParams, compare: string | null): string {
+  const view = parseViewParam(sp.get("view"));
+  const std = parseStdParam(sp.get("std"));
+  const prefRaw = sp.get("pref");
+  const pref = prefRaw === "wcag" || prefRaw === "kwcag" ? prefRaw : null;
+  return `${view ? `&view=${view}` : ""}${compare ? `&compare=${compare}` : ""}${std ? `&std=${std}` : ""}${pref ? `&pref=${pref}` : ""}`;
 }
 
 /**

@@ -5,7 +5,7 @@ import { logReportExport } from "@/lib/apiAuth";
 import { signReportToken } from "@/lib/reportToken";
 import { launchBrowser } from "@/lib/scan/browser";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
-import { parseStdParam } from "@/app/[locale]/scans/[id]/report/reportFilter";
+import { pdfRenderQuery } from "@/app/[locale]/scans/[id]/report/reportFilter";
 
 export const maxDuration = 300;
 
@@ -50,17 +50,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const token = signReportToken(id);
   // 출력 범위(view)·로케일을 보고서 렌더 URL로 패스스루 — 웹 화면과 동일한 필터로 PDF 생성
   const sp = new URL(request.url).searchParams;
-  const viewRaw = sp.get("view");
-  const view = viewRaw === "done" || viewRaw === "issues" || viewRaw === "auto" ? viewRaw : null;
   const lang = locale;
   const compareRaw = sp.get("compare");
   const compare = compareRaw && IdSchema.safeParse(compareRaw).success ? compareRaw : null;
-  const stdRaw = sp.get("std");
-  // both도 넘긴다 — 영어 보고서의 기본 표시 표준은 wcag라서 '둘 다'를 명시해야 PDF에 반영된다
-  const std = parseStdParam(stdRaw);
-  const prefRaw = sp.get("pref");
-  const pref = prefRaw === "wcag" || prefRaw === "kwcag" ? prefRaw : null;
-  const reportUrl = `${siteUrl}/${lang}/scans/${id}/report?token=${encodeURIComponent(token)}${view ? `&view=${view}` : ""}${compare ? `&compare=${compare}` : ""}${std ? `&std=${std}` : ""}${pref ? `&pref=${pref}` : ""}`;
+  // view·std는 소유자가 고른 경우에만 PDF 링크에 붙는다 — 있으면 렌더가 따르고, 없으면 공유 보기 저장값을 쓴다
+  const reportUrl = `${siteUrl}/${lang}/scans/${id}/report?token=${encodeURIComponent(token)}${pdfRenderQuery(sp, compare)}`;
 
   let browser;
   try {

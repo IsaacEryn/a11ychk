@@ -4,7 +4,7 @@ import { loadReport } from "./loadReport";
 import { computeKwcagPageRates } from "./kwcagPageRate";
 import { computeCertReadiness } from "./certReadiness";
 import { buildEffectiveKwcagReviews, buildEffectiveWcagReviews } from "./derivedReviews";
-import { defaultReportStd, parseStdParam, resolveReportStd } from "./reportFilter";
+import { defaultReportStd, parseStdParam, parseViewParam, resolveReportStd, resolveReportView } from "./reportFilter";
 import { PrintButton } from "./PrintButton";
 import { ReportMetaForm } from "./ReportMetaForm";
 import { RerunScanButton } from "./RescanButtons";
@@ -46,8 +46,7 @@ export default async function ReportPage({
   setRequestLocale(locale);
   const { token, view: viewParam, compare: compareParam, std: stdRaw, pref: prefRaw } = await searchParams;
   // 출력 범위: all(전체, 기본) | auto(자동 검사 항목만) | done(판정 완료 항목만) | issues(오류 항목만)
-  const view =
-    viewParam === "done" || viewParam === "issues" || viewParam === "auto" ? viewParam : "all";
+  const viewParsed = parseViewParam(viewParam);
   // 표시 표준: 주소의 std(both 포함) > 공개 보기 저장값 > 언어 기본값(en=wcag, ko=both).
   // pref는 both일 때의 순서(주로 PDF 렌더에 소유자 설정 전달용)
   const stdParam = parseStdParam(stdRaw);
@@ -65,7 +64,12 @@ export default async function ReportPage({
 
   // 공유 보기(비소유자): 소유자가 지정한 표시 모드(report_meta.public*)로 고정 노출.
   // 소유자는 URL 토글로 자유롭게 미리보고, 저장하면 이 값이 비소유자에게 반영된다.
-  const effView = canEdit ? view : ((meta?.publicView as typeof view | undefined) ?? "all");
+  const effView = resolveReportView({
+    viewParam: viewParsed,
+    publicView: parseViewParam(meta?.publicView as string | undefined),
+    canEdit,
+    viaPdfToken,
+  });
   const effStd = resolveReportStd({
     locale,
     hasWcag,
@@ -144,6 +148,8 @@ export default async function ReportPage({
         scanId={scan.id}
         initialView={effView}
         initialStd={effStd}
+        initialViewChosen={canEdit && viewParsed !== null}
+        initialStdChosen={canEdit && hasWcag && stdParam !== null}
         defaultStd={defaultStd}
         preferred={preferred}
         hasWcag={hasWcag}
