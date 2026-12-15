@@ -3,11 +3,13 @@
  *
  * 브라우저 없이 시험할 수 있도록 집계가 끝난 값만 받는다(packages/mcp/tests/actionSummary.test.ts).
  * lang이 ko면 예전 출력과 글자 하나 다르지 않다. en이면 라벨·안내·제목·진단문이 모두 영어다.
- * 페이지에서 온 값(URL·실패 사유·진단문에 인용된 페이지 제목)은 언어와 무관하게 그대로 둔다.
+ * 페이지에서 온 값(URL·진단문에 인용된 페이지 제목)은 언어와 무관하게 그대로 둔다. 검사하지 못한 사유는
+ * core가 만든 문장이라 localizeCoreMessage로 옮긴다(영어 오류가 인용한 경로·주소는 그대로).
  */
 import {
   kwcagItemsOf,
   kwcagNoListLabel,
+  localizeCoreMessage,
   localizeDiagnosis,
   pickLocale,
   type Impact,
@@ -163,7 +165,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
   if (failedUrls.length > 0) {
     md.push("");
     md.push(L("### 검사하지 못한 페이지", "### Pages that could not be scanned"));
-    for (const f of failedUrls) md.push(`- ${f.url} — ${f.reason}`);
+    for (const f of failedUrls) md.push(`- ${f.url} — ${localizeCoreMessage(f.reason, lang)}`);
   }
   md.push("");
   md.push(

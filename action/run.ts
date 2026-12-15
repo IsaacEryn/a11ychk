@@ -12,6 +12,7 @@ import {
   aggregateScan,
   automatedComplianceRate,
   getRuleEntry,
+  localizeCoreMessage,
   partitionAdvisory,
   scanUrls,
   siteLevelOptions,
@@ -63,7 +64,7 @@ async function main() {
   const { pages, failedUrls, signatures } = await scanUrls(urls, {
     launch: () => chromium.launch({ headless: true }),
     maxUrls: MAX_URLS,
-    onResult: (url, ok, reason) => console.log(ok ? `✓ ${url}` : `✗ ${url} — ${reason}`),
+    onResult: (url, ok, reason) => console.log(ok ? `✓ ${url}` : `✗ ${url} — ${lang === "en" ? localizeCoreMessage(reason ?? "", lang) : reason}`),
   });
 
   if (pages.length === 0) {

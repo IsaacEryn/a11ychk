@@ -27,6 +27,7 @@ import {
 } from "@a11ychk/core";
 import { browserSource, launchBrowser } from "./browser";
 import { footer } from "./funnel";
+import { localizeFailedUrls } from "./messages";
 
 const IMPACT_ORDER: Impact[] = ["critical", "serious", "moderate", "minor"];
 /** html 스니펫 표시 상한 — 원본 전량을 결과에 싣지 않는다 (컨텍스트 보호) */
@@ -93,7 +94,9 @@ export async function runScanTool(
  * pageUrl)은 그대로 둔다.
  */
 export function buildScanResult(raw: ScanRaw, lang: "ko" | "en", rootUrl?: string): ScanToolResult {
-  const { pages, failedUrls, signatures } = raw;
+  const { pages, signatures } = raw;
+  // 검사하지 못한 사유는 core 오류 문장(한국어) — 영어 요청이면 영어로 옮긴다
+  const failedUrls = localizeFailedUrls(raw.failedUrls, lang);
   // 사이트 수준 검사·해당 없음(미디어가 없으면 1.2.x)을 웹 보고서와 같이 넘긴다 — 빼면 준수율이 웹보다 낮게 나온다
   const siteOptions = siteLevelOptions(signatures, pages.length);
   const summary = aggregateScan(pages, AXE_VERSION, siteOptions);

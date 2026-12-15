@@ -26,6 +26,7 @@ import {
 } from "@a11ychk/core";
 import { launchBrowser } from "./browser";
 import { planTargets } from "./targets";
+import { localizeFailedUrls } from "./messages";
 
 type Lang = "ko" | "en";
 
@@ -73,13 +74,15 @@ export interface ScoreInput {
 export function buildScore({
   pages,
   summary,
-  failedUrls,
+  failedUrls: failedUrlsRaw,
   siteLevelChecks,
   truncated,
   version,
   lang,
 }: ScoreInput): ScoreResult {
   const scanned = pages.length;
+  // 검사하지 못한 사유는 core 오류 문장(한국어) — 영어 요청이면 영어로 옮긴다
+  const failedUrls = localizeFailedUrls(failedUrlsRaw, lang);
   const rates = kwcagPageRates(summary.kwcagMatrix, pagesByRuleOf(pages), scanned);
   const automated = summary.scores?.automated;
 
