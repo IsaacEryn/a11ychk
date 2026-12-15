@@ -64,7 +64,7 @@ export async function ViolationsSection({ locale, ruleGroups }: { locale: string
                 </span>
                 {entry.wcag.length > 0 && <span>{t("violations.wcag")} {entry.wcag.join(", ")}</span>}
                 {entry.kwcag.length > 0 && (
-                  <span>
+                  <span data-std-item="kwcag">
                     {t("violations.kwcag")} {kwcagNoListLabel(kwcagItemsOf(entry.kwcag), locale)}
                   </span>
                 )}

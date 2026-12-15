@@ -12,17 +12,18 @@ import { createClient } from "@/lib/supabase/server";
 import { logReportExport } from "@/lib/apiAuth";
 import { fetchAllRows } from "@/lib/scan/fetchAll";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
-import { esc, findingCsvRow } from "@/lib/csvExport";
+import { esc, findingCsvRow, wcagMatrixCsvRows } from "@/lib/csvExport";
 import { computeKwcagPageRates } from "@/app/[locale]/scans/[id]/report/kwcagPageRate";
 import { computeCertReadiness } from "@/app/[locale]/scans/[id]/report/certReadiness";
-import { buildEffectiveKwcagReviews } from "@/app/[locale]/scans/[id]/report/derivedReviews";
+import { buildEffectiveKwcagReviews, buildEffectiveWcagReviews } from "@/app/[locale]/scans/[id]/report/derivedReviews";
 import type { ReviewValue } from "@/app/[locale]/scans/[id]/report/ReviewCell";
 
 /**
  * CSV 내보내기 — 국내 실무(엑셀 보고)용.
- *   GET ?type=findings(기본)|kwcag & lang=ko(기본)|en
+ *   GET ?type=findings(기본)|kwcag|wcag & lang=ko(기본)|en
  * - findings: 위반 목록 전체 (페이지·항목·규칙·심각도·선택자·코드·진단)
  * - kwcag: KWCAG 33항목 매트릭스 + 페이지 준수율
+ * - wcag: WCAG 2.2 성공기준 매트릭스 + 자동 판정·점검자 판정(유효 판정)·메모
  * 한글 엑셀 호환을 위해 UTF-8 BOM을 붙인다. 소유자(또는 관리자)만 접근(RLS).
  */
 const IdSchema = z.string().uuid();
@@ -53,7 +54,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return apiError(lang, "invalidRequest", 400);
   }
   const sp = new URL(request.url).searchParams;
-  const type = sp.get("type") === "kwcag" ? "kwcag" : "findings";
+  const typeParam = sp.get("type");
+  const type = typeParam === "kwcag" || typeParam === "wcag" ? typeParam : "findings";
 
   const supabase = await createClient();
   const {
@@ -75,14 +77,33 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const { data: pages } = await supabase.from("scan_pages").select("id, status").eq("scan_id", id);
   const donePageCount = (pages ?? []).filter((p) => p.status === "done").length;
-  const findings = (await fetchAllRows((from, to) =>
-    supabase
-      .from("findings")
-      .select("rule_id, impact, tags, help_url, selector, html_snippet, failure_summary, scan_pages(url)")
-      .in("scan_page_id", (pages ?? []).map((p) => p.id))
-      .order("id")
-      .range(from, to),
-  )) as unknown as FindingRow[];
+  // WCAG 매트릭스 CSV는 요약(summary.wcagMatrix)과 판정만 쓰므로 위반 행 전량 조회를 건너뛴다
+  const findings: FindingRow[] =
+    type === "wcag"
+      ? []
+      : ((await fetchAllRows((from, to) =>
+          supabase
+            .from("findings")
+            .select("rule_id, impact, tags, help_url, selector, html_snippet, failure_summary, scan_pages(url)")
+            .in("scan_page_id", (pages ?? []).map((p) => p.id))
+            .order("id")
+            .range(from, to),
+        )) as unknown as FindingRow[]);
+
+  /** 점검자 직접 판정(양 표준) — 유효 판정(상대 표준 파생 보충)은 호출 쪽이 만든다 */
+  const loadReviewMaps = async () => {
+    const directKwcag = new Map<string, ReviewValue>();
+    const wcagReviews = new Map<string, ReviewValue>();
+    const { data: reviewRows } = await supabase
+      .from("scan_reviews")
+      .select("standard, item_id, outcome, note, pages")
+      .eq("scan_id", id);
+    for (const r of normalizeReviewRows(reviewRows)) {
+      const p = Array.isArray(r.pages) ? (r.pages as string[]) : undefined;
+      (r.standard === "kwcag" ? directKwcag : wcagReviews).set(r.item_id, { outcome: r.outcome, note: r.note, pages: p });
+    }
+    return { directKwcag, wcagReviews };
+  };
 
   const pickText = (t: { ko: string; en?: string }) => (lang === "en" && t.en ? t.en : t.ko);
   const rows: string[] = [];
@@ -95,24 +116,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       ).map(esc).join(","),
     );
     for (const f of findings) rows.push(findingCsvRow(f, lang));
+  } else if (type === "wcag") {
+    // 행은 summary.wcagMatrix 순서 — 옛 검사(wcagMatrix 없음)는 머리글만
+    const { directKwcag, wcagReviews } = await loadReviewMaps();
+    rows.push(...wcagMatrixCsvRows(summary.wcagMatrix, buildEffectiveWcagReviews(wcagReviews, directKwcag), lang));
   } else {
     const statusLabel = lang === "en" ? STATUS_EN : STATUS_KO;
     const matrix = normalizeKwcagMatrix(summary.kwcagMatrix);
     const rates = computeKwcagPageRates(matrix, findings, donePageCount);
     // 점검자 판정 — 인증 준비 요약 평균이 보고서 화면과 일치하도록 동일 입력 사용.
     // WCAG 축으로 기입한 판정도 파생으로 반영되게 양 표준을 읽어 유효 판정을 만든다.
-    const directKwcag = new Map<string, ReviewValue>();
-    const wcagReviews = new Map<string, ReviewValue>();
-    {
-      const { data: reviewRows } = await supabase
-        .from("scan_reviews")
-        .select("standard, item_id, outcome, note, pages")
-        .eq("scan_id", id);
-      for (const r of normalizeReviewRows(reviewRows)) {
-        const p = Array.isArray(r.pages) ? (r.pages as string[]) : undefined;
-        (r.standard === "kwcag" ? directKwcag : wcagReviews).set(r.item_id, { outcome: r.outcome, note: r.note, pages: p });
-      }
-    }
+    const { directKwcag, wcagReviews } = await loadReviewMaps();
     const kwcagReviews = buildEffectiveKwcagReviews(directKwcag, wcagReviews);
     rows.push(
       (lang === "en"

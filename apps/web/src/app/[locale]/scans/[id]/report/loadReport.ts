@@ -102,10 +102,12 @@ export async function loadReport(locale: string, id: string, token: string | und
   //   3) 로그인 사용자 (RLS — 소유자/관리자, 편집 가능)
   let db: SupabaseClient;
   let canEdit = false; // 판정 기입·보고서 정보 편집 가능 여부 (토큰 접근은 읽기 전용)
+  let viaPdfToken = false; // PDF 렌더용 단기 토큰 접근 — 소유자가 고른 표시 표준을 주소로 받아 쓴다
   let sessionUserId: string | null = null; // 세션 접근 시 열람자 id — 관리자 열람 감사 기록용
   // 열람자의 우선 표준 설정 — 세션 접근에서만 조회 가능 (토큰 접근은 locale 폴백)
   let preferredStandard: "wcag" | "kwcag" | null = null;
   if (token && verifyReportToken(id, token)) {
+    viaPdfToken = true;
     db = createAdminClient();
   } else if (token && (await matchesShareToken(id, token))) {
     db = createAdminClient();
@@ -235,5 +237,5 @@ export async function loadReport(locale: string, id: string, token: string | und
     }
   }
 
-  return { scan, summary, scope, meta, wcagReviews, kwcagReviews, pages, ruleGroups, compare, compareOptions, canEdit, preferredStandard };
+  return { scan, summary, scope, meta, wcagReviews, kwcagReviews, pages, ruleGroups, compare, compareOptions, canEdit, viaPdfToken, preferredStandard };
 }

@@ -5,6 +5,7 @@ import { logReportExport } from "@/lib/apiAuth";
 import { signReportToken } from "@/lib/reportToken";
 import { launchBrowser } from "@/lib/scan/browser";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
+import { parseStdParam } from "@/app/[locale]/scans/[id]/report/reportFilter";
 
 export const maxDuration = 300;
 
@@ -55,7 +56,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const compareRaw = sp.get("compare");
   const compare = compareRaw && IdSchema.safeParse(compareRaw).success ? compareRaw : null;
   const stdRaw = sp.get("std");
-  const std = stdRaw === "wcag" || stdRaw === "kwcag" ? stdRaw : null;
+  // both도 넘긴다 — 영어 보고서의 기본 표시 표준은 wcag라서 '둘 다'를 명시해야 PDF에 반영된다
+  const std = parseStdParam(stdRaw);
   const prefRaw = sp.get("pref");
   const pref = prefRaw === "wcag" || prefRaw === "kwcag" ? prefRaw : null;
   const reportUrl = `${siteUrl}/${lang}/scans/${id}/report?token=${encodeURIComponent(token)}${view ? `&view=${view}` : ""}${compare ? `&compare=${compare}` : ""}${std ? `&std=${std}` : ""}${pref ? `&pref=${pref}` : ""}`;

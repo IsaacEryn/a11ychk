@@ -4,6 +4,7 @@ import { loadReport } from "./loadReport";
 import { computeKwcagPageRates } from "./kwcagPageRate";
 import { computeCertReadiness } from "./certReadiness";
 import { buildEffectiveKwcagReviews, buildEffectiveWcagReviews } from "./derivedReviews";
+import { defaultReportStd, parseStdParam, resolveReportStd } from "./reportFilter";
 import { PrintButton } from "./PrintButton";
 import { ReportMetaForm } from "./ReportMetaForm";
 import { RerunScanButton } from "./RescanButtons";
@@ -47,24 +48,32 @@ export default async function ReportPage({
   // 출력 범위: all(전체, 기본) | auto(자동 검사 항목만) | done(판정 완료 항목만) | issues(오류 항목만)
   const view =
     viewParam === "done" || viewParam === "issues" || viewParam === "auto" ? viewParam : "all";
-  // 표시 표준: 없으면 both. pref는 both일 때의 순서(주로 PDF 렌더에 소유자 설정 전달용)
-  const stdParam = stdRaw === "wcag" || stdRaw === "kwcag" ? stdRaw : null;
+  // 표시 표준: 주소의 std(both 포함) > 공개 보기 저장값 > 언어 기본값(en=wcag, ko=both).
+  // pref는 both일 때의 순서(주로 PDF 렌더에 소유자 설정 전달용)
+  const stdParam = parseStdParam(stdRaw);
   const prefParam = prefRaw === "wcag" || prefRaw === "kwcag" ? prefRaw : null;
   const t = await getTranslations("report");
 
-  const { scan, summary, scope, meta, wcagReviews, kwcagReviews, pages, ruleGroups, compare, compareOptions, canEdit, preferredStandard } =
+  const { scan, summary, scope, meta, wcagReviews, kwcagReviews, pages, ruleGroups, compare, compareOptions, canEdit, viaPdfToken, preferredStandard } =
     await loadReport(locale, id, token, compareParam);
 
   // 우선 표준: 쿼리 > 사용자 설정(설정한 적 있으면) > 언어 기반 기본값(en=WCAG, ko=KWCAG)
   const preferred: "wcag" | "kwcag" = prefParam ?? preferredStandard ?? (locale === "en" ? "wcag" : "kwcag");
   const hasWcag = !!(summary.wcagMatrix && summary.wcagMatrix.length > 0);
   // 구형 스캔(wcagMatrix 없음)은 KWCAG만 표시하고 토글을 숨긴다
-  const std: "both" | "wcag" | "kwcag" = !hasWcag ? "kwcag" : (stdParam ?? "both");
+  const defaultStd = defaultReportStd(locale);
 
   // 공유 보기(비소유자): 소유자가 지정한 표시 모드(report_meta.public*)로 고정 노출.
   // 소유자는 URL 토글로 자유롭게 미리보고, 저장하면 이 값이 비소유자에게 반영된다.
   const effView = canEdit ? view : ((meta?.publicView as typeof view | undefined) ?? "all");
-  const effStd = !hasWcag ? "kwcag" : canEdit ? std : ((meta?.publicStd as typeof std | undefined) ?? "both");
+  const effStd = resolveReportStd({
+    locale,
+    hasWcag,
+    stdParam,
+    publicStd: parseStdParam(meta?.publicStd),
+    canEdit,
+    viaPdfToken,
+  });
 
   // 검사 완료된 페이지 — 준수율·URL·인증 계산에 공통으로 쓰인다 (한 번만 필터)
   const donePages = (pages ?? []).filter((p) => p.status === "done");
@@ -135,6 +144,7 @@ export default async function ReportPage({
         scanId={scan.id}
         initialView={effView}
         initialStd={effStd}
+        defaultStd={defaultStd}
         preferred={preferred}
         hasWcag={hasWcag}
         pdfBase={{ scanId: scan.id, locale, compareParam }}

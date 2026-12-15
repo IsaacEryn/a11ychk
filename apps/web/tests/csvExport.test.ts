@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { getRuleEntry, kwcagItemsOf, kwcagNoListLabel, type Impact } from "@a11ychk/core/catalog";
-import { esc, findingCsvRow, type FindingCsvInput } from "../src/lib/csvExport";
+import { WCAG_CRITERIA, getRuleEntry, kwcagItemsOf, kwcagNoListLabel, type Impact, type WcagMatrixRow } from "@a11ychk/core/catalog";
+import ko from "../messages/ko.json";
+import en from "../messages/en.json";
+import {
+  WCAG_CSV_OUTCOME_EN,
+  WCAG_CSV_OUTCOME_KO,
+  esc,
+  findingCsvRow,
+  wcagMatrixCsvRows,
+  type FindingCsvInput,
+} from "../src/lib/csvExport";
 
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
@@ -132,5 +141,80 @@ describe("위반 목록 CSV 행", () => {
     expect(esc('a,"b"\n')).toBe('"a,""b""\n"');
     expect(esc(null)).toBe("");
     expect(esc(3)).toBe("3");
+  });
+});
+
+describe("wcagMatrixCsvRows — WCAG 성공기준 매트릭스 CSV", () => {
+  const matrix: WcagMatrixRow[] = [
+    { scId: "1.1.1", outcome: "failed", violationCount: 3, ruleIds: ["image-alt", "input-image-alt"] },
+    { scId: "1.4.3", outcome: "passed", violationCount: 0, ruleIds: ["color-contrast"] },
+    { scId: "2.1.1", outcome: "notChecked", violationCount: 0, ruleIds: [] },
+    { scId: "2.4.2", outcome: "cannotTell", violationCount: 0, ruleIds: ["document-title"] },
+  ];
+  const reviews = new Map([
+    ["2.1.1", { outcome: "passed", note: "키보드로 모두 조작됨, \"확인\"" }],
+    ["1.4.3", { outcome: "notPresent", note: "" }],
+  ]);
+
+  it("영어 요청: 머리글·값이 영어이고 한글이 없다(메모는 사용자가 쓴 글이라 예외)", () => {
+    const rows = wcagMatrixCsvRows(matrix, new Map([["2.1.1", { outcome: "passed", note: "Keyboard OK" }]]), "en");
+    expect(rows).toHaveLength(5);
+    expect(cells(rows[0]!)).toEqual([
+      "Success criterion", "Name", "Level", "Principle", "Automated result", "Violation elements", "Failing rules", "Reviewer judgement", "Note",
+    ]);
+    expect(cells(rows[1]!)).toEqual([
+      "1.1.1", "Non-text Content", "A", "Perceivable", "Failed", "3", "image-alt / input-image-alt", "", "",
+    ]);
+    expect(cells(rows[3]!)).toEqual(["2.1.1", "Keyboard", "A", "Operable", "Manual check", "0", "", "Passed", "Keyboard OK"]);
+    expect(rows.join("\n")).not.toMatch(HANGUL);
+  });
+
+  it("한국어 요청: 머리글·값이 한국어", () => {
+    const rows = wcagMatrixCsvRows(matrix, reviews, "ko");
+    expect(cells(rows[0]!)).toEqual(["성공기준", "이름", "수준", "원칙", "자동 판정", "위반 요소 수", "위반 규칙", "점검자 판정", "메모"]);
+    expect(cells(rows[1]!)).toEqual(["1.1.1", "비텍스트 콘텐츠", "A", "인식의 용이성", "위반", "3", "image-alt / input-image-alt", "", ""]);
+    // 유효 판정: 자동은 통과여도 점검자가 해당 없음으로 판정
+    expect(cells(rows[2]!)).toEqual(["1.4.3", expect.any(String), "AA", "인식의 용이성", "통과", "0", "color-contrast", "해당 없음", ""]);
+    // 메모의 쌍따옴표·쉼표는 이스케이프되어 한 칸으로 돌아온다
+    expect(cells(rows[3]!)[8]).toBe('키보드로 모두 조작됨, "확인"');
+  });
+
+  it("행은 wcagMatrix 순서 그대로, 모든 행이 아홉 칸", () => {
+    const rows = wcagMatrixCsvRows(matrix, new Map(), "en");
+    expect(rows.slice(1).map((r) => cells(r)[0])).toEqual(matrix.map((r) => r.scId));
+    for (const r of rows) expect(cells(r)).toHaveLength(9);
+  });
+
+  it("wcagMatrix가 없는 옛 검사는 머리글만", () => {
+    expect(wcagMatrixCsvRows(undefined, new Map(), "en")).toHaveLength(1);
+    expect(wcagMatrixCsvRows(null, new Map(), "ko")).toHaveLength(1);
+    expect(wcagMatrixCsvRows([], new Map(), "ko")).toHaveLength(1);
+  });
+
+  it("카탈로그 55개 기준 모두 영어 출력에 한글이 없다", () => {
+    const all: WcagMatrixRow[] = WCAG_CRITERIA.map((c) => ({ scId: c.id, outcome: "notChecked", violationCount: 0, ruleIds: [] }));
+    expect(all).toHaveLength(55);
+    expect(wcagMatrixCsvRows(all, new Map(), "en").join("\n")).not.toMatch(HANGUL);
+  });
+
+  it("판정 값 레이블은 보고서가 쓰는 messages와 같은 말이다", () => {
+    for (const [lang, labels] of [["ko", WCAG_CSV_OUTCOME_KO], ["en", WCAG_CSV_OUTCOME_EN]] as const) {
+      const m = (lang === "ko" ? ko : en).report;
+      expect(labels).toEqual(m.wcag.outcome);
+      for (const k of ["passed", "failed", "cannotTell", "notPresent"] as const) {
+        expect(labels[k]).toBe(m.review.outcomes[k]);
+      }
+    }
+  });
+
+  it("ko·en 메시지에 내보내기 메뉴 키가 같은 모양으로 있다", () => {
+    for (const m of [ko, en]) {
+      expect(m.report.export.csvWcag).toBeTruthy();
+      expect(m.report.export.descCsvWcag).toBeTruthy();
+      expect(m.report.em.browserLocale).toBeTruthy();
+    }
+    expect(en.report.export.csvWcag).not.toMatch(HANGUL);
+    expect(en.report.export.descCsvWcag).not.toMatch(HANGUL);
+    expect(en.report.em.browserLocale).not.toMatch(HANGUL);
   });
 });

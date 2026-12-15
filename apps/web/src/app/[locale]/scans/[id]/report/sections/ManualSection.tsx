@@ -51,7 +51,7 @@ export async function ManualSection({ locale }: { locale: string }) {
               {pick(c.name, locale)}
               <LevelBadge level={c.level} aria={t("manual.levelAria")} />
             </h3>
-            <p className="mt-1 text-xs text-[var(--color-ink-faint)]">
+            <p data-std-item="kwcag" className="mt-1 text-xs text-[var(--color-ink-faint)]">
               {t("manual.kwcagRef")}: {c.sources.map((s) => `${kwcagNoLabel(s, locale)} ${pick(s.name, locale)}`).join(" · ")}
             </p>
             {c.sources.map(
@@ -60,7 +60,7 @@ export async function ManualSection({ locale }: { locale: string }) {
                   <p key={s.slug} className="mt-2 text-sm leading-relaxed text-[var(--color-ink-soft)]">
                     <strong className="text-[var(--color-ink)]">
                       {t("manual.howToTest")}
-                      {c.sources.length > 1 ? ` (${kwcagNoLabel(s, locale)})` : ""}:
+                      {c.sources.length > 1 ? <span data-std-item="kwcag">{` (${kwcagNoLabel(s, locale)})`}</span> : ""}:
                     </strong>{" "}
                     {pick(s.howToTest, locale)}
                   </p>
@@ -104,7 +104,7 @@ export async function ManualSection({ locale }: { locale: string }) {
 
       {/* KWCAG 고유 항목 — WCAG 대응이 없는 국내 기준 추가 항목 */}
       {kwcagOnly.length > 0 && (
-        <div className="mt-8">
+        <div data-std-item="kwcag" className="mt-8">
           <h3 className="font-display text-lg font-bold">{t("manual.kwcagOnlyTitle")}</h3>
           <ul className="mt-3 space-y-4">
             {kwcagOnly.map((item) => (
