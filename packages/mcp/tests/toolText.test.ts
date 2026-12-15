@@ -15,7 +15,7 @@ function schemaDescriptions(shape: Record<string, { description?: string }>): Re
 const entries = Object.entries(TOOLS);
 
 describe("tools/list 문구", () => {
-  it("도구는 8종이다", () => {
+  it("도구는 9종이다", () => {
     expect(entries.map(([name]) => name).sort()).toEqual([
       "crawl_sample",
       "get_fix_guide",
@@ -25,6 +25,7 @@ describe("tools/list 문구", () => {
       "scan_pages",
       "score_dir",
       "score_pages",
+      "wcag_criterion",
     ]);
   });
 
@@ -39,10 +40,13 @@ describe("tools/list 문구", () => {
   });
 
   it.each(entries)("%s: 결과가 기본 한국어이고 lang \"en\"이 영어라고 알린다", (_name, tool) => {
-    expect(tool.description).toContain('Results are in Korean by default; pass lang "en" for English');
+    expect(tool.description).toContain("Results are in Korean by default");
+    expect(tool.description).toContain('pass lang "en" for English');
+    expect(tool.description).toContain("A11YCHK_LANG");
     const lang = schemaDescriptions(tool.inputSchema as Record<string, { description?: string }>).lang ?? "";
     expect(lang).toContain('"ko" (default)');
     expect(lang).toContain('"en" returns English');
+    expect(lang).toContain("A11YCHK_LANG");
   });
 
   it("보장·인증을 약속하는 표현이 없다", () => {
@@ -64,6 +68,7 @@ describe("SERVER_INSTRUCTIONS", () => {
   it("결과가 기본 한국어이고, 영어로 일하는 사용자에게는 lang \"en\"을 넘기라고 알린다", () => {
     expect(SERVER_INSTRUCTIONS).toContain('default to Korean (lang "ko")');
     expect(SERVER_INSTRUCTIONS).toContain('pass lang "en" on every call');
+    expect(SERVER_INSTRUCTIONS).toContain("A11YCHK_LANG");
   });
 
   it("영어·한국어 서비스 링크를 모두 싣고 유입 계측이 붙는다", () => {

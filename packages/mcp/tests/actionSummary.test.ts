@@ -167,10 +167,21 @@ describe("스텝 요약 — 영어", () => {
     expect(md).toContain("## A11y Check — Automated accessibility scan results");
     expect(md).toContain("- Pages scanned: 3 / Automated compliance rate: **71.4%**");
     expect(md).toContain("- Elements by severity: Critical 3 · Serious 5 · Moderate 1 · Minor 0");
-    expect(md).toContain("| Critical | Images must have alternate text (`image-alt`) | 3 | WCAG 1.1.1 · KWCAG Checkpoint 1 |");
-    expect(md).toContain("KWCAG Checkpoints 1, 8");
+    expect(md).toContain("- Standards: WCAG 2.2 AA (axe-core v4.12.1 + custom rules)");
+    expect(md).toContain("| Critical | Images must have alternate text (`image-alt`) | 3 | WCAG 1.1.1 |");
+    expect(md).toContain("| Serious | Text contrast is insufficient (`color-contrast`) | 5 | WCAG 1.4.3 |");
+    // WCAG에 대응하지 않는 규칙은 기준 칸을 줄표로 적는다
+    expect(md).toContain("| Moderate | The markup has structure errors (`a11ychk:markup-validity`) | 1 | — |");
     expect(md).toContain('All 3 sampled pages have the same title, "같은 \\| 제목".');
     expect(md).toContain("[a11ychk.com](https://www.a11ychk.com/en)");
+  });
+
+  it.each([
+    ["전부 있는 요약", full],
+    ["사이트 수준 검사만", siteOnly],
+    ["위반 없음", clean],
+  ])("%s: 기준을 WCAG로만 적고 KWCAG가 없다", (_label, data) => {
+    expect(renderSummaryMarkdown(data, "en")).not.toMatch(/KWCAG|Checkpoint/i);
   });
 
   it("영어 요약에는 한국어 제목이 아니라 영어 제목을 쓴다", () => {

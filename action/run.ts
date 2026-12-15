@@ -11,6 +11,7 @@ import {
   AXE_VERSION,
   aggregateScan,
   automatedComplianceRate,
+  browserLocaleFor,
   getRuleEntry,
   localizeCoreMessage,
   partitionAdvisory,
@@ -64,6 +65,8 @@ async function main() {
   const { pages, failedUrls, signatures } = await scanUrls(urls, {
     launch: () => chromium.launch({ headless: true }),
     maxUrls: MAX_URLS,
+    // 검사 브라우저의 언어를 lang 입력에 맞춘다 — 언어를 협상하는 사이트가 같은 언어판으로 열린다(ko는 예전 ko-KR 그대로)
+    locale: browserLocaleFor(lang),
     onResult: (url, ok, reason) => console.log(ok ? `✓ ${url}` : `✗ ${url} — ${lang === "en" ? localizeCoreMessage(reason ?? "", lang) : reason}`),
   });
 

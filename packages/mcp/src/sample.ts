@@ -8,7 +8,7 @@
  * undici fetch를 그대로 쓰지 않는 이유는 localFetch 주석 참고 — 리다이렉트 하나로 서버가 죽을 수 있다.
  * robots.txt 존중은 buildSample 내부에서 그대로 동작한다.
  */
-import { buildSample, formatSampleMethod, localFetch, type SampleResult } from "@a11ychk/core";
+import { browserLocaleFor, buildSample, crawlerHeadersFor, formatSampleMethod, localFetch, type SampleResult } from "@a11ychk/core";
 import { footer } from "./funnel";
 
 const DEFAULT_MAX_PAGES = 8;
@@ -28,7 +28,8 @@ export async function runCrawlSampleTool(url: string, maxPages: number | undefin
   const max = Math.min(maxPages ?? DEFAULT_MAX_PAGES, CRAWL_MAX_PAGES);
   const sample: SampleResult = await buildSample(url, {
     maxPages: max,
-    fetcher: localFetch,
+    // 요청 언어를 Accept-Language로 보낸다 — 수집한 표본과 브라우저가 검사할 화면의 언어가 맞는다(ko는 머리글 없음, 예전과 같다)
+    fetcher: (u) => localFetch(u, { headers: crawlerHeadersFor(browserLocaleFor(lang)) }),
   });
   return buildCrawlResult(sample, lang, url);
 }
@@ -57,7 +58,7 @@ export function buildCrawlResult(sample: SampleResult, lang: "ko" | "en", url: s
     ),
     L(
       "사이트 단위 통합 보고서(KWCAG 33항목 매트릭스·준수율 추이)는 a11ychk.com 회원 기능입니다.",
-      "Site-level consolidated reports (KWCAG matrix, compliance trends) are a member feature at a11ychk.com.",
+      "Site-level consolidated reports (WCAG success criteria matrix, compliance trends) are a member feature at a11ychk.com.",
     ),
     "",
     footer(lang, "crawl", url),

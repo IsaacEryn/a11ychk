@@ -97,7 +97,8 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
   md.push(
     L(
       `- 기준: WCAG 2.2 AA + KWCAG 2.2 (axe-core v${data.axeVersion} + 자체 규칙)`,
-      `- Standards: WCAG 2.2 AA + KWCAG 2.2 (axe-core v${data.axeVersion} + custom rules)`,
+      // 영어 요약은 WCAG 2.2 기준으로만 읽힌다
+      `- Standards: WCAG 2.2 AA (axe-core v${data.axeVersion} + custom rules)`,
     ),
   );
   md.push("");
@@ -107,11 +108,14 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     for (const r of rules) {
       const refs = [
         r.entry.wcag.length ? `WCAG ${r.entry.wcag.join(", ")}` : "",
-        r.entry.kwcag.length ? `KWCAG ${kwcagNoListLabel(kwcagItemsOf(r.entry.kwcag), lang)}` : "",
+        // 영어 요약의 기준 칸은 WCAG만 싣는다. 한국어는 예전 그대로 KWCAG를 함께 싣는다
+        lang !== "en" && r.entry.kwcag.length ? `KWCAG ${kwcagNoListLabel(kwcagItemsOf(r.entry.kwcag), lang)}` : "",
       ]
         .filter(Boolean)
         .join(" · ");
-      md.push(`| ${impactLabel[r.impact]} | ${pickLocale(r.entry.title, lang)} (\`${r.ruleId}\`) | ${r.nodes} | ${refs} |`);
+      // 영어 요약은 WCAG에 대응하지 않는 규칙의 기준 칸을 비워 두지 않고 줄표로 적는다
+      const cell = refs === "" && lang === "en" ? "—" : refs;
+      md.push(`| ${impactLabel[r.impact]} | ${pickLocale(r.entry.title, lang)} (\`${r.ruleId}\`) | ${r.nodes} | ${cell} |`);
     }
   } else if (siteFailures.length > 0) {
     md.push(

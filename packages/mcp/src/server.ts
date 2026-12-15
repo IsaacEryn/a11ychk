@@ -11,7 +11,8 @@ import "./silenceStdout";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { closeActiveBrowser } from "./browser";
-import { resolveKwcagItem, runFixGuideTool, runKwcagCheckpointTool } from "./catalog";
+import { resolveKwcagItem, runFixGuideTool, runKwcagCheckpointTool, runWcagCriterionTool } from "./catalog";
+import { readEnvLang, resolveLang } from "./defaultLang";
 import {
   checkpointNotFoundText,
   collectFailureText,
@@ -30,6 +31,11 @@ import { VERSION } from "./version";
 
 const server = new McpServer({ name: "a11ychk", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
 
+// 결과의 기본 언어 — lang 인자 > A11YCHK_LANG > ko. 잘못된 값은 무시하고 stderr에 한 줄 남긴다(stdout은 JSON-RPC 전용)
+const envLang = readEnvLang(process.env.A11YCHK_LANG);
+if (envLang.warning) process.stderr.write(`${envLang.warning}\n`);
+const langOf = (requested: "ko" | "en" | undefined) => resolveLang(requested, envLang.lang);
+
 // 도구 결과 공통 형태 — 사람이 읽는 text + 기계가 쓰는 structuredContent
 function ok(text: string, structuredContent: Record<string, unknown>) {
   return { content: [{ type: "text" as const, text }], structuredContent };
@@ -45,7 +51,7 @@ function scanFailure(e: unknown, lang: "ko" | "en") {
 }
 
 server.registerTool("scan_page", TOOLS.scan_page, async ({ url, lang: requested }) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   try {
     if (url.startsWith("file:")) {
       // 부재 파일·디렉터리는 크로미엄이 오류/목록 페이지를 렌더링해 유령 위반을
@@ -61,7 +67,7 @@ server.registerTool("scan_page", TOOLS.scan_page, async ({ url, lang: requested 
 });
 
 server.registerTool("scan_dir", TOOLS.scan_dir, async ({ dir, maxFiles, lang: requested }, extra) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   let urls: string[];
   try {
     urls = collectHtmlFiles(dir, maxFiles ?? SCAN_MAX_URLS, lang);
@@ -87,7 +93,7 @@ server.registerTool("scan_dir", TOOLS.scan_dir, async ({ dir, maxFiles, lang: re
 });
 
 server.registerTool("scan_pages", TOOLS.scan_pages, async ({ urls, lang: requested }, extra) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   try {
     const progressToken = extra._meta?.progressToken;
     const r = await runScanTool(urls, lang, SCAN_MAX_URLS, (done, total, current) => {
@@ -131,7 +137,7 @@ function progressNotifier(extra: {
 }
 
 server.registerTool("score_pages", TOOLS.score_pages, async ({ urls, lang: requested }, extra) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   // 실제로 잴 대상(겹침을 빼고 상한에 맞춘 것)만 본다
   for (const url of planTargets(urls, SCAN_MAX_URLS).targets) {
     // 부재 파일·디렉터리는 크로미엄이 오류/목록 페이지를 렌더링해 유령 수치를 만든다 — 기동 전에 거른다
@@ -153,7 +159,7 @@ server.registerTool("score_pages", TOOLS.score_pages, async ({ urls, lang: reque
 });
 
 server.registerTool("score_dir", TOOLS.score_dir, async ({ dir, lang: requested }, extra) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   let urls: string[];
   try {
     // 상한보다 하나 더 모은다 — 넘치면 runScoreTool이 앞부분만 재고 결과에 잘렸다고 싣는다.
@@ -177,7 +183,7 @@ server.registerTool("score_dir", TOOLS.score_dir, async ({ dir, lang: requested 
 });
 
 server.registerTool("crawl_sample", TOOLS.crawl_sample, async ({ url, maxPages, lang: requested }) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   try {
     const r = await runCrawlSampleTool(url, maxPages, lang);
     return ok(r.text, r.structuredContent);
@@ -187,16 +193,22 @@ server.registerTool("crawl_sample", TOOLS.crawl_sample, async ({ url, maxPages, 
 });
 
 server.registerTool("get_fix_guide", TOOLS.get_fix_guide, async ({ ruleId, lang }) => {
-  const r = runFixGuideTool(ruleId, lang ?? "ko");
+  const r = runFixGuideTool(ruleId, langOf(lang));
   return ok(r.text, r.structuredContent);
 });
 
 server.registerTool("kwcag_checkpoint", TOOLS.kwcag_checkpoint, async ({ idOrSlug, lang: requested }) => {
-  const lang = requested ?? "ko";
+  const lang = langOf(requested);
   const key = String(idOrSlug);
   const match = resolveKwcagItem(key);
   if (!match) return toolError(checkpointNotFoundText(key, lang));
   const r = runKwcagCheckpointTool(match, lang);
+  return ok(r.text, r.structuredContent);
+});
+
+server.registerTool("wcag_criterion", TOOLS.wcag_criterion, async ({ sc, lang: requested }) => {
+  const r = runWcagCriterionTool(sc, langOf(requested));
+  if (r.isError) return toolError(r.text);
   return ok(r.text, r.structuredContent);
 });
 

@@ -14,15 +14,18 @@ import { CRAWL_MAX_PAGES } from "./sample";
 export const SCAN_MAX_URLS = 10;
 
 /** 모든 도구 설명 끝에 붙는 언어 안내 */
-const LANG_HINT = ' Results are in Korean by default; pass lang "en" for English when the user works in English.';
+const LANG_HINT =
+  ' Results are in Korean by default (the A11YCHK_LANG environment variable on the server can change that default); pass lang "en" for English when the user works in English.';
 
 export const langShape = z
   .enum(["ko", "en"])
   .optional()
-  .describe('Result language: "ko" (default) returns Korean text, "en" returns English. Pass "en" when the user works in English.');
+  .describe(
+    'Result language: "ko" (default) returns Korean text, "en" returns English. The default can be changed with the A11YCHK_LANG environment variable on the server, and this argument always wins. Pass "en" when the user works in English.',
+  );
 
 const SCORE_SCOPE_NOTE =
-  "Returns the overall automated compliance rate, the page compliance rate for each of the 33 KWCAG checkpoints, the outcome for each WCAG success criterion, and the tool versions used. " +
+  "Returns the overall automated compliance rate, the outcome for each WCAG success criterion, the page compliance rate for each of the 33 KWCAG checkpoints (in the structured result, and in the text when lang is \"ko\"), and the tool versions used. " +
   "It does not include remediation guides or the list of violating elements — use the scan_* tools to see what to fix. " +
   "The given pages are treated as one site, so site-level checks (such as duplicate titles) count toward the rate; score unrelated outputs in separate calls. " +
   "The same address is scored once. If there are more targets than the limit, only the first ones are scored and truncated is true in the result.";
@@ -137,6 +140,19 @@ export const TOOLS = {
       idOrSlug: z
         .union([z.string().min(1), z.number().int()])
         .describe("Checkpoint serial number (1–33), official number (5.4.3) or slug (text-contrast)"),
+      lang: langShape,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  wcag_criterion: {
+    title: "Look up a WCAG 2.2 success criterion",
+    description:
+      "Look up one WCAG 2.2 success criterion (Level A and AA, 55 in total): its name, level and principle, the W3C Understanding link, the automated rules that cover it, and how to check the rest by hand. " +
+      'Find it by number (e.g. 1.4.3; "SC 1.4.3" also works). Automation covers only part of a criterion, so a person still has to check what the rules do not. ' +
+      "Use kwcag_checkpoint for the Korean KWCAG 2.2 checkpoints. No browser needed." +
+      LANG_HINT,
+    inputSchema: {
+      sc: z.string().min(1).describe('Success criterion number (e.g. 1.4.3, 2.4.7, 4.1.2; "SC 1.4.3" also works)'),
       lang: langShape,
     },
     annotations: { readOnlyHint: true },

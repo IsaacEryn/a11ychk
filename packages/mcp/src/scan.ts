@@ -12,6 +12,7 @@ import {
   KWCAG_BY_KSNO,
   aggregateScan,
   automatedComplianceRate,
+  browserLocaleFor,
   getRuleEntry,
   groupViolationsForAiFix,
   kwcagItemsOf,
@@ -80,6 +81,8 @@ export async function runScanTool(
   const raw = await scanUrls(urls, {
     launch: launchBrowser,
     maxUrls,
+    // 검사 브라우저의 언어를 요청 언어에 맞춘다 — 언어를 협상하는 사이트가 같은 언어판으로 열린다(ko는 예전 ko-KR 그대로)
+    locale: browserLocaleFor(lang),
     onResult: (url) => {
       done += 1;
       onProgress?.(done, total, url);
@@ -174,7 +177,11 @@ export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | 
   for (const v of r.violations) {
     lines.push("");
     const kwItems = v.kwcag.map((no) => KWCAG_BY_KSNO.get(no)).filter((i): i is NonNullable<typeof i> => !!i);
-    const refs = [v.wcag.length ? `WCAG ${v.wcag.join(", ")}` : null, kwItems.length ? `KWCAG ${kwcagNoListLabel(kwItems, lang)}` : null]
+    // 영어 텍스트는 WCAG 2.2 기준만 싣는다(structuredContent.kwcag에는 그대로 있다)
+    const refs = [
+      v.wcag.length ? `WCAG ${v.wcag.join(", ")}` : null,
+      lang !== "en" && kwItems.length ? `KWCAG ${kwcagNoListLabel(kwItems, lang)}` : null,
+    ]
       .filter(Boolean)
       .join(" · ");
     lines.push(`- ${v.title} (\`${v.ruleId}\`, ${v.impact}${refs ? `, ${refs}` : ""}) — ${v.totalNodes}${L("곳", v.totalNodes === 1 ? " node" : " nodes")}`);

@@ -6,7 +6,7 @@
  * 여기서는 검사를 하지 않는다. 판정과 수치는 `score`가 이미 낸 것을 읽기만 하고, 파일을 읽는 일은
  * summarizeArgs.ts가 맡는다.
  */
-import { KWCAG_BY_KSNO } from "@a11ychk/core";
+import { KWCAG_BY_KSNO, WCAG_BY_ID, pickLocale } from "@a11ychk/core";
 import { scoreExitCode } from "./scoreArgs";
 
 type Lang = "ko" | "en";
@@ -20,6 +20,8 @@ export interface ScoreLike {
   automatedComplianceRate: number | null;
   criteria: { failed: number; [key: string]: unknown } | null;
   kwcag: { ksNo: string; name: string; status: string; violationNodes: number }[];
+  /** 성공기준별 판정 — 0.3.x까지의 score 결과에는 없다(영어 요약의 성공기준 수치를 낼 수 없다) */
+  wcag?: { sc: string; outcome: string; violationNodes: number }[];
 }
 
 export function isScoreResult(value: unknown): value is ScoreLike {
@@ -55,6 +57,12 @@ export interface RunMetrics {
   kwcagReview: number | null;
   /** 위반한 검사항목의 번호, 번호순 */
   failedItems: string[];
+  /** 성공기준별 위반 요소 수를 더한 값 — 한 요소가 여러 기준에 걸리면 기준마다 센다. score 결과에 wcag가 없으면 null */
+  wcagViolationNodes: number | null;
+  /** 자동으로 판정하지 않아 사람이 확인해야 하는 성공기준 수(확인 필요 + 자동 규칙 없음). wcag가 없으면 null */
+  wcagReview: number | null;
+  /** 위반한 성공기준의 번호, 번호순. wcag가 없으면 null */
+  failedCriteria: string[] | null;
   hasViolation: boolean | null;
 }
 
@@ -97,6 +105,9 @@ export function runMetrics(score: ScoreLike): RunMetrics {
       violationNodes: null,
       kwcagReview: null,
       failedItems: [],
+      wcagViolationNodes: null,
+      wcagReview: null,
+      failedCriteria: null,
       hasViolation: null,
     };
   }
@@ -111,6 +122,9 @@ export function runMetrics(score: ScoreLike): RunMetrics {
     violationNodes: score.kwcag.reduce((sum, k) => sum + (k.violationNodes || 0), 0),
     kwcagReview: score.kwcag.filter((k) => k.status === "review").length,
     failedItems: failed.map((k) => k.ksNo).sort(byKsNo),
+    wcagViolationNodes: score.wcag ? score.wcag.reduce((sum, w) => sum + (w.violationNodes || 0), 0) : null,
+    wcagReview: score.wcag ? score.wcag.filter((w) => w.outcome === "cannotTell" || w.outcome === "notChecked").length : null,
+    failedCriteria: score.wcag ? score.wcag.filter((w) => w.outcome === "failed").map((w) => w.sc).sort(byKsNo) : null,
     // 마크업 오류 방지처럼 대응하는 WCAG 성공기준이 없는 항목의 위반은 검사항목 쪽에서만 잡힌다
     hasViolation: criteriaFailed > 0 || failed.length > 0,
   };
@@ -150,6 +164,14 @@ export interface GroupSummary {
   kwcagReview: Stat | null;
   /** 위반이 난 검사항목과 그 항목을 위반한 실행의 수, 번호순 */
   failedItems: { ksNo: string; name: string; runs: number }[];
+  /** 성공기준별 위반 요소 수(wcag가 있는 실행만) */
+  wcagViolationNodes: Stat | null;
+  /** 사람이 확인해야 하는 성공기준 수(wcag가 있는 실행만) */
+  wcagReview: Stat | null;
+  /** 위반이 난 성공기준과 그 기준을 위반한 실행의 수, 번호순. 이름은 요청 언어 */
+  failedCriteria: { sc: string; name: string; runs: number }[];
+  /** 잰 실행 가운데 성공기준 판정(wcag)이 없는 실행의 수 — 옛 score 결과라 성공기준 수치를 낼 수 없다 */
+  wcagMissing: number;
   /** 실행별 수치 — 어느 파일이 어느 묶음에 들어갔는지 남긴다 */
   results: RunRow[];
 }
@@ -177,7 +199,21 @@ export interface SummaryInput {
   lang?: Lang;
 }
 
-const NUMERIC = ["automatedComplianceRate", "criteriaFailed", "kwcagFailed", "violationNodes", "kwcagReview"] as const;
+const NUMERIC = [
+  "automatedComplianceRate",
+  "criteriaFailed",
+  "kwcagFailed",
+  "violationNodes",
+  "kwcagReview",
+  "wcagViolationNodes",
+  "wcagReview",
+] as const;
+
+/** 성공기준 이름 — 번호로 카탈로그에서 요청 언어의 이름을 찾는다. 카탈로그에 없으면 번호만 */
+function criterionName(sc: string, lang: Lang): string {
+  const c = WCAG_BY_ID.get(sc);
+  return c ? pickLocale(c.name, lang) : "";
+}
 
 function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[], lang: Lang): GroupSummary {
   const metrics = runs.map((r) => ({ path: r.path, score: r.score, m: runMetrics(r.score) }));
@@ -196,6 +232,15 @@ function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[]
     }
   }
 
+  const failedCriteria = new Map<string, { sc: string; name: string; runs: number }>();
+  for (const { m } of measured) {
+    for (const sc of m.failedCriteria ?? []) {
+      const entry = failedCriteria.get(sc) ?? { sc, name: criterionName(sc, lang), runs: 0 };
+      entry.runs += 1;
+      failedCriteria.set(sc, entry);
+    }
+  }
+
   const stats = Object.fromEntries(
     NUMERIC.map((key) => [key, stat(measured.map((x) => x.m[key]).filter((v): v is number => typeof v === "number"))]),
   ) as Record<(typeof NUMERIC)[number], Stat | null>;
@@ -208,6 +253,8 @@ function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[]
     runsWithViolation: measured.filter((x) => x.m.hasViolation).length,
     ...stats,
     failedItems: [...failedItems.values()].sort((a, b) => byKsNo(a.ksNo, b.ksNo)),
+    failedCriteria: [...failedCriteria.values()].sort((a, b) => byKsNo(a.sc, b.sc)),
+    wcagMissing: measured.filter((x) => x.m.failedCriteria === null).length,
     results: metrics.map(({ path, m }) => {
       const { hasViolation: _omit, ...row } = m;
       return { path, ...row };
@@ -274,17 +321,23 @@ export function renderSummaryText(s: SummaryResult, lang: Lang): string {
   }
 
   lines.push("");
-  lines.push(
-    L(
-      "| 묶음 | 실행 | 잰 실행 | 위반 난 실행 | 준수율(%) | 위반 성공기준 | 위반 검사항목 | 위반 요소 | 확인 필요 |",
-      "| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Failed checkpoints | Violating elements | Needs review |",
-    ),
-  );
-  lines.push("|---|---|---|---|---|---|---|---|---|");
-  for (const g of s.groups) {
-    lines.push(
-      `| ${g.name} | ${g.runs} | ${g.measured} | ${g.runsWithViolation} | ${span(g.automatedComplianceRate)} | ${span(g.criteriaFailed)} | ${span(g.kwcagFailed)} | ${span(g.violationNodes)} | ${span(g.kwcagReview)} |`,
-    );
+  if (lang === "en") {
+    // 영어 요약은 WCAG 2.2 성공기준으로만 견준다. 위반 요소·확인 필요 수도 score 결과의 성공기준 판정(wcag)에서 읽는다
+    lines.push("| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Violating elements | Needs review |");
+    lines.push("|---|---|---|---|---|---|---|---|");
+    for (const g of s.groups) {
+      lines.push(
+        `| ${g.name} | ${g.runs} | ${g.measured} | ${g.runsWithViolation} | ${span(g.automatedComplianceRate)} | ${span(g.criteriaFailed)} | ${span(g.wcagViolationNodes)} | ${span(g.wcagReview)} |`,
+      );
+    }
+  } else {
+    lines.push("| 묶음 | 실행 | 잰 실행 | 위반 난 실행 | 준수율(%) | 위반 성공기준 | 위반 검사항목 | 위반 요소 | 확인 필요 |");
+    lines.push("|---|---|---|---|---|---|---|---|---|");
+    for (const g of s.groups) {
+      lines.push(
+        `| ${g.name} | ${g.runs} | ${g.measured} | ${g.runsWithViolation} | ${span(g.automatedComplianceRate)} | ${span(g.criteriaFailed)} | ${span(g.kwcagFailed)} | ${span(g.violationNodes)} | ${span(g.kwcagReview)} |`,
+      );
+    }
   }
   lines.push("");
   lines.push(
@@ -293,14 +346,42 @@ export function renderSummaryText(s: SummaryResult, lang: Lang): string {
       "Values are the median (min–max); a single value means every run agreed. Figures come only from measured runs, where every target was scored.",
     ),
   );
+  if (lang === "en") {
+    // 위반 판정(hasViolation)은 판정 로직 그대로라 WCAG에 대응하지 않는 위반도 센다 — 표만 보면 어긋나 보여 밝혀 둔다
+    lines.push(
+      "“Runs with a violation” also counts violations that do not map to a WCAG success criterion (for example markup validity), so a run can have a violation with 0 failed criteria.",
+    );
+  }
 
-  const withFailures = s.groups.filter((g) => g.failedItems.length > 0);
-  if (withFailures.length > 0) {
-    lines.push("");
-    lines.push(L("위반이 난 검사항목(위반이 난 실행 수):", "Failed checkpoints (runs with the violation):"));
-    for (const g of withFailures) {
-      const items = g.failedItems.map((f) => `${f.ksNo} ${checkpointName(f.ksNo, f.name, lang)} ${times(f.runs)}`.replace(/\s+/g, " ")).join(", ");
-      lines.push(`- ${g.name}: ${items}`);
+  if (lang === "en") {
+    const withCriteria = s.groups.filter((g) => g.failedCriteria.length > 0);
+    if (withCriteria.length > 0) {
+      lines.push("");
+      lines.push("Failed criteria (runs with the violation):");
+      for (const g of withCriteria) {
+        // 이름은 그릴 때의 언어로 다시 찾는다 — 한국어로 만든 요약을 영어로 그려도 한글이 없게
+        const items = g.failedCriteria.map((f) => `${f.sc} ${criterionName(f.sc, lang)} ${times(f.runs)}`.replace(/\s+/g, " ")).join(", ");
+        lines.push(`- ${g.name}: ${items}`);
+      }
+    }
+    // 옛 score 결과는 성공기준 판정이 없어 위 수치를 낼 수 없다 — 빈 칸을 '위반 없음'으로 읽지 않게 알린다
+    const missing = s.groups.filter((g) => g.wcagMissing > 0);
+    if (missing.length > 0) {
+      const where = missing.map((g) => `${g.name} ${times(g.wcagMissing)}`).join(", ");
+      lines.push("");
+      lines.push(
+        `Cannot compare: some score files have no per-criterion results (made by an older version): ${where}. Their violating elements and needs-review figures are left out, and failed criteria are listed only for the other runs. Score them again to include them.`,
+      );
+    }
+  } else {
+    const withFailures = s.groups.filter((g) => g.failedItems.length > 0);
+    if (withFailures.length > 0) {
+      lines.push("");
+      lines.push("위반이 난 검사항목(위반이 난 실행 수):");
+      for (const g of withFailures) {
+        const items = g.failedItems.map((f) => `${f.ksNo} ${checkpointName(f.ksNo, f.name, lang)} ${times(f.runs)}`.replace(/\s+/g, " ")).join(", ");
+        lines.push(`- ${g.name}: ${items}`);
+      }
     }
   }
 

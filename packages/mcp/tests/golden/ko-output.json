@@ -540,276 +540,386 @@
     "wcag": [
       {
         "sc": "1.1.1",
+        "name": "비텍스트 콘텐츠",
+        "level": "A",
         "outcome": "failed",
         "violationNodes": 2
       },
       {
         "sc": "1.2.1",
+        "name": "오디오·비디오(사전 녹화)",
+        "level": "A",
         "outcome": "notPresent",
         "violationNodes": 0
       },
       {
         "sc": "1.2.2",
+        "name": "자막(사전 녹화)",
+        "level": "A",
         "outcome": "notPresent",
         "violationNodes": 0
       },
       {
         "sc": "1.2.3",
+        "name": "음성 해설 또는 대체 미디어(사전 녹화)",
+        "level": "A",
         "outcome": "notPresent",
         "violationNodes": 0
       },
       {
         "sc": "1.2.4",
+        "name": "자막(실시간)",
+        "level": "AA",
         "outcome": "notPresent",
         "violationNodes": 0
       },
       {
         "sc": "1.2.5",
+        "name": "음성 해설(사전 녹화)",
+        "level": "AA",
         "outcome": "notPresent",
         "violationNodes": 0
       },
       {
         "sc": "1.3.1",
+        "name": "정보와 관계",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.3.2",
+        "name": "의미 있는 순서",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.3.3",
+        "name": "감각적 특성",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.3.4",
+        "name": "표시 방향",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.3.5",
+        "name": "입력 목적 식별",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.1",
+        "name": "색의 사용",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.2",
+        "name": "오디오 제어",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.3",
+        "name": "명도 대비(최소)",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.4",
+        "name": "텍스트 크기 조정",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.5",
+        "name": "텍스트 이미지",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.10",
+        "name": "리플로우",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.11",
+        "name": "비텍스트 대비",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.12",
+        "name": "텍스트 간격",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "1.4.13",
+        "name": "호버·포커스 시 콘텐츠",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.1.1",
+        "name": "키보드",
+        "level": "A",
         "outcome": "failed",
         "violationNodes": 1
       },
       {
         "sc": "2.1.2",
+        "name": "키보드 함정 방지",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.1.4",
+        "name": "문자 키 단축키",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.2.1",
+        "name": "시간 조절 가능",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.2.2",
+        "name": "일시정지·정지·숨김",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.3.1",
+        "name": "3회 섬광 이하",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.1",
+        "name": "블록 건너뛰기",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.2",
+        "name": "페이지 제목",
+        "level": "A",
         "outcome": "failed",
         "violationNodes": 2
       },
       {
         "sc": "2.4.3",
+        "name": "초점 순서",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.4",
+        "name": "링크 목적(문맥 내)",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.5",
+        "name": "여러 방법",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.6",
+        "name": "제목과 레이블",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.7",
+        "name": "보이는 초점",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.4.11",
+        "name": "초점 가림 방지(최소)",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.5.1",
+        "name": "포인터 제스처",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.5.2",
+        "name": "포인터 취소",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.5.3",
+        "name": "레이블과 네임",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.5.4",
+        "name": "동작 기반 작동",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.5.7",
+        "name": "드래그 동작",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "2.5.8",
+        "name": "대상 크기(최소)",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.1.1",
+        "name": "페이지 언어",
+        "level": "A",
         "outcome": "passed",
         "violationNodes": 0
       },
       {
         "sc": "3.1.2",
+        "name": "부분 언어",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.2.1",
+        "name": "초점 시",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.2.2",
+        "name": "입력 시",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.2.3",
+        "name": "일관된 내비게이션",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.2.4",
+        "name": "일관된 식별",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.2.6",
+        "name": "일관된 도움말",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.3.1",
+        "name": "오류 식별",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.3.2",
+        "name": "레이블 또는 안내",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.3.3",
+        "name": "오류 정정 제안",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.3.4",
+        "name": "오류 방지(법률·금융·데이터)",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.3.7",
+        "name": "중복 입력",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "3.3.8",
+        "name": "접근 가능한 인증(최소)",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "4.1.2",
+        "name": "네임·역할·값",
+        "level": "A",
         "outcome": "notChecked",
         "violationNodes": 0
       },
       {
         "sc": "4.1.3",
+        "name": "상태 메시지",
+        "level": "AA",
         "outcome": "notChecked",
         "violationNodes": 0
       }

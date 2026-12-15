@@ -117,8 +117,9 @@ try {
         "scan_pages",
         "score_dir",
         "score_pages",
+        "wcag_criterion",
       ]),
-    `tools/list: 도구 8종 (${names.join(", ")})`,
+    `tools/list: 도구 9종 (${names.join(", ")})`,
   );
 
   // 도구 목록의 제목·설명·입력 설명과 instructions는 영어 한 벌이다 — 결과 언어는 lang 인자로 고른다
@@ -289,6 +290,18 @@ try {
   const missing = await request("tools/call", { name: "kwcag_checkpoint", arguments: { idOrSlug: "no-such" } });
   assert(missing.isError === true, "kwcag_checkpoint: 미존재 항목은 isError 결과");
 
+  // wcag_criterion — 브라우저 없이 성공기준 하나를 조회한다. 영어 텍스트에는 KWCAG와 한글이 없다
+  const scEn = await request("tools/call", { name: "wcag_criterion", arguments: { sc: "SC 1.4.3", lang: "en" } });
+  assert(scEn.isError !== true && scEn.structuredContent?.sc === "1.4.3", "wcag_criterion: SC 1.4.3 해석");
+  assert(scEn.structuredContent?.automatedRules?.some((r) => r.ruleId === "color-contrast"), "wcag_criterion: color-contrast 규칙 역매핑");
+  assert(!hangul.test(JSON.stringify(scEn)) && !/KWCAG/.test(scEn.content[0].text), "wcag_criterion: lang en 텍스트에 KWCAG·한글 없음");
+  const scKo = await request("tools/call", { name: "wcag_criterion", arguments: { sc: "1.4.3" } });
+  assert(scKo.content[0].text.includes("대응 KWCAG: 검사항목 8"), "wcag_criterion: 한국어 텍스트에 대응 KWCAG 줄");
+  const scOld = await request("tools/call", { name: "wcag_criterion", arguments: { sc: "4.1.1", lang: "en" } });
+  assert(scOld.isError !== true && scOld.content[0].text.includes("removed in WCAG 2.2"), "wcag_criterion: 4.1.1은 폐기 안내");
+  const scBad = await request("tools/call", { name: "wcag_criterion", arguments: { sc: "abc" } });
+  assert(scBad.isError === true, "wcag_criterion: 형식이 틀리면 isError 결과");
+
   if (crawlUrl) {
     const crawl = await request("tools/call", { name: "crawl_sample", arguments: { url: crawlUrl, maxPages: 5 } });
     assert(crawl.isError !== true, "crawl_sample: 성공");
@@ -421,6 +434,37 @@ try {
   child.stdin.end();
   await new Promise((r) => child.on("exit", r));
   assert(child.exitCode === 0, `정상 종료 (exit=${child.exitCode})`);
+
+  // A11YCHK_LANG — lang 없이 부른 결과의 기본 언어. 잘못된 값은 무시하고 stderr에만 한 줄 남긴다
+  async function callWithEnv(envLang) {
+    const env = { ...process.env };
+    if (envLang === undefined) delete env.A11YCHK_LANG;
+    else env.A11YCHK_LANG = envLang;
+    const proc = spawn(process.execPath, [cliPath], { stdio: ["pipe", "pipe", "pipe"], env });
+    let stderr = "";
+    proc.stderr.on("data", (d) => (stderr += d));
+    const lines = [];
+    createInterface({ input: proc.stdout }).on("line", (l) => l.trim() && lines.push(l));
+    const send = (msg) => proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...msg }) + "\n");
+    send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "smoke-env", version: "0.0.0" } } });
+    send({ method: "notifications/initialized", params: {} });
+    send({ id: 2, method: "tools/call", params: { name: "wcag_criterion", arguments: { sc: "1.4.3" } } });
+    send({ id: 3, method: "tools/call", params: { name: "wcag_criterion", arguments: { sc: "1.4.3", lang: "ko" } } });
+    for (let i = 0; i < 100 && lines.length < 3; i++) await new Promise((r) => setTimeout(r, 100));
+    proc.stdin.end();
+    await new Promise((r) => proc.on("exit", r));
+    const parsed = lines.map((l) => JSON.parse(l)); // stdout 오염이 있으면 여기서 던진다
+    const text = (id) => parsed.find((m) => m.id === id)?.result?.content?.[0]?.text ?? "";
+    return { stderr, defaultText: text(2), explicitKo: text(3) };
+  }
+  const envEn = await callWithEnv("en");
+  assert(envEn.defaultText.startsWith("WCAG 2.2 success criterion 1.4.3") && envEn.stderr === "", "A11YCHK_LANG=en: lang 없이 부르면 영어");
+  assert(envEn.explicitKo.startsWith("WCAG 2.2 성공기준 1.4.3"), "A11YCHK_LANG=en: lang 인자가 환경 변수보다 앞섬");
+  const envBad = await callWithEnv("fr");
+  assert(envBad.defaultText.startsWith("WCAG 2.2 성공기준 1.4.3"), "A11YCHK_LANG=fr: 무시하고 한국어");
+  assert(/ignoring invalid A11YCHK_LANG/.test(envBad.stderr) && !/[ㄱ-ㆎ가-힣]/.test(envBad.stderr), "A11YCHK_LANG=fr: stderr에 영어 한 줄");
+  const envNone = await callWithEnv(undefined);
+  assert(envNone.defaultText.startsWith("WCAG 2.2 성공기준 1.4.3") && envNone.stderr === "", "A11YCHK_LANG 없음: 한국어, stderr 조용함");
   console.error("\n스모크 통과");
 } catch (e) {
   console.error(String(e?.message ?? e));

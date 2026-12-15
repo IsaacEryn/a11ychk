@@ -249,6 +249,10 @@ describe("buildSummary — 묶음별 요약", () => {
         violationNodes: 4,
         kwcagReview: 0,
         failedItems: ["5.4.3"],
+        // 이 score 결과에는 성공기준 판정(wcag)이 없어 성공기준 수치는 비어 있다
+        wcagViolationNodes: null,
+        wcagReview: null,
+        failedCriteria: null,
       },
     ]);
   });
@@ -378,7 +382,45 @@ describe("renderSummaryText — 사람이 읽는 표", () => {
   it("영어로도 낸다", () => {
     const text = renderSummaryText(two(), "en");
     expect(text.split("\n")[0]).toBe("2 groups, 5 runs (@a11ychk/mcp 0.3.0, axe-core 4.12.1)");
-    expect(text).toContain("| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Failed checkpoints | Violating elements | Needs review |");
-    expect(text).toContain("| 나 | 3 | 3 | 2 | 94.1 (88.2–100) | 1 (0–2) | 1 (0–2) | 4 (0–5) | 0 |");
+    expect(text).toContain("| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Violating elements | Needs review |");
+  });
+
+  describe("영어 요약은 WCAG 성공기준으로 견준다", () => {
+    const withWcag = (failedSc: [string, number][], review: number) => {
+      const base = score({ rate: 90, failed: failedSc.length });
+      return {
+        ...base,
+        wcag: [
+          ...failedSc.map(([sc, violationNodes]) => ({ sc, outcome: "failed", violationNodes })),
+          ...Array.from({ length: review }, (_, i) => ({ sc: `3.9.${i}`, outcome: "notChecked", violationNodes: 0 })),
+          { sc: "1.1.1", outcome: "passed", violationNodes: 0 },
+        ],
+      } satisfies ScoreLike;
+    };
+    const groups = [
+      {
+        name: "나",
+        runs: runs(withWcag([["1.4.3", 4]], 3), withWcag([["1.4.3", 6], ["2.4.7", 1]], 3)),
+      },
+    ];
+
+    it("위반 성공기준을 번호·이름·실행 수로 적고 KWCAG가 없다", () => {
+      const text = renderSummaryText(summarize(groups), "en");
+      expect(text).toContain("Failed criteria (runs with the violation):\n- 나: 1.4.3 Contrast (Minimum) 2 runs, 2.4.7 Focus Visible 1 run");
+      expect(text).toContain("| 나 | 2 | 2 | 2 | 90 | 1.5 (1–2) | 5.5 (4–7) | 3 |");
+      expect(text).not.toMatch(/KWCAG|checkpoint/i);
+    });
+
+    it("한국어 요약은 이 필드를 쓰지 않고 그대로다", () => {
+      const text = renderSummaryText(summarize(groups), "ko");
+      expect(text).toContain("| 묶음 | 실행 | 잰 실행 | 위반 난 실행 | 준수율(%) | 위반 성공기준 | 위반 검사항목 | 위반 요소 | 확인 필요 |");
+      expect(text).not.toContain("Cannot compare");
+    });
+
+    it("성공기준 판정이 없는 옛 score 결과는 비교 불가로 알린다", () => {
+      const text = renderSummaryText(summarize([{ name: "나", runs: runs(withWcag([["1.4.3", 4]], 3), score({ rate: 90, failed: 1 })) }]), "en");
+      expect(text).toContain("Cannot compare: some score files have no per-criterion results (made by an older version): 나 1 run.");
+      expect(text).not.toMatch(/KWCAG|checkpoint/i);
+    });
   });
 });
