@@ -1,0 +1,819 @@
+{
+  "scan": {
+    "structuredContent": {
+      "scannedPages": 2,
+      "failedUrls": [
+        {
+          "url": "https://example.com/없는페이지",
+          "reason": "page.goto: net::ERR_CONNECTION_REFUSED"
+        }
+      ],
+      "complianceRate": 66.7,
+      "violationNodes": 4,
+      "violationRules": 4,
+      "advisoryRules": 1,
+      "browser": "chromium",
+      "violations": [
+        {
+          "ruleId": "image-alt",
+          "title": "이미지에 대체 텍스트가 없습니다",
+          "impact": "critical",
+          "wcag": [
+            "1.1.1"
+          ],
+          "kwcag": [
+            "5.1.1"
+          ],
+          "helpUrl": "https://example.test/help",
+          "guide": "모든 `<img>` 요소에는 이미지의 의미를 전달하는 `alt` 속성이 필요합니다. 스크린 리더 사용자는 alt가 없으면 파일명을 듣거나 이미지의 존재조차 알 수 없습니다.\n\n```html\n<!-- 잘못된 예 -->\n<img src=\"chart.png\">\n\n<!-- 올바른 예: 의미 있는 이미지 -->\n<img src=\"chart.png\" alt=\"2026년 분기별 매출 그래프: 1분기 대비 4분기 32% 증가\">\n\n<!-- 올바른 예: 장식용 이미지는 빈 alt -->\n<img src=\"divider.png\" alt=\"\">\n```\n\n장식 목적의 이미지는 `alt=\"\"`(빈 값)로 지정해 스크린 리더가 건너뛰게 하세요. CSS background-image로 옮기는 것도 방법입니다.",
+          "totalNodes": 1,
+          "nodes": [
+            {
+              "pageUrl": "https://example.com/홈",
+              "selector": "img.로고",
+              "html": "<img src=\"사진.png\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an alt attribute"
+            }
+          ]
+        },
+        {
+          "ruleId": "a11ychk:keyboard-clickable",
+          "title": "클릭은 되지만 키보드로 조작할 수 없는 요소가 있습니다",
+          "impact": "serious",
+          "wcag": [
+            "2.1.1"
+          ],
+          "kwcag": [
+            "6.1.1"
+          ],
+          "helpUrl": "https://example.test/help",
+          "guide": "`onclick`이 붙었지만 키보드 초점을 받지 못하는 `<div>`·`<span>` 등이 있습니다. 키보드 사용자가 실행할 수 없습니다. 가능하면 `<button>`을 쓰고, 불가피하면 `tabindex=\"0\"`·`role`·키보드 이벤트를 함께 제공하세요.\n\n```html\n<!-- 잘못된 예 -->\n<div onclick=\"submit()\">전송</div>\n<!-- 올바른 예 -->\n<button type=\"button\" onclick=\"submit()\">전송</button>\n```",
+          "totalNodes": 1,
+          "nodes": [
+            {
+              "pageUrl": "https://example.com/홈",
+              "selector": "div.버튼",
+              "html": "<div onclick=\"저장()\">저장</div>",
+              "failureSummary": "클릭 이벤트가 있으나 키보드 초점을 받지 못하는 요소입니다. tabindex와 role, 키보드 이벤트를 추가하거나 button/a로 변경하세요."
+            }
+          ]
+        },
+        {
+          "ruleId": "a11ychk:alt-quality",
+          "title": "대체 텍스트가 파일명이거나 의미 없는 값입니다",
+          "impact": "serious",
+          "wcag": [
+            "1.1.1"
+          ],
+          "kwcag": [
+            "5.1.1"
+          ],
+          "helpUrl": "https://example.test/help",
+          "guide": "대체 텍스트는 '있는 것'만으로는 부족하고 이미지의 의미를 전달해야 합니다. 파일명(예: `photo01.jpg`)이나 \"이미지\"·\"사진\" 같은 일반어는 스크린 리더 사용자에게 아무 정보도 주지 못합니다(WCAG 실패 사례 F30).\n\n```html\n<!-- 잘못된 예 -->\n<img src=\"chart.png\" alt=\"chart.png\">\n<img src=\"banner.jpg\" alt=\"이미지\">\n<!-- 올바른 예 -->\n<img src=\"chart.png\" alt=\"2025년 분기별 매출 추이 — 4분기 32% 증가\">\n```\n\n장식 목적의 이미지라면 `alt=\"\"`(빈 값)로 두어 스크린 리더가 건너뛰게 하세요.",
+          "totalNodes": 1,
+          "nodes": [
+            {
+              "pageUrl": "https://example.com/홈",
+              "selector": "img.로고",
+              "html": "<img src=\"로고.png\" alt=\"로고.png\">",
+              "failureSummary": "대체 텍스트가 파일명(\"로고.png\")입니다. 이미지의 의미를 설명하는 텍스트로 바꾸세요."
+            }
+          ]
+        },
+        {
+          "ruleId": "a11ychk:duplicate-id",
+          "title": "문서 안에서 id가 중복됩니다",
+          "impact": "moderate",
+          "wcag": [
+            "4.1.1"
+          ],
+          "kwcag": [
+            "8.1.1"
+          ],
+          "helpUrl": "https://example.test/help",
+          "guide": "id는 문서 안에서 고유해야 합니다. 중복되면 `label for`·`aria-labelledby`·앵커 이동·스크립트가 어느 요소를 가리킬지 보장되지 않습니다. axe의 duplicate-id 검사는 조작 요소·ARIA 참조 id만 보지만, 이 검사는 원본 소스의 모든 id를 봅니다. 위치는 원본 소스의 `행:열`로 표시됩니다.\n\n```html\n<!-- 잘못된 예 -->\n<section id=\"content\">…</section>\n<footer id=\"content\">…</footer>\n<!-- 올바른 예 -->\n<section id=\"content\">…</section>\n<footer id=\"footer\">…</footer>\n```",
+          "totalNodes": 1,
+          "nodes": [
+            {
+              "pageUrl": "https://example.com/홈",
+              "selector": "#메뉴",
+              "html": "<p id=\"메뉴\">메뉴</p>",
+              "failureSummary": "id \"메뉴\"가 문서에서 2회 사용되었습니다. id는 문서 안에서 고유해야 합니다."
+            }
+          ]
+        }
+      ],
+      "advisory": [
+        {
+          "ruleId": "region",
+          "title": "랜드마크에 포함되지 않은 콘텐츠가 있습니다",
+          "totalNodes": 1
+        }
+      ],
+      "siteCheckFailures": [
+        {
+          "ruleId": "a11ychk:page-title-unique",
+          "title": "여러 페이지의 제목이 모두 동일합니다",
+          "wcag": [
+            "2.4.2"
+          ]
+        }
+      ]
+    },
+    "text": "검사 페이지: 2 / 자동 검사 준수율: 66.7%\n위반: 4종의 규칙, 요소 4개 (모범 사례 권고: 1)\n\n- 이미지에 대체 텍스트가 없습니다 (`image-alt`, critical, WCAG 1.1.1 · KWCAG 검사항목 1) — 1곳\n  예: https://example.com/홈 → `img.로고`\n\n- 클릭은 되지만 키보드로 조작할 수 없는 요소가 있습니다 (`a11ychk:keyboard-clickable`, serious, WCAG 2.1.1 · KWCAG 검사항목 10) — 1곳\n  예: https://example.com/홈 → `div.버튼`\n\n- 대체 텍스트가 파일명이거나 의미 없는 값입니다 (`a11ychk:alt-quality`, serious, WCAG 1.1.1 · KWCAG 검사항목 1) — 1곳\n  예: https://example.com/홈 → `img.로고`\n\n- 문서 안에서 id가 중복됩니다 (`a11ychk:duplicate-id`, moderate, WCAG 4.1.1 · KWCAG 검사항목 32) — 1곳\n  예: https://example.com/홈 → `#메뉴`\n\n사이트 수준 검사(여러 페이지 비교, 준수율에 반영):\n- 여러 페이지의 제목이 모두 동일합니다 (`a11ychk:page-title-unique`, WCAG 2.4.2)\n\n모범 사례 권고(준수율 미반영): region(1)\n\n검사하지 못한 페이지:\n- https://example.com/없는페이지 — page.goto: net::ERR_CONNECTION_REFUSED\n\n각 위반의 guide 필드에 한국어 수정 방법이 있습니다. 수정 후 같은 도구로 재검사해 확인하세요.\n\n사이트 단위 검사·수동 판정 워크플로·인증 준비 보고서: https://www.a11ychk.com/ko?url=https%3A%2F%2Fexample.com%2F&utm_source=mcp&utm_medium=tool-result&utm_campaign=scan"
+  },
+  "crawl": {
+    "structuredContent": {
+      "pages": [
+        {
+          "url": "https://example.com/",
+          "category": "home",
+          "isRepeating": false
+        },
+        {
+          "url": "https://example.com/blog/a",
+          "category": "content",
+          "isRepeating": true
+        },
+        {
+          "url": "https://example.com/contact",
+          "category": "contact",
+          "isRepeating": false
+        }
+      ],
+      "sampleMethod": "구조 표본 2개(후보가 적어 무작위 표본 없음)",
+      "source": "sitemap",
+      "technologies": [
+        "HTML",
+        "React"
+      ]
+    },
+    "text": "대표 페이지 표본 (3개, 출처: sitemap)\n\n- https://example.com/ (home)\n- https://example.com/blog/a (content)\n- https://example.com/contact (contact)\n\n이 URL들을 scan_pages에 넣으면 표본 전체를 검사할 수 있습니다.\n사이트 단위 통합 보고서(KWCAG 33항목 매트릭스·준수율 추이)는 a11ychk.com 회원 기능입니다.\n\n사이트 단위 검사·수동 판정 워크플로·인증 준비 보고서: https://www.a11ychk.com/ko?url=https%3A%2F%2Fexample.com%2F&utm_source=mcp&utm_medium=tool-result&utm_campaign=crawl"
+  },
+  "score": {
+    "tool": {
+      "name": "@a11ychk/mcp",
+      "version": "0.0.0",
+      "axeVersion": "4.12.1"
+    },
+    "scannedPages": 2,
+    "failedUrls": [
+      {
+        "url": "https://example.com/없는페이지",
+        "reason": "page.goto: net::ERR_CONNECTION_REFUSED"
+      }
+    ],
+    "truncated": true,
+    "siteLevelChecks": true,
+    "automatedComplianceRate": 66.7,
+    "criteria": {
+      "passed": 6,
+      "failed": 3,
+      "evaluated": 9,
+      "notEvaluated": 46
+    },
+    "kwcag": [
+      {
+        "serial": 1,
+        "ksNo": "5.1.1",
+        "slug": "alternative-text",
+        "name": "적절한 대체 텍스트 제공",
+        "status": "fail",
+        "autoCoverage": "partial",
+        "violationNodes": 2,
+        "violatedPages": 1,
+        "pageRate": 50
+      },
+      {
+        "serial": 2,
+        "ksNo": "5.2.1",
+        "slug": "captions-for-multimedia",
+        "name": "자막 제공",
+        "status": "not-applicable",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 3,
+        "ksNo": "5.3.1",
+        "slug": "table-structure",
+        "name": "표의 구성",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 4,
+        "ksNo": "5.3.2",
+        "slug": "meaningful-sequence",
+        "name": "콘텐츠의 선형구조",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 5,
+        "ksNo": "5.3.3",
+        "slug": "clear-instructions",
+        "name": "명확한 지시사항 제공",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 6,
+        "ksNo": "5.4.1",
+        "slug": "content-not-relying-on-color-alone",
+        "name": "색에 무관한 콘텐츠 인식",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 7,
+        "ksNo": "5.4.2",
+        "slug": "no-auto-play",
+        "name": "자동 재생 금지",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 8,
+        "ksNo": "5.4.3",
+        "slug": "text-contrast",
+        "name": "텍스트 콘텐츠의 명도 대비",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 9,
+        "ksNo": "5.4.4",
+        "slug": "distinguishable-content",
+        "name": "콘텐츠 간의 구분",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 10,
+        "ksNo": "6.1.1",
+        "slug": "keyboard-accessible",
+        "name": "키보드 사용 보장",
+        "status": "fail",
+        "autoCoverage": "partial",
+        "violationNodes": 1,
+        "violatedPages": 1,
+        "pageRate": 50
+      },
+      {
+        "serial": 11,
+        "ksNo": "6.1.2",
+        "slug": "focus-order-and-visibility",
+        "name": "초점 이동과 표시",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 12,
+        "ksNo": "6.1.3",
+        "slug": "target-size",
+        "name": "조작 가능",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 13,
+        "ksNo": "6.1.4",
+        "slug": "character-key-shortcuts",
+        "name": "문자 단축키",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 14,
+        "ksNo": "6.2.1",
+        "slug": "adjustable-time-limits",
+        "name": "응답시간 조절",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 15,
+        "ksNo": "6.2.2",
+        "slug": "pause-stop-hide",
+        "name": "정지 기능 제공",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 16,
+        "ksNo": "6.3.1",
+        "slug": "no-flashing-content",
+        "name": "깜빡임과 번쩍임 사용 제한",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 17,
+        "ksNo": "6.4.1",
+        "slug": "skip-repeated-blocks",
+        "name": "반복 영역 건너뛰기",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 18,
+        "ksNo": "6.4.2",
+        "slug": "page-frame-and-content-titles",
+        "name": "제목 제공",
+        "status": "fail",
+        "autoCoverage": "partial",
+        "violationNodes": 2,
+        "violatedPages": 2,
+        "pageRate": 0
+      },
+      {
+        "serial": 19,
+        "ksNo": "6.4.3",
+        "slug": "meaningful-link-text",
+        "name": "적절한 링크 텍스트",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 20,
+        "ksNo": "6.4.4",
+        "slug": "consistent-reference-locators",
+        "name": "고정된 참조 위치 정보",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 21,
+        "ksNo": "6.5.1",
+        "slug": "single-pointer-gestures",
+        "name": "단일 포인터 입력 지원",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 22,
+        "ksNo": "6.5.2",
+        "slug": "pointer-cancellation",
+        "name": "포인터 입력 취소",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 23,
+        "ksNo": "6.5.3",
+        "slug": "label-in-name",
+        "name": "레이블과 네임",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 24,
+        "ksNo": "6.5.4",
+        "slug": "motion-actuation",
+        "name": "동작기반 작동",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 25,
+        "ksNo": "7.1.1",
+        "slug": "language-of-page",
+        "name": "기본 언어 표시",
+        "status": "pass",
+        "autoCoverage": "full",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": 100
+      },
+      {
+        "serial": 26,
+        "ksNo": "7.2.1",
+        "slug": "no-change-of-context-without-request",
+        "name": "사용자 요구에 따른 실행",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 27,
+        "ksNo": "7.2.2",
+        "slug": "consistent-help",
+        "name": "찾기 쉬운 도움 정보",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 28,
+        "ksNo": "7.3.1",
+        "slug": "error-identification",
+        "name": "오류 정정",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 29,
+        "ksNo": "7.3.2",
+        "slug": "labels-for-inputs",
+        "name": "레이블 제공",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 30,
+        "ksNo": "7.3.3",
+        "slug": "accessible-authentication",
+        "name": "접근 가능한 인증",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 31,
+        "ksNo": "7.3.4",
+        "slug": "redundant-entry",
+        "name": "반복 입력 정보",
+        "status": "manual",
+        "autoCoverage": "none",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      },
+      {
+        "serial": 32,
+        "ksNo": "8.1.1",
+        "slug": "valid-markup",
+        "name": "마크업 오류 방지",
+        "status": "fail",
+        "autoCoverage": "full",
+        "violationNodes": 1,
+        "violatedPages": 1,
+        "pageRate": 50
+      },
+      {
+        "serial": 33,
+        "ksNo": "8.2.1",
+        "slug": "aria-accessibility",
+        "name": "웹 애플리케이션 접근성 준수",
+        "status": "manual",
+        "autoCoverage": "partial",
+        "violationNodes": 0,
+        "violatedPages": 0,
+        "pageRate": null
+      }
+    ],
+    "wcag": [
+      {
+        "sc": "1.1.1",
+        "outcome": "failed",
+        "violationNodes": 2
+      },
+      {
+        "sc": "1.2.1",
+        "outcome": "notPresent",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.2.2",
+        "outcome": "notPresent",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.2.3",
+        "outcome": "notPresent",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.2.4",
+        "outcome": "notPresent",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.2.5",
+        "outcome": "notPresent",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.3.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.3.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.3.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.3.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.3.5",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.5",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.10",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.11",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.12",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "1.4.13",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.1.1",
+        "outcome": "failed",
+        "violationNodes": 1
+      },
+      {
+        "sc": "2.1.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.1.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.2.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.2.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.3.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.2",
+        "outcome": "failed",
+        "violationNodes": 2
+      },
+      {
+        "sc": "2.4.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.5",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.6",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.7",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.4.11",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.5.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.5.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.5.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.5.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.5.7",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "2.5.8",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.1.1",
+        "outcome": "passed",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.1.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.2.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.2.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.2.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.2.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.2.6",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.3.1",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.3.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.3.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.3.4",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.3.7",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "3.3.8",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "4.1.2",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      },
+      {
+        "sc": "4.1.3",
+        "outcome": "notChecked",
+        "violationNodes": 0
+      }
+    ]
+  },
+  "scoreText": "검사 페이지: 2 / 자동 검사 준수율: 66.7%\n대상이 한 번에 재는 수를 넘어 앞 3쪽만 쟀습니다. 나머지는 이 수치에 들어 있지 않습니다.\n성공기준: 통과 6, 위반 3 (자동으로 판정하지 않은 것 46)\n\nKWCAG 항목별 페이지 준수율(자동으로 판정한 항목만, 위반이 없는 페이지 ÷ 검사 페이지):\n- 검사항목 1 적절한 대체 텍스트 제공 (5.1.1): 50% — 위반 1쪽\n- 검사항목 10 키보드 사용 보장 (6.1.1): 50% — 위반 1쪽\n- 검사항목 18 제목 제공 (6.4.2): 0% — 위반 2쪽\n- 검사항목 25 기본 언어 표시 (7.1.1): 100%\n- 검사항목 32 마크업 오류 방지 (8.1.1): 50% — 위반 1쪽\n\n비율을 내지 않은 항목:\n- 자동 규칙이 없는 항목: 12개\n- 해당하는 콘텐츠가 없는 항목: 1개\n- 위반이 나오지 않았지만 사람이 확인해야 하는 항목: 15개\n\n여러 쪽을 한 사이트로 보고 사이트 수준 검사(제목 중복·내비게이션 일관성 등)를 준수율에 넣었습니다. 서로 다른 결과물은 따로 재세요.\n\n검사하지 못한 페이지:\n- https://example.com/없는페이지 — page.goto: net::ERR_CONNECTION_REFUSED\n\n자동 검사로 낸 수치이며 준수 여부를 확정하지 않습니다. (@a11ychk/mcp 0.0.0, axe-core 4.12.1)"
+}

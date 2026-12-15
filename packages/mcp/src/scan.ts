@@ -16,11 +16,14 @@ import {
   groupViolationsForAiFix,
   kwcagItemsOf,
   kwcagNoListLabel,
+  localizeDiagnosis,
   partitionAdvisory,
   pickLocale,
   scanUrls,
   siteLevelOptions,
   type Impact,
+  type PageScanResult,
+  type PageSignature,
 } from "@a11ychk/core";
 import { browserSource, launchBrowser } from "./browser";
 import { footer } from "./funnel";
@@ -58,6 +61,13 @@ export interface ScanToolResult {
 
 const clip = (s: string) => (s.length > MAX_HTML_CHARS ? `${s.slice(0, MAX_HTML_CHARS)}…` : s);
 
+/** 검사 루프(scanUrls)가 돌려준 값 — 판정·집계·문구 만들기는 브라우저 없이 시험할 수 있게 이 값만 받는다 */
+export interface ScanRaw {
+  pages: PageScanResult[];
+  failedUrls: { url: string; reason: string }[];
+  signatures: PageSignature[];
+}
+
 export async function runScanTool(
   urls: string[],
   lang: "ko" | "en",
@@ -66,7 +76,7 @@ export async function runScanTool(
 ): Promise<ScanToolResult> {
   const total = Math.min(urls.length, maxUrls);
   let done = 0;
-  const { pages, failedUrls, signatures } = await scanUrls(urls, {
+  const raw = await scanUrls(urls, {
     launch: launchBrowser,
     maxUrls,
     onResult: (url) => {
@@ -74,7 +84,16 @@ export async function runScanTool(
       onProgress?.(done, total, url);
     },
   });
+  return buildScanResult(raw, lang, urls[0]);
+}
 
+/**
+ * 검사 결과를 판정·집계해 도구 결과(structuredContent + text)로 만든다 — 브라우저를 쓰지 않는 순수 부분.
+ * lang이 en이면 제목·가이드·진단문(failureSummary)·문구가 모두 영어다. 페이지에서 온 값(html·selector·
+ * pageUrl)은 그대로 둔다.
+ */
+export function buildScanResult(raw: ScanRaw, lang: "ko" | "en", rootUrl?: string): ScanToolResult {
+  const { pages, failedUrls, signatures } = raw;
   // 사이트 수준 검사·해당 없음(미디어가 없으면 1.2.x)을 웹 보고서와 같이 넘긴다 — 빼면 준수율이 웹보다 낮게 나온다
   const siteOptions = siteLevelOptions(signatures, pages.length);
   const summary = aggregateScan(pages, AXE_VERSION, siteOptions);
@@ -109,7 +128,8 @@ export async function runScanTool(
         pageUrl: n.pageUrl,
         selector: n.selector,
         html: clip(n.html),
-        failureSummary: n.failureSummary,
+        // 자체 규칙 진단문은 검사할 때 한국어로 만들어 두므로 보여 줄 언어로 바꾼다(ko는 그대로)
+        failureSummary: n.failureSummary === null ? null : localizeDiagnosis(n.failureSummary, lang),
       })),
     })),
     advisory: advisoryGroups.map((g) => ({
@@ -125,7 +145,7 @@ export async function runScanTool(
       }),
   };
 
-  return { structuredContent, text: renderText(structuredContent, lang, urls[0]) };
+  return { structuredContent, text: renderText(structuredContent, lang, rootUrl) };
 }
 
 export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | "en", rootUrl?: string): string {
@@ -144,7 +164,7 @@ export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | 
       `${L("검사 페이지", "Pages scanned")}: ${r.scannedPages} / ${L("자동 검사 준수율", "Automated compliance")}: ${r.complianceRate}%`,
     );
     lines.push(
-      `${L("위반", "Violations")}: ${r.violationRules}${L("종의 규칙, 요소 ", " rules, ")}${r.violationNodes}${L("개", " elements")}` +
+      `${L("위반", "Violations")}: ${r.violationRules}${L("종의 규칙, 요소 ", r.violationRules === 1 ? " rule, " : " rules, ")}${r.violationNodes}${L("개", r.violationNodes === 1 ? " element" : " elements")}` +
         (r.advisoryRules > 0 ? ` (${L("모범 사례 권고", "best-practice advisories")}: ${r.advisoryRules})` : ""),
     );
   }
@@ -154,7 +174,7 @@ export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | 
     const refs = [v.wcag.length ? `WCAG ${v.wcag.join(", ")}` : null, kwItems.length ? `KWCAG ${kwcagNoListLabel(kwItems, lang)}` : null]
       .filter(Boolean)
       .join(" · ");
-    lines.push(`- ${v.title} (\`${v.ruleId}\`, ${v.impact}${refs ? `, ${refs}` : ""}) — ${v.totalNodes}${L("곳", " nodes")}`);
+    lines.push(`- ${v.title} (\`${v.ruleId}\`, ${v.impact}${refs ? `, ${refs}` : ""}) — ${v.totalNodes}${L("곳", v.totalNodes === 1 ? " node" : " nodes")}`);
     const first = v.nodes[0];
     if (first) lines.push(`  ${L("예", "e.g.")}: ${first.pageUrl ?? "?"} → \`${first.selector}\``);
   }

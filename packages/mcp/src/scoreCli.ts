@@ -13,8 +13,9 @@ import "./silenceStdout";
 
 import { BrowserMissingError, closeActiveBrowser } from "./browser";
 import { LocalPathError } from "./localFiles";
+import { coreErrorText, langFromArgv, pick } from "./messages";
 import { runScoreTool } from "./score";
-import { SCORE_USAGE, parseScoreArgs, resolveTargets, scoreExitCode } from "./scoreArgs";
+import { parseScoreArgs, resolveTargets, scoreExitCode, scoreUsage } from "./scoreArgs";
 import { VERSION } from "./version";
 
 /** 한 번에 검사할 페이지 상한 — 실수로 큰 폴더를 주어도 끝이 나게 한다 */
@@ -24,25 +25,34 @@ const err = (line: string) => process.stderr.write(`${line}\n`);
 
 /** @returns 종료 코드 — 0 준 대상을 모두 잼, 1 재지 못한 대상이 있음, 2 인자가 잘못됨 */
 async function main(): Promise<number> {
-  const args = parseScoreArgs(process.argv.slice(3));
+  const argv = process.argv.slice(3);
+  const args = parseScoreArgs(argv);
   if (args.kind === "help") {
-    process.stdout.write(`${SCORE_USAGE}\n`);
+    process.stdout.write(`${scoreUsage(langFromArgv(argv))}\n`);
     return 0;
   }
   if (args.kind === "error") {
-    err(`${args.message}\n\n${SCORE_USAGE}`);
+    err(`${args.message}\n\n${scoreUsage(langFromArgv(argv))}`);
     return 2;
   }
+  const L = (ko: string, en: string) => pick(args.lang, ko, en);
 
   let resolved;
   try {
-    resolved = resolveTargets(args.targets, SCORE_CLI_MAX_URLS);
+    resolved = resolveTargets(args.targets, SCORE_CLI_MAX_URLS, args.lang);
   } catch (e) {
     if (!(e instanceof LocalPathError)) throw e;
     err(e.message);
     return 1;
   }
-  if (resolved.truncated) err(`대상이 ${SCORE_CLI_MAX_URLS}개를 넘어 앞 ${SCORE_CLI_MAX_URLS}개만 검사합니다.`);
+  if (resolved.truncated) {
+    err(
+      L(
+        `대상이 ${SCORE_CLI_MAX_URLS}개를 넘어 앞 ${SCORE_CLI_MAX_URLS}개만 검사합니다.`,
+        `There are more than ${SCORE_CLI_MAX_URLS} targets, so only the first ${SCORE_CLI_MAX_URLS} are scanned.`,
+      ),
+    );
+  }
 
   try {
     const r = await runScoreTool(resolved.urls, {
@@ -56,10 +66,21 @@ async function main(): Promise<number> {
     // 재지 못한 대상이 있으면 수치를 냈어도 성공으로 끝내지 않는다 — 되풀이해 재는 스크립트가
     // 일부만 잰 수치를 온전한 것으로 읽지 않게 한다
     const failed = r.structuredContent.failedUrls.length;
-    if (failed > 0) err(`대상 ${failed}개를 재지 못했습니다. 낸 수치는 나머지 대상만의 것입니다.`);
+    if (failed > 0) {
+      err(
+        L(
+          `대상 ${failed}개를 재지 못했습니다. 낸 수치는 나머지 대상만의 것입니다.`,
+          `${failed} ${failed === 1 ? "target" : "targets"} could not be scored. The figures cover only the remaining targets.`,
+        ),
+      );
+    }
     return scoreExitCode(r.structuredContent);
   } catch (e) {
-    err(e instanceof BrowserMissingError ? e.message : `검사 실행 실패: ${(e as Error).message ?? e}`);
+    err(
+      e instanceof BrowserMissingError
+        ? e.messageFor(args.lang)
+        : `${L("검사 실행 실패", "Scan failed")}: ${coreErrorText((e as Error).message ?? String(e), args.lang)}`,
+    );
     return 1;
   } finally {
     await closeActiveBrowser();

@@ -8,7 +8,7 @@
  * undici fetch를 그대로 쓰지 않는 이유는 localFetch 주석 참고 — 리다이렉트 하나로 서버가 죽을 수 있다.
  * robots.txt 존중은 buildSample 내부에서 그대로 동작한다.
  */
-import { buildSample, localFetch, type SampleResult } from "@a11ychk/core";
+import { buildSample, formatSampleMethod, localFetch, type SampleResult } from "@a11ychk/core";
 import { footer } from "./funnel";
 
 const DEFAULT_MAX_PAGES = 8;
@@ -30,17 +30,24 @@ export async function runCrawlSampleTool(url: string, maxPages: number | undefin
     maxPages: max,
     fetcher: localFetch,
   });
+  return buildCrawlResult(sample, lang, url);
+}
 
+/**
+ * 표본 결과를 도구 결과로 만든다 — 네트워크를 쓰지 않는 순수 부분.
+ * 표본 방법 문장은 한국어가 저장된 기준 문장(sample.sampleMethod)이고, 영어는 구조화 값(methodSpec)에서 만든다.
+ */
+export function buildCrawlResult(sample: SampleResult, lang: "ko" | "en", url: string): CrawlSampleResult {
   const structuredContent = {
     pages: sample.pages.map((p) => ({ url: p.url, category: p.category, isRepeating: p.isRepeating ?? false })),
-    sampleMethod: sample.sampleMethod,
+    sampleMethod: lang === "en" ? formatSampleMethod(sample.methodSpec, "en") : sample.sampleMethod,
     source: sample.source,
     technologies: sample.technologies,
   };
 
   const L = (ko: string, en: string) => (lang === "en" ? en : ko);
   const lines = [
-    `${L("대표 페이지 표본", "Representative sample")} (${sample.pages.length}${L("개", " pages")}, ${L("출처", "source")}: ${sample.source})`,
+    `${L("대표 페이지 표본", "Representative sample")} (${sample.pages.length}${L("개", sample.pages.length === 1 ? " page" : " pages")}, ${L("출처", "source")}: ${sample.source})`,
     "",
     ...sample.pages.map((p) => `- ${p.url} (${p.category})`),
     "",

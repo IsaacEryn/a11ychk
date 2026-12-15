@@ -121,6 +121,12 @@ try {
     `tools/list: 도구 8종 (${names.join(", ")})`,
   );
 
+  // 도구 목록의 제목·설명·입력 설명과 instructions는 영어 한 벌이다 — 결과 언어는 lang 인자로 고른다
+  const hangul = /[ㄱ-ㆎ가-힣]/;
+  assert(!hangul.test(JSON.stringify(tools.tools)), "tools/list: 제목·설명·입력 스키마에 한글 없음");
+  assert(!hangul.test(init.instructions), "initialize: instructions에 한글 없음");
+  assert(init.instructions.includes('lang "en"'), "initialize: instructions가 lang 인자를 안내");
+
   // 로컬 경로 오류 경로 — 브라우저 기동 전에 걸러지므로 chromium 불필요
   const noDir = await request("tools/call", { name: "scan_dir", arguments: { dir: "/no/such/dir-a11ychk" } });
   assert(noDir.isError === true, "scan_dir: 부재 경로는 isError 결과");
@@ -131,6 +137,11 @@ try {
     arguments: { url: "file://" + fixturesDir },
   });
   assert(dirAsFile.isError === true, "scan_page: 디렉터리 file:// 은 isError 결과 (scan_dir 안내)");
+  // lang "en"이면 오류 결과도 영어다
+  const noDirEn = await request("tools/call", { name: "scan_dir", arguments: { dir: "/no/such/dir-a11ychk", lang: "en" } });
+  assert(noDirEn.isError === true && !hangul.test(noDirEn.content[0].text), `scan_dir: lang en 부재 경로 안내는 영어 (${noDirEn.content[0].text})`);
+  const noFileEn = await request("tools/call", { name: "scan_page", arguments: { url: "file:///no/such/file.html", lang: "en" } });
+  assert(noFileEn.isError === true && !hangul.test(noFileEn.content[0].text), "scan_page: lang en 부재 file:// 안내는 영어");
   const scoreNoDir = await request("tools/call", { name: "score_dir", arguments: { dir: "/no/such/dir-a11ychk" } });
   assert(scoreNoDir.isError === true, "score_dir: 부재 경로는 isError 결과");
   const scoreNoFile = await request("tools/call", { name: "score_pages", arguments: { urls: ["file:///no/such/file.html"] } });
@@ -239,6 +250,9 @@ try {
   assert(guide.structuredContent?.kwcag?.includes("5.1.1"), "get_fix_guide: KWCAG 매핑");
   assert(guide.structuredContent?.guide?.length > 50, "get_fix_guide: 한국어 가이드 본문");
 
+  const guideEn = await request("tools/call", { name: "get_fix_guide", arguments: { ruleId: "image-alt", lang: "en" } });
+  assert(!hangul.test(JSON.stringify(guideEn)), "get_fix_guide: lang en 결과에 한글 없음");
+
   const cp = await request("tools/call", { name: "kwcag_checkpoint", arguments: { idOrSlug: "alternative-text" } });
   assert(cp.isError !== true, "kwcag_checkpoint: 슬러그 해석");
   assert(cp.structuredContent?.id === "5.1.1", "kwcag_checkpoint: id 일치");
@@ -268,6 +282,9 @@ try {
     moved.structuredContent?.id === "5.3.1" && moved.structuredContent?.principle === "인식의 용이성",
     "kwcag_checkpoint: 표의 구성은 5.3.1·인식의 용이성",
   );
+
+  const cpEn = await request("tools/call", { name: "kwcag_checkpoint", arguments: { idOrSlug: "8", lang: "en" } });
+  assert(!hangul.test(JSON.stringify(cpEn)), "kwcag_checkpoint: lang en 결과에 한글 없음");
 
   const missing = await request("tools/call", { name: "kwcag_checkpoint", arguments: { idOrSlug: "no-such" } });
   assert(missing.isError === true, "kwcag_checkpoint: 미존재 항목은 isError 결과");

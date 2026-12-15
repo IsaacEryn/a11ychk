@@ -6,6 +6,7 @@
  * 여기서는 검사를 하지 않는다. 판정과 수치는 `score`가 이미 낸 것을 읽기만 하고, 파일을 읽는 일은
  * summarizeArgs.ts가 맡는다.
  */
+import { KWCAG_BY_KSNO } from "@a11ychk/core";
 import { scoreExitCode } from "./scoreArgs";
 
 type Lang = "ko" | "en";
@@ -55,6 +56,20 @@ export interface RunMetrics {
   /** 위반한 검사항목의 번호, 번호순 */
   failedItems: string[];
   hasViolation: boolean | null;
+}
+
+const HANGUL = /[ㄱ-ㆎ가-힣]/;
+
+/**
+ * 영어 요약에 실을 검사항목 이름. score JSON은 기본 언어(ko)로 잰 것일 수 있어 이름이 한국어이므로,
+ * 영어에서는 번호로 카탈로그의 영어 이름을 찾는다. 카탈로그에 없고 이름이 한국어면 번호만 적는다.
+ * 한국어 요약은 score JSON의 이름을 그대로 쓴다.
+ */
+export function checkpointName(ksNo: string, name: string, lang: Lang): string {
+  if (lang !== "en") return name;
+  const fromCatalog = KWCAG_BY_KSNO.get(ksNo)?.name.en;
+  if (fromCatalog && !HANGUL.test(fromCatalog)) return fromCatalog;
+  return HANGUL.test(name) || name === "" ? `Checkpoint ${ksNo}` : name;
 }
 
 const ksKey = (ksNo: string) => ksNo.split(".").map((part) => Number(part) || 0);
@@ -158,18 +173,24 @@ export interface SummaryInput {
   unreadable: { path: string; reason: string }[];
   skippedFiles: number;
   version: string;
+  /** 이름을 실을 언어(기본 ko) — en이면 검사항목 이름을 카탈로그의 영어 이름으로 바꾼다 */
+  lang?: Lang;
 }
 
 const NUMERIC = ["automatedComplianceRate", "criteriaFailed", "kwcagFailed", "violationNodes", "kwcagReview"] as const;
 
-function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[]): GroupSummary {
+function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[], lang: Lang): GroupSummary {
   const metrics = runs.map((r) => ({ path: r.path, score: r.score, m: runMetrics(r.score) }));
   const measured = metrics.filter((x) => x.m.measured);
 
   const failedItems = new Map<string, { ksNo: string; name: string; runs: number }>();
   for (const { score, m } of measured) {
     for (const ksNo of m.failedItems) {
-      const entry = failedItems.get(ksNo) ?? { ksNo, name: score.kwcag.find((k) => k.ksNo === ksNo)?.name ?? "", runs: 0 };
+      const entry = failedItems.get(ksNo) ?? {
+        ksNo,
+        name: checkpointName(ksNo, score.kwcag.find((k) => k.ksNo === ksNo)?.name ?? "", lang),
+        runs: 0,
+      };
       entry.runs += 1;
       failedItems.set(ksNo, entry);
     }
@@ -194,7 +215,7 @@ function summarizeGroup(name: string, runs: { path: string; score: ScoreLike }[]
   };
 }
 
-export function buildSummary({ groups, unreadable, skippedFiles, version }: SummaryInput): SummaryResult {
+export function buildSummary({ groups, unreadable, skippedFiles, version, lang = "ko" }: SummaryInput): SummaryResult {
   const measuredWith: SummaryResult["measuredWith"] = [];
   for (const { score } of groups.flatMap((g) => g.runs)) {
     const { version: v, axeVersion } = score.tool;
@@ -206,7 +227,7 @@ export function buildSummary({ groups, unreadable, skippedFiles, version }: Summ
     tool: { name: "@a11ychk/mcp", version },
     comparable: measuredWith.length <= 1,
     measuredWith,
-    groups: groups.map((g) => summarizeGroup(g.name, g.runs)),
+    groups: groups.map((g) => summarizeGroup(g.name, g.runs, lang)),
     unreadable,
     skippedFiles,
   };
@@ -278,7 +299,7 @@ export function renderSummaryText(s: SummaryResult, lang: Lang): string {
     lines.push("");
     lines.push(L("위반이 난 검사항목(위반이 난 실행 수):", "Failed checkpoints (runs with the violation):"));
     for (const g of withFailures) {
-      const items = g.failedItems.map((f) => `${f.ksNo} ${f.name} ${times(f.runs)}`.replace(/\s+/g, " ")).join(", ");
+      const items = g.failedItems.map((f) => `${f.ksNo} ${checkpointName(f.ksNo, f.name, lang)} ${times(f.runs)}`.replace(/\s+/g, " ")).join(", ");
       lines.push(`- ${g.name}: ${items}`);
     }
   }

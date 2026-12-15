@@ -6,6 +6,7 @@ import { statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LocalPathError, collectHtmlFiles, isHtmlFile } from "./localFiles";
+import { langFromArgv, pick } from "./messages";
 import { planTargets, uniqueUrls } from "./targets";
 
 type Lang = "ko" | "en";
@@ -15,16 +16,32 @@ export type ScoreArgs =
   | { kind: "help" }
   | { kind: "error"; message: string };
 
-export const SCORE_USAGE = [
-  "사용법: npx -y @a11ychk/mcp score <폴더|파일|URL>... [--text] [--lang ko|en]",
-  "",
-  "  폴더는 그 안의 HTML 파일을 모아 한 사이트로 검사합니다. 서로 다른 결과물은 따로 실행하세요.",
-  "  기본 출력은 JSON(표준 출력)이고, --text는 사람이 읽는 요약을 냅니다.",
-  "  진행 상황과 오류는 표준 오류로 냅니다.",
-  "  종료 코드: 0 준 대상을 모두 잼, 1 재지 못한 대상이 있음(일부만 잰 수치는 출력함), 2 인자가 잘못됨.",
-].join("\n");
+/** 사용법 — 한국어가 기본이고 --lang en이면 영어로 낸다 */
+export function scoreUsage(lang: Lang): string {
+  return lang === "en"
+    ? [
+        "Usage: npx -y @a11ychk/mcp score <folder|file|URL>... [--text] [--lang ko|en]",
+        "",
+        "  A folder is scanned as one site (every HTML file inside it). Run unrelated outputs separately.",
+        "  Output is JSON on stdout by default; --text prints a human-readable summary.",
+        "  Progress and errors go to stderr. --lang en makes the text, labels and messages English (default: ko).",
+        "  Exit codes: 0 every given target was scored, 1 some targets could not be scored (figures for the rest are still printed), 2 invalid arguments.",
+      ].join("\n")
+    : [
+        "사용법: npx -y @a11ychk/mcp score <폴더|파일|URL>... [--text] [--lang ko|en]",
+        "",
+        "  폴더는 그 안의 HTML 파일을 모아 한 사이트로 검사합니다. 서로 다른 결과물은 따로 실행하세요.",
+        "  기본 출력은 JSON(표준 출력)이고, --text는 사람이 읽는 요약을 냅니다.",
+        "  진행 상황과 오류는 표준 오류로 냅니다.",
+        "  종료 코드: 0 준 대상을 모두 잼, 1 재지 못한 대상이 있음(일부만 잰 수치는 출력함), 2 인자가 잘못됨.",
+      ].join("\n");
+}
+
+export const SCORE_USAGE = scoreUsage("ko");
 
 export function parseScoreArgs(argv: string[]): ScoreArgs {
+  // 오류 문구는 --lang이 인자 어디에 있든 요청한 언어로 낸다
+  const L = (ko: string, en: string) => pick(langFromArgv(argv), ko, en);
   const targets: string[] = [];
   let lang: Lang = "ko";
   let format: "json" | "text" = "json";
@@ -36,28 +53,35 @@ export function parseScoreArgs(argv: string[]): ScoreArgs {
       format = "text";
     } else if (arg === "--lang") {
       const value = argv[++i];
-      if (value !== "ko" && value !== "en") return { kind: "error", message: "--lang에는 ko 또는 en을 주세요." };
+      if (value !== "ko" && value !== "en") {
+        return { kind: "error", message: L("--lang에는 ko 또는 en을 주세요.", "--lang takes ko or en.") };
+      }
       lang = value;
     } else if (arg.startsWith("-")) {
-      return { kind: "error", message: `알 수 없는 옵션입니다: ${arg}` };
+      return { kind: "error", message: L(`알 수 없는 옵션입니다: ${arg}`, `Unknown option: ${arg}`) };
     } else {
       targets.push(arg);
     }
   }
 
-  if (targets.length === 0) return { kind: "error", message: "검사할 폴더·파일·URL을 하나 이상 주세요." };
+  if (targets.length === 0) {
+    return {
+      kind: "error",
+      message: L("검사할 폴더·파일·URL을 하나 이상 주세요.", "Give at least one folder, file or URL to scan."),
+    };
+  }
   return { kind: "run", targets, lang, format };
 }
 
 const WEB_URL = /^https?:\/\//i;
 
 /** 로컬 대상(경로 또는 file:// 주소)을 절대 경로로 바꾼다 */
-function localPath(target: string): string {
+function localPath(target: string, lang: Lang): string {
   if (!target.startsWith("file:")) return path.resolve(target);
   try {
     return fileURLToPath(target);
   } catch {
-    throw new LocalPathError(`file:// 주소를 경로로 읽지 못했습니다: ${target}`);
+    throw new LocalPathError(pick(lang, `file:// 주소를 경로로 읽지 못했습니다: ${target}`, `Could not read the file:// address as a path: ${target}`));
   }
 }
 
@@ -66,7 +90,7 @@ function localPath(target: string): string {
  * 겹치는 주소는 한 번만 넣는다(파일과 그 파일이 든 폴더를 함께 준 경우).
  * @throws LocalPathError 없는 경로, HTML이 없는 폴더, HTML이 아닌 파일일 때 — 브라우저를 띄우기 전에 걸러 낸다
  */
-export function resolveTargets(targets: string[], max: number): { urls: string[]; truncated: boolean } {
+export function resolveTargets(targets: string[], max: number, lang: Lang = "ko"): { urls: string[]; truncated: boolean } {
   const urls: string[] = [];
   for (const target of targets) {
     if (uniqueUrls(urls).length > max) break;
@@ -74,18 +98,24 @@ export function resolveTargets(targets: string[], max: number): { urls: string[]
       urls.push(target);
       continue;
     }
-    const resolved = localPath(target);
+    const resolved = localPath(target, lang);
     let stat;
     try {
       stat = statSync(resolved);
     } catch {
-      throw new LocalPathError(`경로가 존재하지 않습니다: ${resolved}`);
+      throw new LocalPathError(pick(lang, `경로가 존재하지 않습니다: ${resolved}`, `Path does not exist: ${resolved}`));
     }
     if (stat.isDirectory()) {
       // 상한보다 하나 더 모아 잘렸는지 알아낸다
-      urls.push(...collectHtmlFiles(resolved, max + 1));
+      urls.push(...collectHtmlFiles(resolved, max + 1, lang));
     } else if (!isHtmlFile(resolved)) {
-      throw new LocalPathError(`HTML 파일이 아닙니다: ${resolved} — .html·.htm 파일이나 폴더를 주세요.`);
+      throw new LocalPathError(
+        pick(
+          lang,
+          `HTML 파일이 아닙니다: ${resolved} — .html·.htm 파일이나 폴더를 주세요.`,
+          `Not an HTML file: ${resolved} — give a .html/.htm file or a folder.`,
+        ),
+      );
     } else {
       urls.push(pathToFileURL(resolved).href);
     }
