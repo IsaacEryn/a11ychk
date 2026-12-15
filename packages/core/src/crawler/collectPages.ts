@@ -7,6 +7,7 @@
 import type { CrawlOptions, CrawlResult } from "../types";
 import { guardedFetch } from "../security/urlGuard";
 import { fetchRobots, isPathAllowed, type RobotsRules } from "../security/robots";
+import { coreMessage } from "../catalog/diagnostics";
 
 /** 문서·미디어 등 HTML이 아닌 것으로 추정되는 확장자 */
 const NON_HTML_EXT =
@@ -378,7 +379,7 @@ export async function collectCandidates(
 export async function collectPages(rootRawUrl: string, options: CrawlOptions): Promise<CrawlResult> {
   const fetcher = options.fetcher ?? ((u: string) => guardedFetch(u));
   const input = normalizeUrl(rootRawUrl);
-  if (!input) throw new Error(`올바르지 않은 URL: ${rootRawUrl}`);
+  if (!input) throw new Error(coreMessage("invalidUrl", { url: rootRawUrl }));
 
   // 대표 도메인 확정 — apex→www 등 리다이렉트 최종 URL을 이후 same-origin 기준으로 삼는다
   const { canonicalRoot, rootHtml } = await resolveCanonicalRoot(input, fetcher);
@@ -388,7 +389,7 @@ export async function collectPages(rootRawUrl: string, options: CrawlOptions): P
   const robots = await fetchRobots(origin);
   const rootPath = new URL(rootUrl).pathname + new URL(rootUrl).search;
   if (!isPathAllowed(robots, rootPath)) {
-    throw new Error("해당 페이지는 robots.txt에서 크롤링을 허용하지 않습니다.");
+    throw new Error(coreMessage("robotsDisallowed"));
   }
 
   const max = Math.max(1, options.maxPages);

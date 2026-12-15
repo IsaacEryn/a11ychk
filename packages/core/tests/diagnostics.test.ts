@@ -6,11 +6,16 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DIAGNOSES,
+  CORE_MESSAGES,
+  CORE_MESSAGE_FALLBACK_EN,
   DIAGNOSIS_FALLBACK_AXE_KO_EN,
   DIAGNOSIS_FALLBACK_EN,
   diagnose,
   localizeDiagnosis,
   matchDiagnosis,
+  coreMessage,
+  localizeCoreMessage,
+  type CoreMessageId,
   type DiagnosisId,
 } from "../src/catalog/diagnostics";
 import { customFindingsFromSignals, type PageCheckSignals } from "../src/scanner/pageChecks";
@@ -144,20 +149,105 @@ function listTs(dir: string): string[] {
   });
 }
 
+/** 주석을 지운 소스 — 블록 주석, 줄 주석(주소의 // 는 남긴다) */
+function stripComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .map((l) => (/^\s*\/\//.test(l) ? "" : l.replace(/(?<![:"'`\\])\/\/.*$/, "")))
+    .join("\n");
+}
+
+/** 소스 위치(줄 번호) */
+function lineOf(src: string, index: number): number {
+  return src.slice(0, index).split("\n").length;
+}
+
 describe("틀 밖 한국어 진단문 검출", () => {
   const srcDir = join(__dirname, "..", "src");
   const files = listTs(srcDir).filter((p) => !p.endsWith(join("catalog", "diagnostics.ts")));
-  it("failureSummary에 한글 문자열을 직접 쓰지 않는다", () => {
+
+  it("failureSummary·node()에 한글 문자열을 직접 쓰지 않는다 (여러 줄에 걸친 것 포함)", () => {
     const offenders: string[] = [];
     for (const file of files) {
-      const lines = readFileSync(file, "utf8").split("\n");
-      lines.forEach((line, i) => {
-        if (/^\s*(\/\/|\*)/.test(line)) return;
-        // failureSummary: "…" / `…` / '…' 또는 node(html, "…") 처럼 진단문 자리에 한글 문자열
-        if (/failureSummary\s*:\s*[`"']/.test(line) && HANGUL.test(line)) offenders.push(`${file}:${i + 1}`);
-        if (/\bnode\([^)]*,\s*[`"'][^`"']*[ㄱ-ㆎ가-힣]/.test(line)) offenders.push(`${file}:${i + 1}`);
-      });
+      const src = stripComments(readFileSync(file, "utf8"));
+      for (const m of src.matchAll(/failureSummary\s*:\s*([`"'])((?:(?!\1)[\s\S])*)\1/g)) {
+        if (HANGUL.test(m[2]!)) offenders.push(`${file}:${lineOf(src, m.index!)}`);
+      }
+      for (const m of src.matchAll(/\bnode\([^,()]*,\s*([`"'])((?:(?!\1)[\s\S])*)\1/g)) {
+        if (HANGUL.test(m[2]!)) offenders.push(`${file}:${lineOf(src, m.index!)}`);
+      }
     }
     expect(offenders).toEqual([]);
+  });
+
+  // 진단문을 만드는 파일에는 한글 문자열이 아예 없어야 한다 — 변수에 담아 넘기는 식으로 틀을 비켜 가는 것도
+  // 잡으려고. 예외는 페이지에 주입하는 검사 스크립트의 감지 낱말 정규식(var X = /건너뛰|…/)뿐이다.
+  const PRODUCERS = ["scanner/pageChecks.ts", "scanner/customChecks.ts", "scanner/htmlValidity.ts", "report/siteChecks.ts"];
+  it.each(PRODUCERS)("%s: 감지 낱말 정규식 밖에 한글이 없다", (rel) => {
+    const src = stripComments(readFileSync(join(srcDir, rel), "utf8"));
+    const offenders = src
+      .split("\n")
+      .map((line, i) => ({ line, n: i + 1 }))
+      .filter(({ line }) => HANGUL.test(line) && !/^\s*var [A-Z_]+\s*=\s*\//.test(line))
+      .map(({ line, n }) => `${rel}:${n} ${line.trim().slice(0, 80)}`);
+    expect(offenders).toEqual([]);
+  });
+});
+
+/** core가 한국어 오류를 coreMessage() 틀 밖에서 던지면 영어 경로에서 사유를 옮길 수 없다 */
+describe("틀 밖 한국어 오류 검출", () => {
+  const srcDir = join(__dirname, "..", "src");
+  // 웹 전용 경로 — 웹이 오류 코드로 i18n을 고른다(UrlGuardError.code, 접근 검사)
+  const WEB_ONLY = [join("security", "urlGuard.ts"), join("access", "checkAccess.ts"), join("catalog", "diagnostics.ts")];
+  const files = listTs(srcDir).filter((p) => !WEB_ONLY.some((w) => p.endsWith(w)));
+  it("Error·super()에 한글 문자열을 직접 쓰지 않는다", () => {
+    const offenders: string[] = [];
+    for (const file of files) {
+      const src = stripComments(readFileSync(file, "utf8"));
+      for (const m of src.matchAll(/(?:new\s+\w*Error|\bsuper)\(\s*([`"'])((?:(?!\1)[\s\S])*)\1/g)) {
+        if (HANGUL.test(m[2]!)) offenders.push(`${file}:${lineOf(src, m.index!)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+/** 바꾸기 전(origin/main d5c959d) core가 던지던 오류 문장 */
+const CORE_BEFORE: [CoreMessageId, Record<string, string | number>, string][] = [
+  ["axeRunFailed", { reason: "Execution context was destroyed" }, "검사 엔진(axe-core) 실행 오류로 페이지를 검사하지 못했습니다: Execution context was destroyed"],
+  ["emptyDocument", { url: "https://e.x/" }, "빈 문서 — 페이지가 로드되지 않았습니다(리다이렉트 미해결·로드 실패·차단 등): https://e.x/"],
+  ["invalidUrl", { url: "nope" }, "올바르지 않은 URL: nope"],
+  ["robotsDisallowed", {}, "해당 페이지는 robots.txt에서 크롤링을 허용하지 않습니다."],
+  ["tooManyRedirects", { count: 10, url: "https://e.x/a" }, "리다이렉트가 10번을 넘었습니다: https://e.x/a"],
+  ["redirectBadScheme", { scheme: "ftp:" }, "http(s)가 아닌 주소로 리다이렉트합니다: ftp:"],
+  ["redirectUnparsable", { url: "http://[" }, "다시 해석되지 않는 주소로 리다이렉트합니다: http://["],
+];
+
+describe("core 오류 문장 틀", () => {
+  it("한국어는 바꾸기 전과 같고 모든 틀을 다룬다", () => {
+    expect(CORE_BEFORE.map(([id]) => id).sort()).toEqual(Object.keys(CORE_MESSAGES).sort());
+    for (const [id, args, ko] of CORE_BEFORE) {
+      expect(coreMessage(id, args)).toBe(ko);
+      expect(localizeCoreMessage(ko, "ko")).toBe(ko);
+    }
+  });
+  it("영어로 왕복하고 한글이 없다", () => {
+    for (const [id, args, ko] of CORE_BEFORE) {
+      const en = localizeCoreMessage(ko, "en");
+      const expected = CORE_MESSAGES[id].en.replace(/\{(\w+)\}/g, (_, k: string) => String(args[k]));
+      expect(en, id).toBe(expected);
+      expect(HANGUL.test(en), id).toBe(false);
+    }
+  });
+  it("검사 실패 사유가 잘려도(첫 줄·200자) 영어로 바뀐다", () => {
+    const long = coreMessage("axeRunFailed", { reason: "x".repeat(400) }).slice(0, 200);
+    expect(HANGUL.test(localizeCoreMessage(long, "en"))).toBe(false);
+  });
+  it("한글 경로를 인용한 영어 오류는 그대로, 모르는 한국어 문장은 대체 문장으로", () => {
+    const pw = "page.goto: net::ERR_FILE_NOT_FOUND at file:///Users/홍길동/site/index.html";
+    expect(localizeCoreMessage(pw, "en")).toBe(pw);
+    expect(localizeCoreMessage("알 수 없는 오류", "en")).toBe(CORE_MESSAGE_FALLBACK_EN);
+    expect(localizeCoreMessage("Timeout 30000ms exceeded", "en")).toBe("Timeout 30000ms exceeded");
   });
 });

@@ -14,6 +14,7 @@ import { fetchRobots, isPathAllowed } from "../security/robots";
 import { collectCandidateEntries, normalizeUrl, resolveCanonicalRoot } from "./collectPages";
 import { categorizePage, stratifiedSample } from "./stratifiedSample";
 import { hashString } from "../util/hash";
+import { coreMessage } from "../catalog/diagnostics";
 
 /** 후보 풀 상한 — 반복 콘텐츠 클러스터 크기를 정확히 가늠하기 위해 넉넉히 확보(CPU만 소모). */
 const CANDIDATE_POOL_LIMIT = 5000;
@@ -51,7 +52,7 @@ function seededRandom(seed: number): () => number {
 export async function buildSample(rootRawUrl: string, options: BuildSampleOptions): Promise<SampleResult> {
   const fetcher = options.fetcher ?? ((u: string) => guardedFetch(u));
   const input = normalizeUrl(rootRawUrl);
-  if (!input) throw new Error(`올바르지 않은 URL: ${rootRawUrl}`);
+  if (!input) throw new Error(coreMessage("invalidUrl", { url: rootRawUrl }));
 
   // 대표 도메인 확정 — apex→www 등 리다이렉트 최종 URL을 same-origin 기준·표본 루트로 삼는다.
   // 이게 없으면 sitemap·내부 링크가 전부 다른 origin(www)으로 걸러져 표본이 루트 1개뿐이 된다.
@@ -62,7 +63,7 @@ export async function buildSample(rootRawUrl: string, options: BuildSampleOption
   const robots = await fetchRobots(origin);
   const rootPath = new URL(rootUrl).pathname + new URL(rootUrl).search;
   if (!isPathAllowed(robots, rootPath)) {
-    throw new Error("해당 페이지는 robots.txt에서 크롤링을 허용하지 않습니다.");
+    throw new Error(coreMessage("robotsDisallowed"));
   }
 
   const max = Math.max(1, options.maxPages);

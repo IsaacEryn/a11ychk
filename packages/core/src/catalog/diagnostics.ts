@@ -181,3 +181,81 @@ export function localizeDiagnosis(text: string, locale: string): string {
 const AXE_SUMMARY = /^Fix (?:any|all) of the following:/;
 /** 같은 머리의 axe 공식 한국어 로케일 문장 (axe-core/locales/ko.json failureSummaries) */
 const AXE_SUMMARY_KO = /^다음 (?:중 하나를|사항을 모두) 해결하세요:/;
+
+// ───────────────────────── 엔진 오류 문장 ─────────────────────────
+
+/**
+ * core가 던지는 오류 문장 틀 — 검사하지 못한 페이지의 사유(scanUrls failedUrls[].reason)와
+ * 표본 수집 오류로 MCP·score·Action 출력에 그대로 실린다. 진단문과 같은 방식이다: 던지는 문장은
+ * 한국어 그대로 두고(웹은 오류를 분류해 i18n으로 보여 주고, 한국어 출력은 바뀌면 안 된다), 영어
+ * 경로에서 localizeCoreMessage가 같은 틀로 영어 문장을 만든다.
+ *
+ * core에서 한국어 오류를 새로 던질 때는 여기 틀을 더하고 coreMessage()로 만든다. 직접 쓰면 core 시험이
+ * 잡는다(웹 전용 경로인 security/urlGuard.ts·access/checkAccess.ts는 웹이 코드로 번역하므로 예외).
+ */
+export const CORE_MESSAGES = {
+  axeRunFailed: {
+    ko: "검사 엔진(axe-core) 실행 오류로 페이지를 검사하지 못했습니다: {reason}",
+    en: "The page could not be scanned because the scan engine (axe-core) failed to run: {reason}",
+  },
+  emptyDocument: {
+    ko: "빈 문서 — 페이지가 로드되지 않았습니다(리다이렉트 미해결·로드 실패·차단 등): {url}",
+    en: "Empty document — the page did not load (unresolved redirect, load failure, blocked request, etc.): {url}",
+  },
+  invalidUrl: { ko: "올바르지 않은 URL: {url}", en: "Invalid URL: {url}" },
+  robotsDisallowed: {
+    ko: "해당 페이지는 robots.txt에서 크롤링을 허용하지 않습니다.",
+    en: "robots.txt does not allow crawling this page.",
+  },
+  tooManyRedirects: { ko: "리다이렉트가 {count}번을 넘었습니다: {url}", en: "More than {count} redirects: {url}" },
+  redirectBadScheme: {
+    ko: "http(s)가 아닌 주소로 리다이렉트합니다: {scheme}",
+    en: "Redirects to a non-http(s) address: {scheme}",
+  },
+  redirectUnparsable: {
+    ko: "다시 해석되지 않는 주소로 리다이렉트합니다: {url}",
+    en: "Redirects to an address that cannot be parsed again: {url}",
+  },
+} as const satisfies Record<string, DiagnosisTemplate>;
+
+export type CoreMessageId = keyof typeof CORE_MESSAGES;
+
+/** 영어 경로에서 틀을 모르는 한국어 오류 문장을 대신할 문장 */
+export const CORE_MESSAGE_FALLBACK_EN = "The underlying error message is available only in Korean.";
+
+/** core 오류 문장을 만든다 — 던지는 문장은 한국어다 */
+export function coreMessage(id: CoreMessageId, args: Record<string, string | number> = {}): string {
+  return fill(CORE_MESSAGES[id].ko, args);
+}
+
+let compiledCore: Compiled[] | null = null;
+
+/**
+ * 따옴표로 감싼 값, 주소(scheme://…), 경로(빗금이 든 토큰)를 지운 문장 — 영어 오류(Playwright·Node)가
+ * 사용자의 한글 경로·주소를 인용한 것과 한국어 문장 자체를 가르려고 쓴다.
+ */
+function withoutQuotedValues(message: string): string {
+  return message
+    .replace(/"[^"]*"|'[^']*'|`[^`]*`|“[^”]*”/g, " ")
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S*/gi, " ")
+    .replace(/\S*[\\/]\S*/g, " ");
+}
+
+/**
+ * 오류 문장을 보여 줄 언어로. ko는 그대로. en은 한글이 없거나 한글이 인용된 경로·주소에만 있으면
+ * 그대로(Playwright·Node의 영어 오류), CORE_MESSAGES 틀에 맞으면 영어 틀로, 그 밖의 한국어 문장은
+ * CORE_MESSAGE_FALLBACK_EN으로 — 영어 경로에 한글을 내보내지 않는다.
+ */
+export function localizeCoreMessage(message: string, locale: string): string {
+  if (locale !== "en" || !message || !HANGUL.test(message)) return message;
+  if (!compiledCore) compiledCore = Object.values(CORE_MESSAGES).map(compile);
+  for (const c of compiledCore) {
+    const m = c.re.exec(message);
+    if (!m) continue;
+    const args: Record<string, string> = {};
+    c.names.forEach((name, i) => (args[name] = m[i + 1] ?? ""));
+    return fill(c.en, args);
+  }
+  if (!/^\s*[\u3131-\u318E\uAC00-\uD7A3]/.test(message) && !HANGUL.test(withoutQuotedValues(message))) return message;
+  return CORE_MESSAGE_FALLBACK_EN;
+}
