@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { savePublicView } from "@/lib/actions";
 import { PdfButton } from "./PdfButton";
-import { pdfStdQuery, pdfViewQuery, stdQueryValue, type ReportStd, stdNoticeVisible } from "./reportFilter";
+import { pdfFollowsScreen, pdfStdQuery, pdfViewQuery, stdQueryValue, type ReportStd, stdNoticeVisible } from "./reportFilter";
 
 type View = "all" | "auto" | "done" | "issues";
 type Std = ReportStd;
@@ -129,12 +129,14 @@ export function ReportControls({
     if (next && view !== "all") onView("all");
   };
 
-  // view·std는 소유자가 고른 경우에만 붙는다 — 고르지 않고 받는 PDF는 공유 보기 저장값을 따른다(예전과 같다)
+  // 한국어: view·std는 소유자가 고른 경우에만 붙는다 — 고르지 않고 받는 PDF는 공유 보기 저장값을 따른다(예전과 같다).
+  // 영어: 화면 값을 늘 붙여 화면과 PDF가 같은 표준·범위를 보인다(pdfFollowsScreen)
+  const followScreen = pdfFollowsScreen(defaultStd);
   const pdfHref =
     `/api/scans/${pdfBase.scanId}/pdf?lang=${pdfBase.locale}` +
-    pdfViewQuery(view, viewChosen) +
+    pdfViewQuery(view, viewChosen || followScreen) +
     (pdfBase.compareParam ? `&compare=${pdfBase.compareParam}` : "") +
-    pdfStdQuery(std, defaultStd, preferred, stdChosen, hasWcag);
+    pdfStdQuery(std, defaultStd, preferred, stdChosen || followScreen, hasWcag);
 
   const viewOpts: { value: View; label: string }[] = [
     { value: "all", label: labels.view.all },

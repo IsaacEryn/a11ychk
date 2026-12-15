@@ -132,6 +132,16 @@ export function pdfStdQuery(
   return defaultStd === "both" ? `&pref=${preferred}` : "";
 }
 
+/**
+ * PDF가 소유자 화면의 표준·출력 범위를 늘(고르지 않아도) 그대로 따를지.
+ * 기본 표준이 예전 값(both)인 언어(한국어)는 아무것도 고르지 않은 PDF를 예전처럼 공유 보기 저장값으로 렌더한다.
+ * 기본이 바뀐 언어(영어, wcag)는 그 저장값이 예전 기본(both)으로 남아 있을 수 있어, 따르면 화면(WCAG 단독)과
+ * PDF(둘 다)가 갈린다 — 그래서 화면 값을 늘 PDF 링크에 싣는다.
+ */
+export function pdfFollowsScreen(defaultStd: ReportStd): boolean {
+  return defaultStd !== "both";
+}
+
 /** 주소의 view 값 읽기 — all도 받는다(PDF가 '전체'를 고른 것과 안 고른 것을 가르기 위해). 모르는 값은 null */
 export function parseViewParam(raw: string | null | undefined): ReportView | null {
   return raw === "all" || raw === "auto" || raw === "done" || raw === "issues" ? raw : null;

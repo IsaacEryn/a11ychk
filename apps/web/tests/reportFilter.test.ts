@@ -10,6 +10,7 @@ import {
   pdfStdQuery,
   pdfViewQuery,
   pdfRenderQuery,
+  pdfFollowsScreen,
   parseViewParam,
   resolveReportStd,
   resolveReportView,
@@ -359,5 +360,45 @@ describe("stdNoticeVisible — 표시 표준 안내 상자", () => {
   });
   it("WCAG 매트릭스가 없는 옛 검사는 띄우지 않는다", () => {
     expect(stdNoticeVisible("kwcag", "both", false)).toBe(false);
+  });
+});
+
+describe("영어 소유자의 PDF는 화면과 같은 표준·출력 범위를 보인다", () => {
+  const publicStds = [null, "both", "wcag", "kwcag"] as const;
+  const publicViews = [null, ...VIEWS];
+  it("pdfFollowsScreen: 영어(기본 wcag)만 화면을 따르고, 한국어(기본 both)는 예전 규칙", () => {
+    expect(pdfFollowsScreen(defaultReportStd("en"))).toBe(true);
+    expect(pdfFollowsScreen(defaultReportStd("ko"))).toBe(false);
+  });
+
+  it("고르지 않았어도, 공유 보기 저장값이 무엇이든 PDF 렌더의 표준·범위가 소유자 화면과 같다", () => {
+    let cases = 0;
+    for (const hasWcag of [true, false])
+      for (const publicStd of publicStds)
+        for (const publicView of publicViews)
+          for (const pref of ["wcag", "kwcag"] as const)
+            for (const urlStd of [null, "both", "kwcag"] as const) {
+              // 소유자 화면 상태(page.tsx → ReportControls)
+              const screenStd = resolveReportStd({
+                locale: "en", hasWcag, stdParam: urlStd, publicStd, canEdit: true, viaPdfToken: false,
+              });
+              const screenView = resolveReportView({ viewParam: null, publicView, canEdit: true, viaPdfToken: false });
+              const follow = pdfFollowsScreen(defaultReportStd("en"));
+              const href =
+                `?lang=en` + pdfViewQuery(screenView, false || follow) +
+                pdfStdQuery(screenStd, "wcag", pref, urlStd !== null || follow, hasWcag);
+              const render = new URLSearchParams(pdfRenderQuery(new URLSearchParams(href), null).slice(1));
+              const pdfStd = resolveReportStd({
+                locale: "en", hasWcag, stdParam: parseStdParam(render.get("std")), publicStd, canEdit: false, viaPdfToken: true,
+              });
+              const pdfView = resolveReportView({
+                viewParam: parseViewParam(render.get("view")), publicView, canEdit: false, viaPdfToken: true,
+              });
+              expect([pdfStd, pdfView]).toEqual([screenStd, screenView]);
+              // 둘 다 보기면 소유자의 우선 표준 순서도 넘긴다
+              if (pdfStd === "both") expect(render.get("pref")).toBe(pref);
+              cases++;
+            }
+    expect(cases).toBe(2 * 4 * 5 * 2 * 3);
   });
 });
