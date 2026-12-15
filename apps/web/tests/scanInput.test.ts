@@ -97,3 +97,30 @@ describe("explicitEnglishQuery — 연동 API 기본 보조기술 언어", () =>
     expect(explicitEnglishQuery(new Request("https://x.test/api/v1/scans", { headers: { "accept-language": "en-US" } }))).toBeUndefined();
   });
 });
+
+describe("검사 브라우저 locale 저장 — en일 때만 scope.browserLocale", () => {
+  const run = async (locale?: string) => {
+    const r = await prepareScanInput({ url: "https://example.com", pageCount: 3 }, locale);
+    if (!r.ok) throw new Error("준비 실패");
+    return r.scope;
+  };
+
+  it("en은 en-US를 저장한다", async () => {
+    expect((await run("en")).browserLocale).toBe("en-US");
+  });
+
+  it("ko·미지정·모르는 언어는 키 자체를 두지 않는다(ko 검사의 scope는 예전과 같다)", async () => {
+    for (const locale of ["ko", undefined, "fr"]) {
+      const scope = await run(locale);
+      expect("browserLocale" in scope).toBe(false);
+    }
+  });
+
+  it("연동 API(v1)는 ?lang=en을 명시했을 때만 en-US — explicitEnglishQuery 결과를 그대로 넘긴다", async () => {
+    const { explicitEnglishQuery } = await import("../src/lib/scan/scanInput");
+    const en = await run(explicitEnglishQuery(new Request("https://x.test/api/v1/scans?lang=en")));
+    const accept = await run(explicitEnglishQuery(new Request("https://x.test/api/v1/scans", { headers: { "accept-language": "en-US" } })));
+    expect(en.browserLocale).toBe("en-US");
+    expect("browserLocale" in accept).toBe(false);
+  });
+});

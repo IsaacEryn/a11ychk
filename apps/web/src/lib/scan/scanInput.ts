@@ -5,9 +5,9 @@ import {
   defaultBaseline,
   isSameOrigin,
   normalizeUrl,
-  type EvaluationScope,
 } from "@a11ychk/core";
 import type { ApiErrorCode } from "@/lib/apiError";
+import { browserLocalePatch, type StoredScope } from "@/lib/scan/scanLocale";
 
 /** 검사 생성 요청(검증을 마친 body) — 웹 검사 폼(/api/scans)과 연동 API(/api/v1/scans)가 같이 쓴다 */
 export interface ScanRequestInput {
@@ -26,13 +26,15 @@ export interface ScanRequestInput {
 }
 
 export type PreparedScan =
-  | { ok: true; url: URL; scope: EvaluationScope; requestedPages?: number }
+  | { ok: true; url: URL; scope: StoredScope; requestedPages?: number }
   | { ok: false; code: ApiErrorCode; params?: Record<string, string | number> };
 
 /**
  * 검사 생성 전 공통 처리 — SSRF 가드(형식+DNS) → 직접 입력 표본 검증(정규화·같은 origin·중복 제거) →
  * WCAG-EM 2.0 Step 1 평가 범위(미입력 시 기본값). 실패는 apiError 코드로 돌려준다.
- * locale은 보조기술 조합 기본값을 고르는 데만 쓴다 — en이면 영어 기본값, 그 밖(미지정 포함)은 한국어 기본값.
+ * locale은 요청 언어다. 보조기술 조합 기본값(en이면 영어, 그 밖과 미지정은 한국어)과 검사 브라우저 locale을
+ * 고른다. 브라우저 locale은 en일 때만 scope.browserLocale에 en-US로 저장하고, 한국어·미지정은 키를 두지 않는다
+ * (ko 검사의 scope는 예전과 같다). 재검사는 저장된 scope를 그대로 쓰므로 같은 locale로 이어진다.
  */
 export async function prepareScanInput(input: ScanRequestInput, locale?: string): Promise<PreparedScan> {
   let url: URL;
@@ -60,7 +62,7 @@ export async function prepareScanInput(input: ScanRequestInput, locale?: string)
     }
   }
 
-  const scope: EvaluationScope = {
+  const scope: StoredScope = {
     conformanceTarget: input.scope?.conformanceTarget ?? "AA",
     accessibilitySupportBaseline: input.scope?.accessibilitySupportBaseline?.length
       ? input.scope.accessibilitySupportBaseline
@@ -69,6 +71,7 @@ export async function prepareScanInput(input: ScanRequestInput, locale?: string)
     excludePatterns: input.scope?.excludePatterns,
     manualPages,
     notes: input.scope?.notes,
+    ...browserLocalePatch(locale),
   };
 
   // 자동 수집일 때만 페이지 수 선택 반영 (직접 입력 표본은 배열 길이가 곧 페이지 수)

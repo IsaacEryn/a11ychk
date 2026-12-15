@@ -7,6 +7,7 @@ import { loadEntitlement, sampleFor } from "@/lib/entitlements";
 import { foldHost } from "@/lib/host";
 import { markReferralValidOnFirstScan } from "@/lib/referral/validate";
 import { reclaimStaleScans } from "./reclaimStale";
+import type { StoredScope } from "./scanLocale";
 
 export type CreateScanResult =
   | { ok: true; id: string }
@@ -61,7 +62,7 @@ export const DEFAULT_SCOPE: EvaluationScope = {
 export async function createScanForUser(
   userId: string,
   url: URL,
-  scope: EvaluationScope,
+  scope: StoredScope,
   options: CreateScanOptions = {},
 ): Promise<CreateScanResult> {
   const admin = createAdminClient();
@@ -144,7 +145,7 @@ export async function createScanForUser(
     };
   }
 
-  const finalScope: EvaluationScope = {
+  const finalScope: StoredScope = {
     ...scope,
     manualPages: scope.manualPages?.slice(0, pageLimit),
   };
