@@ -50,6 +50,9 @@ export const state = {
   /** lastPage와 같은 검사에서 상위 문서로부터 수집한 시그니처 — 미디어 유무로 1.2.x '해당 없음'을 정한다 */
   lastSignature: null as PageSignature | null,
   currentTabId: null as number | null,
+  currentUrl: "",
+  scanningTabId: null as number | null,
+  scanningUrl: "",
   /** 확인 필요(incomplete) 항목 — 노드 포함 파생 데이터 (axe 규칙만; 커스텀은 id뿐) */
   lastIncomplete: [] as Finding[],
   /** 확인 필요 항목에 대한 심사 결정 (캐시에 함께 보존) */
