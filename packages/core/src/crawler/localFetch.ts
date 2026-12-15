@@ -24,10 +24,11 @@ function decodeLocation(value: string): string {
   return value;
 }
 
-export async function localFetch(rawUrl: string): Promise<Response> {
+/** headers는 hop마다 같이 보낸다(표본 수집의 Accept-Language 등, crawlerHeadersFor) */
+export async function localFetch(rawUrl: string, init: { headers?: Record<string, string> } = {}): Promise<Response> {
   let current = rawUrl;
   for (let hop = 0; ; hop++) {
-    const res = (await undiciFetch(current, { redirect: "manual" })) as unknown as Response;
+    const res = (await undiciFetch(current, { redirect: "manual", headers: init.headers })) as unknown as Response;
     const location = res.headers.get("location");
     if (!REDIRECT_STATUSES.has(res.status) || location === null) return res;
     // 본문은 쓰지 않는다 — 소켓을 붙잡지 않도록 버린다

@@ -25,3 +25,4 @@ export * from "./scanner/normalize";
 export * from "./scanner/pageChecks";
 export * from "./scanner/collectSignals";
 export * from "./scanner/collectSignature";
+export * from "./scanner/browserLocale";

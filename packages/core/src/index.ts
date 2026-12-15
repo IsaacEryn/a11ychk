@@ -16,6 +16,7 @@ export * from "./scanner/runAxe";
 export * from "./scanner/rawSource";
 export * from "./scanner/htmlValidity";
 export * from "./scanner/scanUrls";
+export * from "./scanner/browserLocale";
 export * from "./scanner/signature";
 export * from "./catalog/rules";
 export * from "./catalog/kwcag";

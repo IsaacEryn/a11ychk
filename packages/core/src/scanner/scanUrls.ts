@@ -18,6 +18,7 @@ import type { PageScanResult, PageSignature } from "../types";
 import { runAxeOnPage } from "./runAxe";
 import { getRawSource } from "./rawSource";
 import { extractPageSignature } from "./signature";
+import { DEFAULT_BROWSER_LOCALE } from "./browserLocale";
 
 export interface ScanUrlsOptions {
   launch: () => Promise<Browser>;
@@ -29,6 +30,8 @@ export interface ScanUrlsOptions {
   gotoTimeoutMs?: number;
   /** 로드 후 렌더 안정화 대기 (기본 500ms — 늦은 렌더 흡수) */
   settleMs?: number;
+  /** 검사 브라우저 locale — browserLocaleFor(lang)로 정한다. 없으면 ko-KR(예전 고정값) */
+  locale?: string;
 }
 
 export interface ScanUrlsResult {
@@ -51,7 +54,10 @@ export async function scanUrls(urls: string[], options: ScanUrlsOptions): Promis
   const signatures: PageSignature[] = [];
   try {
     for (const url of urls.slice(0, options.maxUrls)) {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "ko-KR" });
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        locale: options.locale ?? DEFAULT_BROWSER_LOCALE,
+      });
       const page = await context.newPage();
       try {
         const response = await page.goto(url, { waitUntil: "load", timeout: gotoTimeout });
