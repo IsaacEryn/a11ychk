@@ -129,6 +129,41 @@ Targets can be folders, HTML files, or URLs (up to 100 pages per run). Progress 
 stderr. Exit code is 0 when every target was scored, 1 when any target could not be scanned (figures
 for the rest are still printed), 2 on bad arguments.
 
+### Summarizing repeated runs (`summarize` command)
+
+Output from an AI coding tool differs every time it is generated, so comparing one measurement with
+another mistakes chance for a real difference. Generate each condition several times, score every
+output with `score`, and hand the JSON files to `summarize`:
+
+```bash
+npx -y @a11ychk/mcp@0.3.0 score ./out > runs/baseline/run1.json
+npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text
+```
+
+```text
+| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Failed checkpoints | Violating elements | Needs review |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 5 | 5 | 4 | 94.1 (82.4–100) | 1 (0–3) | 1 (0–3) | 4 (0–11) | 0 (0–1) |
+| with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–1) | 0 (0–2) | 0 (0–1) |
+```
+
+The figures above are made up for illustration. Values are the median (min–max). Paths after
+`--group <name>` belong to that group until the next `--group`; a path can be a `score` JSON file or
+a folder, in which case every score result inside is collected and other JSON files are skipped.
+"Measured" counts runs where every target was scored (`score` exited 0); other runs count toward
+"Runs" but not toward the figures. A run counts as having a violation when it fails any success
+criterion or any KWCAG checkpoint. The command reads files only and needs no browser. It does not
+tell you whether a difference between groups is due to chance, so read the run counts and ranges
+together.
+
+The default output is JSON, which adds per-run figures with file paths (`groups[].results`), the
+tool versions the runs were scored with (`measuredWith`), and inputs that could not be read
+(`unreadable`). Exit code is 0 when every input was read and all runs were scored with one tool
+version. Runs scored with different versions are still summarized, but `comparable` is `false` and
+the exit code is 1, because rules change between versions. Unreadable inputs also give 1 (a missing
+path, a file that is not a score result, a folder without any, or an empty file left by a `score`
+run that had nothing to scan); bad arguments give 2.
+
 To let an AI coding tool set this up by itself, hand it
 [docs/mcp-agent-setup.md](https://github.com/IsaacEryn/a11ychk/blob/main/docs/mcp-agent-setup.md).
 

@@ -81,13 +81,13 @@ try {
     .filter((spec) => !spec.startsWith("node:"));
   assert(staticImports.length === 0, `진입점에 정적 의존성 import 없음 (${staticImports.join(", ") || "없음"})`);
 
-  // 빌드 산출물 — 진입점·서버 본체·score 명령은 고정된 이름으로, 그 밖의 공용 청크는 해시가 붙은
+  // 빌드 산출물 — 진입점·서버 본체·score·summarize 명령은 고정된 이름으로, 그 밖의 공용 청크는 해시가 붙은
   // 이름으로 낸다. 청크 이름에 해시가 없으면 공용 청크가 둘이 되는 순간 이름이 겹쳐 빌드가 깨진다
-  const fixedOutputs = ["cli.mjs", "scoreCli.mjs", "server.mjs"];
+  const fixedOutputs = ["cli.mjs", "scoreCli.mjs", "server.mjs", "summarizeCli.mjs"];
   const distFiles = readdirSync(join(pkgDir, "dist")).filter((f) => f.endsWith(".mjs"));
   assert(
     fixedOutputs.every((f) => distFiles.includes(f)),
-    `빌드: 진입점·서버 본체·score 명령이 고정된 이름으로 나옴 (${distFiles.join(", ")})`,
+    `빌드: 진입점·서버 본체·score·summarize 명령이 고정된 이름으로 나옴 (${distFiles.join(", ")})`,
   );
   const chunks = distFiles.filter((f) => !fixedOutputs.includes(f));
   assert(
@@ -148,6 +148,90 @@ try {
     scoreNotHtml.status === 1 && scoreNotHtml.stdout === "" && scoreNotHtml.stderr.includes("HTML 파일이 아닙니다"),
     `score 명령: HTML이 아닌 파일은 검사 전에 거름 (exit=${scoreNotHtml.status})`,
   );
+
+  // summarize 명령 — score가 낸 JSON을 묶음별로 모은다. 검사를 하지 않으므로 브라우저 없이 돈다
+  const sumDir = mkdtempSync(join(tmpdir(), "a11ychk-smoke-summarize-"));
+  try {
+    const fakeScore = (rate, failedNodes, version = "0.0.0") =>
+      JSON.stringify({
+        tool: { name: "@a11ychk/mcp", version, axeVersion: "0.0.0" },
+        scannedPages: 1,
+        failedUrls: [],
+        truncated: false,
+        automatedComplianceRate: rate,
+        criteria: { passed: failedNodes ? 16 : 17, failed: failedNodes ? 1 : 0, evaluated: 17, notEvaluated: 38 },
+        kwcag: [{ ksNo: "5.4.3", name: "텍스트 콘텐츠의 명도 대비", status: failedNodes ? "fail" : "pass", violationNodes: failedNodes }],
+      });
+    const sumFile = (name, body) => {
+      const file = join(sumDir, name);
+      writeFileSync(file, body);
+      return file;
+    };
+    const a1 = sumFile("a1.json", fakeScore(100, 0));
+    const a2 = sumFile("a2.json", fakeScore(100, 0));
+    const b1 = sumFile("b1.json", fakeScore(94.1, 4));
+    const b2 = sumFile("b2.json", fakeScore(100, 0));
+    const otherVersion = sumFile("c1.json", fakeScore(100, 0, "9.9.9"));
+    const notScore = sumFile("meta.json", JSON.stringify({ runId: "p01" }));
+    const summarize = (...args) => spawnSync(process.execPath, [cliPath, "summarize", ...args], { encoding: "utf8", timeout: 30_000 });
+
+    const sumUsage = summarize();
+    assert(
+      sumUsage.status === 2 && sumUsage.stdout === "" && sumUsage.stderr.includes("사용법"),
+      `summarize 명령: 경로가 없으면 종료 코드 2, 사용법을 stderr로 (exit=${sumUsage.status})`,
+    );
+
+    const sum = summarize("--group", "A", a1, a2, "--group", "B", b1, b2);
+    assert(sum.status === 0, `summarize 명령: 성공 (exit=${sum.status})`);
+    let sumJson;
+    try {
+      sumJson = JSON.parse(sum.stdout);
+    } catch {
+      assert(false, `summarize 명령: stdout이 JSON 하나 (${sum.stdout.slice(0, 120)})`);
+    }
+    assert(sumJson.comparable === true && sumJson.groups?.length === 2, "summarize 명령: 묶음 둘, 견줄 수 있음");
+    const groupB = sumJson.groups[1];
+    assert(
+      groupB.name === "B" && groupB.runs === 2 && groupB.runsWithViolation === 1 && groupB.automatedComplianceRate?.median === 97.05,
+      `summarize 명령: 묶음별 실행 수·위반 난 실행 수·중앙값 (${JSON.stringify({ ...groupB, results: undefined })})`,
+    );
+    assert(/^\d+\.\d+\.\d+/.test(sumJson.tool?.version ?? ""), `summarize 명령: 도구 버전 동봉 (${sumJson.tool?.version})`);
+
+    const sumText = summarize("--group", "A", a1, a2, "--group", "B", b1, b2, "--text");
+    assert(
+      sumText.status === 0 && sumText.stdout.startsWith("묶음 2개, 실행 4회") && sumText.stdout.includes("| B | 2 | 2 | 1 | 97.05 (94.1~100) |"),
+      "summarize 명령: --text는 묶음별 표를 냄",
+    );
+
+    const sumMixed = summarize(a1, otherVersion);
+    assert(
+      sumMixed.status === 1 && JSON.parse(sumMixed.stdout).comparable === false && sumMixed.stderr.includes("도구 버전이 섞여"),
+      `summarize 명령: 도구 버전이 섞이면 수치는 내되 종료 코드 1 (exit=${sumMixed.status})`,
+    );
+
+    const sumPartial = summarize(a1, join(sumDir, "nope.json"));
+    assert(
+      sumPartial.status === 1 && JSON.parse(sumPartial.stdout).unreadable?.length === 1 && sumPartial.stderr.includes("경로가 존재하지 않습니다"),
+      `summarize 명령: 읽지 못한 입력이 섞이면 나머지는 내되 종료 코드 1 (exit=${sumPartial.status})`,
+    );
+
+    const sumNotScore = summarize(notScore);
+    assert(
+      sumNotScore.status === 1 && sumNotScore.stdout === "" && sumNotScore.stderr.includes("score 명령의 결과가 아닙니다"),
+      `summarize 명령: 읽은 결과가 없으면 종료 코드 1, stdout 비움 (exit=${sumNotScore.status})`,
+    );
+
+    const sumDirRun = summarize(sumDir);
+    const sumDirJson = JSON.parse(sumDirRun.stdout);
+    assert(
+      sumDirJson.groups?.[0]?.runs === 5 && sumDirJson.skippedFiles === 1,
+      `summarize 명령: 폴더는 score 결과만 모으고 다른 JSON은 건너뜀 (${sumDirJson.groups?.[0]?.runs}, ${sumDirJson.skippedFiles})`,
+    );
+    // 실행 폴더에는 늘 다른 JSON이 있다. 건너뛴 수는 결과에 실려 있으므로 stderr에 되풀이하지 않는다
+    assert(!sumDirRun.stderr.includes("건너뛰"), `summarize 명령: 건너뛴 파일 수를 stderr에 되풀이하지 않음 (${sumDirRun.stderr.trim()})`);
+  } finally {
+    rmSync(sumDir, { recursive: true, force: true });
+  }
 
   const guide = await request("tools/call", { name: "get_fix_guide", arguments: { ruleId: "image-alt" } });
   assert(guide.isError !== true, "get_fix_guide: 성공");
@@ -249,6 +333,19 @@ try {
     }
     assert(cliJson.automatedComplianceRate === s.automatedComplianceRate, "score 명령: 수치가 score_dir와 같음");
     assert(JSON.stringify(cliJson.kwcag) === JSON.stringify(s.kwcag), "score 명령: 항목별 수치가 score_dir와 같음");
+    // score 명령이 낸 JSON을 summarize가 그대로 받는다
+    const realDir = mkdtempSync(join(tmpdir(), "a11ychk-smoke-real-"));
+    try {
+      writeFileSync(join(realDir, "run1.json"), cli.stdout);
+      const real = spawnSync(process.execPath, [cliPath, "summarize", realDir], { encoding: "utf8", timeout: 30_000 });
+      const realRow = JSON.parse(real.stdout).groups?.[0]?.results?.[0];
+      assert(
+        real.status === 0 && realRow?.measured === true && realRow.automatedComplianceRate === cliJson.automatedComplianceRate,
+        `summarize 명령: score 명령의 출력을 그대로 읽음 (exit=${real.status})`,
+      );
+    } finally {
+      rmSync(realDir, { recursive: true, force: true });
+    }
     const cliText = spawnSync(process.execPath, [cliPath, "score", fixturesDir, "--text"], { encoding: "utf8", timeout: 300_000 });
     assert(cliText.status === 0 && cliText.stdout.startsWith("검사 페이지: 2 / 자동 검사 준수율:"), "score 명령: --text는 요약을 냄");
     assert(s.truncated === false && cliJson.truncated === false, "score: 상한 안이면 truncated가 false");

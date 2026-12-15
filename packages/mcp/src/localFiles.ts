@@ -15,7 +15,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 const MAX_DIR_ENTRIES = 2_000;
 
 /** 진단 대상이 아닌 디렉터리 — 의존성·빌드 캐시·숨김 폴더 */
-const SKIP_DIRS = new Set(["node_modules", ".git", ".next", ".cache", "coverage"]);
+export const SKIP_DIRS = new Set(["node_modules", ".git", ".next", ".cache", "coverage"]);
 
 const HTML_EXT = /\.x?html?$/i;
 
