@@ -211,18 +211,25 @@ describe("stdQueryValue — 토글 → 주소의 std", () => {
 
 describe("pdfStdQuery — PDF 요청의 표준 쿼리", () => {
   it("고르지 않았으면 std를 붙이지 않는다: 한국어는 예전처럼 &pref=만, 영어는 아무것도", () => {
-    expect(pdfStdQuery("both", "both", "kwcag", false)).toBe("&pref=kwcag");
-    expect(pdfStdQuery("both", "both", "wcag", false)).toBe("&pref=wcag");
-    expect(pdfStdQuery("wcag", "wcag", "wcag", false)).toBe("");
+    expect(pdfStdQuery("both", "both", "kwcag", false, true)).toBe("&pref=kwcag");
+    expect(pdfStdQuery("both", "both", "wcag", false, true)).toBe("&pref=wcag");
+    expect(pdfStdQuery("wcag", "wcag", "wcag", false, true)).toBe("");
+  });
+
+  it("WCAG 매트릭스가 없는 옛 검사는 예전처럼 늘 &std=kwcag", () => {
+    for (const chosen of [true, false]) {
+      expect(pdfStdQuery("kwcag", "both", "wcag", chosen, false)).toBe("&std=kwcag");
+      expect(pdfStdQuery("kwcag", "wcag", "kwcag", chosen, false)).toBe("&std=kwcag");
+    }
   });
 
   it("고른 표준은 std로 명시한다(both면 pref도)", () => {
-    expect(pdfStdQuery("wcag", "both", "kwcag", true)).toBe("&std=wcag");
-    expect(pdfStdQuery("kwcag", "both", "wcag", true)).toBe("&std=kwcag");
-    expect(pdfStdQuery("both", "both", "kwcag", true)).toBe("&std=both&pref=kwcag");
-    expect(pdfStdQuery("both", "wcag", "wcag", true)).toBe("&std=both&pref=wcag");
-    expect(pdfStdQuery("wcag", "wcag", "wcag", true)).toBe("&std=wcag");
-    expect(pdfStdQuery("kwcag", "wcag", "wcag", true)).toBe("&std=kwcag");
+    expect(pdfStdQuery("wcag", "both", "kwcag", true, true)).toBe("&std=wcag");
+    expect(pdfStdQuery("kwcag", "both", "wcag", true, true)).toBe("&std=kwcag");
+    expect(pdfStdQuery("both", "both", "kwcag", true, true)).toBe("&std=both&pref=kwcag");
+    expect(pdfStdQuery("both", "wcag", "wcag", true, true)).toBe("&std=both&pref=wcag");
+    expect(pdfStdQuery("wcag", "wcag", "wcag", true, true)).toBe("&std=wcag");
+    expect(pdfStdQuery("kwcag", "wcag", "wcag", true, true)).toBe("&std=kwcag");
   });
 });
 
@@ -304,10 +311,12 @@ describe("한국어 기본 PDF는 예전과 같다(아무것도 고르지 않은
           for (const publicStd of publicStds)
             for (const publicView of publicViews) {
               // 고르지 않은 소유자의 화면 상태: view=all, std=both(한국어 기본)
+              // 고르지 않은 소유자의 화면 std: 한국어 기본 both, 옛 검사는 kwcag(토글 없음)
+              const screenStd = hasWcag ? "both" : "kwcag";
               const newHref =
                 `?lang=ko` + pdfViewQuery("all", false) + (compare ? `&compare=${compare}` : "") +
-                pdfStdQuery("both", "both", pref, false);
-              const oldSp = new URLSearchParams(oldHref("all", "both", pref, compare));
+                pdfStdQuery(screenStd, "both", pref, false, hasWcag);
+              const oldSp = new URLSearchParams(oldHref("all", screenStd, pref, compare));
               const newSp = new URLSearchParams(newHref);
               expect(pdfRenderQuery(newSp, compare)).toBe(oldRenderQuery(oldSp, compare));
               const renderSp = new URLSearchParams(pdfRenderQuery(newSp, compare).slice(1));
@@ -318,6 +327,8 @@ describe("한국어 기본 PDF는 예전과 같다(아무것도 고르지 않은
               expect(
                 resolveReportStd({ locale: "ko", hasWcag, stdParam: parseStdParam(renderSp.get("std")), publicStd, canEdit: false, viaPdfToken: true }),
               ).toBe(oldRenderStd(oldRenderSp, publicStd, hasWcag));
+              // 렌더의 우선 표준(pref): 단기 토큰 렌더는 프로필 설정을 읽지 않아 주소 pref > 한국어 기본 kwcag
+              expect(renderSp.get("pref") ?? "kwcag").toBe(oldRenderSp.get("pref") ?? "kwcag");
               cases++;
             }
     expect(cases).toBe(2 * 2 * 2 * 4 * 5);
@@ -325,7 +336,7 @@ describe("한국어 기본 PDF는 예전과 같다(아무것도 고르지 않은
 
   it("고른 경우에는 PDF가 그 선택을 따른다(의도한 변경)", () => {
     const sp = new URLSearchParams(
-      `?lang=ko` + pdfViewQuery("issues", true) + pdfStdQuery("wcag", "both", "kwcag", true),
+      `?lang=ko` + pdfViewQuery("issues", true) + pdfStdQuery("wcag", "both", "kwcag", true, true),
     );
     const render = new URLSearchParams(pdfRenderQuery(sp, null).slice(1));
     expect(resolveReportView({ viewParam: parseViewParam(render.get("view")), publicView: null, canEdit: false, viaPdfToken: true })).toBe("issues");

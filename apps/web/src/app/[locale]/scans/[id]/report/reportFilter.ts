@@ -117,9 +117,17 @@ export function stdQueryValue(std: ReportStd, defaultStd: ReportStd, hasWcag: bo
  *   보고서 렌더가 주소 std를 따르므로 PDF가 화면에서 고른 표준과 같아진다.
  * - 고르지 않은 경우: std를 붙이지 않는다 — 렌더는 공유 보기 저장값·언어 기본값을 쓰고, 예전 PDF와 같다.
  *   한국어 기본(both)은 예전처럼 &pref=만 붙인다.
+ * - WCAG 매트릭스가 없는 옛 검사(hasWcag=false)는 토글이 없고 화면이 KWCAG만이므로 예전처럼 늘 &std=kwcag.
  * both 보기의 표준 순서(pref)는 both일 때만 뜻이 있다.
  */
-export function pdfStdQuery(std: ReportStd, defaultStd: ReportStd, preferred: "wcag" | "kwcag", chosen: boolean): string {
+export function pdfStdQuery(
+  std: ReportStd,
+  defaultStd: ReportStd,
+  preferred: "wcag" | "kwcag",
+  chosen: boolean,
+  hasWcag: boolean,
+): string {
+  if (!hasWcag) return "&std=kwcag";
   if (chosen) return std === "both" ? `&std=both&pref=${preferred}` : `&std=${std}`;
   return defaultStd === "both" ? `&pref=${preferred}` : "";
 }

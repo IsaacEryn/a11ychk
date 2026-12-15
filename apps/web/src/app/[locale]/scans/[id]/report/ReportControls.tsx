@@ -134,7 +134,7 @@ export function ReportControls({
     `/api/scans/${pdfBase.scanId}/pdf?lang=${pdfBase.locale}` +
     pdfViewQuery(view, viewChosen) +
     (pdfBase.compareParam ? `&compare=${pdfBase.compareParam}` : "") +
-    pdfStdQuery(std, defaultStd, preferred, stdChosen && hasWcag);
+    pdfStdQuery(std, defaultStd, preferred, stdChosen, hasWcag);
 
   const viewOpts: { value: View; label: string }[] = [
     { value: "all", label: labels.view.all },
