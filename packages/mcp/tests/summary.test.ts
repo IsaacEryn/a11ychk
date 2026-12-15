@@ -148,7 +148,7 @@ describe("runMetrics — 실행 하나에서 견줄 값을 뽑는다", () => {
     expect(m.hasWcagViolation).toBe(false);
     expect(runMetrics(score({ rate: 94.1, failed: 1, kwcag: [contrast(2)] })).hasWcagViolation).toBe(true);
     // 성공기준 수치가 없는 옛 score 결과는 예전 판정을 따른다
-    const old = { ...score({ kwcag: [["8.1.1", "fail", 3]] }), criteria: undefined };
+    const old = { ...score({ kwcag: [["8.1.1", "fail", 3]] }), criteria: null };
     expect(runMetrics(old).hasWcagViolation).toBe(true);
   });
 
