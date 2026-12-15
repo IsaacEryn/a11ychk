@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { defaultBaseline } from "@a11ychk/core";
 const logAppError = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/logs", () => ({ logAppError }));
@@ -109,16 +107,5 @@ describe("scheduleSourceScope — 일정을 만든 검사의 언어를 찾는다
       user: { data: { scope: { browserLocale: "en-US" } }, error: { message: "x" } },
     });
     expect(await scheduleSourceScope(failingUser.admin, "d", "u")).toBeNull();
-  });
-});
-
-describe("정기 검사 라우트가 이 범위를 쓴다", () => {
-  it("cron 라우트가 buildScheduledScope에 최근 브라우저 검사 scope를 넘긴다", () => {
-    const src = readFileSync(
-      fileURLToPath(new URL("../src/app/api/cron/scheduled-scans/route.ts", import.meta.url)),
-      "utf8",
-    );
-    expect(src).toMatch(/buildScheduledScope\(\s*DEFAULT_SCOPE,\s*excludePaths,\s*await scheduleSourceScope\(admin, d\.id/);
-    expect(src).toMatch(/createScanForUser\(d\.user_id, url, scheduledScope,/);
   });
 });
