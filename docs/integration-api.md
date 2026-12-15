@@ -48,6 +48,10 @@ Send `?lang=en` (or `Accept-Language: en`) to get English. `description` follows
 too: axe-core failure summaries are English in both languages, and failure summaries from
 A11y Check's own rules are Korean for `ko` and English for `en`.
 
+When you create a scan with `POST /api/v1/scans?lang=en`, the scan records the English default
+assistive-technology baseline (NVDA, JAWS, VoiceOver, TalkBack). Only the explicit `?lang=en` query
+does this; `Accept-Language` alone keeps the Korean default baseline.
+
 ## Rate limits and quotas
 
 - **Rate limit:** 120 requests per minute per key (scan creation and polling combined). Over the

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiError, isApiErrorCode, resolveApiLocale } from "@/lib/apiError";
 import { requireIntegrationKey } from "@/lib/integration/auth";
 import { createScanForUser } from "@/lib/scan/createScan";
-import { prepareScanInput } from "@/lib/scan/scanInput";
+import { explicitEnglishQuery, prepareScanInput } from "@/lib/scan/scanInput";
 import { drainQueue } from "@/lib/scan/drain";
 import { MAX_PAGES_PER_SCAN } from "@/lib/quota";
 
@@ -36,7 +36,9 @@ export async function POST(request: Request) {
   const parsed = CreateScanSchema.safeParse(body);
   if (!parsed.success) return apiError(locale, "invalidInput", 400);
 
-  const prepared = await prepareScanInput(parsed.data);
+  // 기본 보조기술 조합은 ?lang=en을 명시한 요청만 영어권 기본값으로 — Accept-Language만 보내는 기존
+  // 연동 클라이언트(서버 라이브러리가 en을 기본으로 보내는 경우 포함)의 검사 범위는 바꾸지 않는다
+  const prepared = await prepareScanInput(parsed.data, explicitEnglishQuery(request));
   if (!prepared.ok) {
     return apiError(locale, prepared.code, 400, prepared.params ? { params: prepared.params } : {});
   }

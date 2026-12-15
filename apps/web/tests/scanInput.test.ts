@@ -88,3 +88,12 @@ describe("prepareScanInput (웹 폼·연동 API 공용)", () => {
     expect(r.ok && r.scope).toMatchObject({ conformanceTarget: "A", accessibilitySupportBaseline: ["NVDA"], excludePatterns: ["/admin/*"], notes: "n" });
   });
 });
+
+describe("explicitEnglishQuery — 연동 API 기본 보조기술 언어", () => {
+  it("?lang=en을 명시했을 때만 en", async () => {
+    const { explicitEnglishQuery } = await import("../src/lib/scan/scanInput");
+    expect(explicitEnglishQuery(new Request("https://x.test/api/v1/scans?lang=en"))).toBe("en");
+    expect(explicitEnglishQuery(new Request("https://x.test/api/v1/scans?lang=ko"))).toBeUndefined();
+    expect(explicitEnglishQuery(new Request("https://x.test/api/v1/scans", { headers: { "accept-language": "en-US" } }))).toBeUndefined();
+  });
+});

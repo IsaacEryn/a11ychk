@@ -74,3 +74,12 @@ export async function prepareScanInput(input: ScanRequestInput, locale?: string)
   // 자동 수집일 때만 페이지 수 선택 반영 (직접 입력 표본은 배열 길이가 곧 페이지 수)
   return { ok: true, url, scope, requestedPages: manualPages ? undefined : input.pageCount };
 }
+
+/**
+ * 쿼리로 lang=en을 명시했을 때만 "en" — 연동 API(v1)가 기본 보조기술 조합을 고를 때 쓴다.
+ * Accept-Language는 보지 않는다: 서버 라이브러리가 en을 기본으로 보내는 기존 연동 클라이언트의 검사 범위를
+ * 바꾸지 않으려고.
+ */
+export function explicitEnglishQuery(request: Request): "en" | undefined {
+  return new URL(request.url).searchParams.get("lang") === "en" ? "en" : undefined;
+}
