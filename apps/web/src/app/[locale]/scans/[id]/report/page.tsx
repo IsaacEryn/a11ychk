@@ -218,7 +218,7 @@ export default async function ReportPage({
 
       {/* ─── WCAG-EM 2.0 Step 1·2·3: 평가 범위 + 표본 ─── */}
       <div id="sec-scope">
-        <ScopeSection scope={scope} sample={summary.sample} />
+        <ScopeSection scope={scope} sample={summary.sample} locale={locale} />
       </div>
 
       {/* ─── 표본 페이지 상세 (Step 3 + 검사 상태) ─── */}
@@ -318,6 +318,7 @@ export default async function ReportPage({
           summary={summary}
           rootUrl={scan.root_url as string}
           date={(scan.finished_at ?? scan.created_at) as string}
+          locale={locale}
         />
       </div>
 

@@ -38,6 +38,15 @@ describe("표본 방법 문장", () => {
       expect(localizeSampleSummaryMethod(legacy, "ko")).toBe(ko);
     }
   });
+  it("영어는 1이면 단수로 쓴다", () => {
+    expect(formatSampleMethod({ kind: "crawl", structured: 1, random: 0 }, "en")).toBe(
+      "1 structured page (too few candidates for a random sample)",
+    );
+    expect(formatSampleMethod({ kind: "crawl", structured: 10, random: 1 }, "en")).toContain("+ 1 random page (");
+    expect(formatSampleMethod({ kind: "manual", count: 1, robotsSkipped: 1 }, "en")).toBe(
+      "1 page entered by the evaluator (WCAG-EM 2.0 Step 3.1 structured sample) — 1 excluded because robots.txt disallows it",
+    );
+  });
   it("모르는 한국어 문장도 영어 경로에서는 한글 없이", () => {
     const out = localizeSampleSummaryMethod({ method: "알 수 없는 방법", structuredCount: 4, randomCount: 1 }, "en");
     expect(HANGUL.test(out)).toBe(false);

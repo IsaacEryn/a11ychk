@@ -2,9 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   KWCAG_BY_SLUG,
-  getRuleEntry,
-  kwcagItemsOf,
-  kwcagNoListLabel,
   kwcagRateApplicable,
   normalizeKwcagMatrix,
   normalizeReviewRows,
@@ -15,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logReportExport } from "@/lib/apiAuth";
 import { fetchAllRows } from "@/lib/scan/fetchAll";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
+import { esc, findingCsvRow } from "@/lib/csvExport";
 import { computeKwcagPageRates } from "@/app/[locale]/scans/[id]/report/kwcagPageRate";
 import { computeCertReadiness } from "@/app/[locale]/scans/[id]/report/certReadiness";
 import { buildEffectiveKwcagReviews } from "@/app/[locale]/scans/[id]/report/derivedReviews";
@@ -29,8 +27,6 @@ import type { ReviewValue } from "@/app/[locale]/scans/[id]/report/ReviewCell";
  */
 const IdSchema = z.string().uuid();
 
-const IMPACT_KO: Record<Impact, string> = { critical: "치명적", serious: "심각", moderate: "보통", minor: "경미" };
-const IMPACT_EN: Record<Impact, string> = { critical: "Critical", serious: "Serious", moderate: "Moderate", minor: "Minor" };
 const STATUS_KO: Record<string, string> = {
   pass: "통과", fail: "위반", review: "확인 필요", manual: "수동 검사", "not-applicable": "해당 없음",
 };
@@ -47,12 +43,6 @@ interface FindingRow {
   html_snippet: string;
   failure_summary: string;
   scan_pages: { url: string } | null;
-}
-
-/** CSV 필드 이스케이프 — 쌍따옴표·쉼표·줄바꿈 안전 처리 */
-function esc(v: string | number | null | undefined): string {
-  const s = String(v ?? "");
-  return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -95,7 +85,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   )) as unknown as FindingRow[];
 
   const pickText = (t: { ko: string; en?: string }) => (lang === "en" && t.en ? t.en : t.ko);
-  const impactLabel = lang === "en" ? IMPACT_EN : IMPACT_KO;
   const rows: string[] = [];
 
   if (type === "findings") {
@@ -105,22 +94,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         : ["페이지 URL", "KWCAG 검사항목", "WCAG 성공기준", "규칙", "심각도", "CSS 선택자", "해당 코드", "자동 진단", "참고 링크"]
       ).map(esc).join(","),
     );
-    for (const f of findings) {
-      const entry = getRuleEntry(f.rule_id, f.tags ?? []);
-      rows.push(
-        [
-          f.scan_pages?.url ?? "",
-          kwcagNoListLabel(kwcagItemsOf(entry.kwcag), lang),
-          entry.wcag.join(" / "),
-          pickText(entry.title),
-          impactLabel[f.impact] ?? f.impact,
-          f.selector,
-          f.html_snippet,
-          f.failure_summary,
-          f.help_url ?? "",
-        ].map(esc).join(","),
-      );
-    }
+    for (const f of findings) rows.push(findingCsvRow(f, lang));
   } else {
     const statusLabel = lang === "en" ? STATUS_EN : STATUS_KO;
     const matrix = normalizeKwcagMatrix(summary.kwcagMatrix);

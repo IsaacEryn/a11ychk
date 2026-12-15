@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { WCAG_BY_ID, kwcagItemsOf, kwcagNoListLabel, pickLocale as pick } from "@a11ychk/core/catalog";
+import { WCAG_BY_ID, kwcagItemsOf, kwcagNoListLabel, localizeDiagnosis, pickLocale as pick } from "@a11ychk/core/catalog";
 import { GuideText } from "@/components/GuideText";
 import type { RuleGroup } from "../loadReport";
 
@@ -108,7 +108,7 @@ export async function ViolationsSection({ locale, ruleGroups }: { locale: string
                     {row.failure_summary && (
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-soft)]">
                         <span className="font-bold">{t("violations.diagLabel")}:</span>{" "}
-                        <span className="whitespace-pre-wrap">{row.failure_summary}</span>
+                        <span className="whitespace-pre-wrap">{localizeDiagnosis(row.failure_summary, locale)}</span>
                       </p>
                     )}
                   </li>

@@ -10,6 +10,11 @@
  */
 import type { RepeatingCluster, SampleMethodSpec, SampleSummary } from "../types";
 
+/** 영어 수 표기 — 1이면 단수 */
+function pages(n: number, adjective = ""): string {
+  return `${n} ${adjective}${n === 1 ? "page" : "pages"}`;
+}
+
 function clusterNote(clusters: RepeatingCluster[] | undefined, locale: string): string {
   if (!clusters || clusters.length === 0) return "";
   const list = clusters.map((c) => `${c.templateKey} ${c.sampled}/${c.total}`).join(", ");
@@ -26,18 +31,18 @@ export function formatSampleMethod(spec: SampleMethodSpec, locale: string): stri
       const note = clusterNote(spec.clusters, locale);
       if (spec.random > 0) {
         return en
-          ? `${spec.structured} structured pages (common pages and one representative per page type, plus repeating content in proportion to the cap) + ${spec.random} random pages (seeded random selection from all candidates, WCAG-EM 2.0 Step 3.2 — 10% of the structured sample)${note}`
+          ? `${pages(spec.structured, "structured ")} (common pages and one representative per page type, plus repeating content in proportion to the cap) + ${pages(spec.random, "random ")} (seeded random selection from all candidates, WCAG-EM 2.0 Step 3.2 — 10% of the structured sample)${note}`
           : `구조 표본 ${spec.structured}개(공통 페이지·유형별 대표 + 반복 콘텐츠 한도 비례) + 무작위 표본 ${spec.random}개(전체 후보에서 시드 기반 무작위 선정, WCAG-EM 2.0 Step 3.2 — 구조 표본의 10%)${note}`;
       }
       return en
-        ? `${spec.structured} structured pages (too few candidates for a random sample)${note}`
+        ? `${pages(spec.structured, "structured ")} (too few candidates for a random sample)${note}`
         : `구조 표본 ${spec.structured}개(후보가 적어 무작위 표본 없음)${note}`;
     }
     case "manual": {
       if (en) {
         return (
-          `${spec.count} pages entered by the evaluator (WCAG-EM 2.0 Step 3.1 structured sample)` +
-          (spec.robotsSkipped > 0 ? ` — ${spec.robotsSkipped} excluded because robots.txt disallows them` : "")
+          `${pages(spec.count)} entered by the evaluator (WCAG-EM 2.0 Step 3.1 structured sample)` +
+          (spec.robotsSkipped > 0 ? ` — ${spec.robotsSkipped} excluded because robots.txt disallows ${spec.robotsSkipped === 1 ? "it" : "them"}` : "")
         );
       }
       return (
@@ -89,5 +94,5 @@ export function localizeSampleSummaryMethod(
   if (sample.method && !HANGUL.test(sample.method)) return sample.method;
   const spec = sample.methodSpec ?? specFromLegacySample(sample);
   if (spec) return formatSampleMethod(spec, "en");
-  return `${sample.structuredCount} structured pages + ${sample.randomCount} random pages`;
+  return `${pages(sample.structuredCount, "structured ")} + ${pages(sample.randomCount, "random ")}`;
 }

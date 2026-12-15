@@ -1,7 +1,13 @@
 import "server-only";
-import { UrlGuardError, assertPublicHttpUrl, isSameOrigin, normalizeUrl, type EvaluationScope } from "@a11ychk/core";
+import {
+  UrlGuardError,
+  assertPublicHttpUrl,
+  defaultBaseline,
+  isSameOrigin,
+  normalizeUrl,
+  type EvaluationScope,
+} from "@a11ychk/core";
 import type { ApiErrorCode } from "@/lib/apiError";
-import { DEFAULT_BASELINE } from "./createScan";
 
 /** 검사 생성 요청(검증을 마친 body) — 웹 검사 폼(/api/scans)과 연동 API(/api/v1/scans)가 같이 쓴다 */
 export interface ScanRequestInput {
@@ -26,8 +32,9 @@ export type PreparedScan =
 /**
  * 검사 생성 전 공통 처리 — SSRF 가드(형식+DNS) → 직접 입력 표본 검증(정규화·같은 origin·중복 제거) →
  * WCAG-EM 2.0 Step 1 평가 범위(미입력 시 기본값). 실패는 apiError 코드로 돌려준다.
+ * locale은 보조기술 조합 기본값을 고르는 데만 쓴다 — en이면 영어 기본값, 그 밖(미지정 포함)은 한국어 기본값.
  */
-export async function prepareScanInput(input: ScanRequestInput): Promise<PreparedScan> {
+export async function prepareScanInput(input: ScanRequestInput, locale?: string): Promise<PreparedScan> {
   let url: URL;
   try {
     url = await assertPublicHttpUrl(input.url);
@@ -57,7 +64,7 @@ export async function prepareScanInput(input: ScanRequestInput): Promise<Prepare
     conformanceTarget: input.scope?.conformanceTarget ?? "AA",
     accessibilitySupportBaseline: input.scope?.accessibilitySupportBaseline?.length
       ? input.scope.accessibilitySupportBaseline
-      : DEFAULT_BASELINE,
+      : defaultBaseline(locale ?? "ko"),
     includePatterns: input.scope?.includePatterns,
     excludePatterns: input.scope?.excludePatterns,
     manualPages,

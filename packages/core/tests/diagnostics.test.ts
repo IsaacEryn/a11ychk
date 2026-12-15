@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DIAGNOSES,
+  DIAGNOSIS_FALLBACK_AXE_KO_EN,
   DIAGNOSIS_FALLBACK_EN,
   diagnose,
   localizeDiagnosis,
@@ -68,6 +69,17 @@ describe("진단문 틀 — 영어 왕복", () => {
     expect(localizeDiagnosis(diagnose("pageTitleSame", { count: 2, title: "홈페이지" }), "en")).toBe(
       'All 2 sampled pages have the same title, "홈페이지".',
     );
+  });
+  it("페이지 제목에 틀 조각이 들어 있어도 인자가 넘치지 않는다", () => {
+    const title = '가짜 개 페이지의 제목이 모두 "x';
+    expect(localizeDiagnosis(diagnose("pageTitleSame", { count: 3, title }), "en")).toBe(
+      `All 3 sampled pages have the same title, "${title}".`,
+    );
+  });
+  it("확장이 올린 한국어 axe 진단문은 출처를 밝힌 영어 대체 문장으로", () => {
+    expect(localizeDiagnosis("다음 중 하나를 해결하세요:\n  요소에 alt 속성이 없습니다", "en")).toBe(DIAGNOSIS_FALLBACK_AXE_KO_EN);
+    expect(localizeDiagnosis("다음 사항을 모두 해결하세요:\n  x", "en")).toBe(DIAGNOSIS_FALLBACK_AXE_KO_EN);
+    expect(localizeDiagnosis("다음 중 하나를 해결하세요:\n  x", "ko")).toBe("다음 중 하나를 해결하세요:\n  x");
   });
   it("틀에 맞지 않는 한국어는 영어 대체 문구로, 영어·axe 문장은 그대로", () => {
     expect(matchDiagnosis("알 수 없는 진단")).toBeNull();

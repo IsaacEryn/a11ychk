@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { apiError, resolveApiLocale } from "@/lib/apiError";
+import { apiError, localizedErrorMessage, resolveApiLocale } from "@/lib/apiError";
 import { createScanForUser } from "@/lib/scan/createScan";
 import { prepareScanInput } from "@/lib/scan/scanInput";
 import { drainQueue } from "@/lib/scan/drain";
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   }
 
   // 3) SSRF 가드 → 4) 직접 입력 표본 검증 → 5) 평가 범위 (lib/scan/scanInput — 연동 API와 공용)
-  const prepared = await prepareScanInput(parsed.data);
+  const prepared = await prepareScanInput(parsed.data, locale);
   if (!prepared.ok) {
     return apiError(locale, prepared.code, 400, prepared.params ? { params: prepared.params } : {});
   }
@@ -67,7 +67,12 @@ export async function POST(request: Request) {
   });
   if (!result.ok) {
     return NextResponse.json(
-      { error: result.error, code: result.code, params: result.params, scanId: result.scanId },
+      {
+        error: localizedErrorMessage(locale, result.code, result.error, result.params),
+        code: result.code,
+        params: result.params,
+        scanId: result.scanId,
+      },
       { status: result.status },
     );
   }

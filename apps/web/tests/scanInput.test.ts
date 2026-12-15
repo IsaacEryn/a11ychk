@@ -7,9 +7,11 @@ vi.mock("@a11ychk/core", async (orig) => {
   return { ...real, assertPublicHttpUrl: m.guard };
 });
 
-import { UrlGuardError } from "@a11ychk/core";
+import { UrlGuardError, defaultBaseline } from "@a11ychk/core";
 import { prepareScanInput } from "../src/lib/scan/scanInput";
 import { DEFAULT_BASELINE } from "../src/lib/scan/createScan";
+
+const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
 beforeEach(() => {
   m.guard.mockReset();
@@ -54,6 +56,28 @@ describe("prepareScanInput (웹 폼·연동 API 공용)", () => {
       manualPages: undefined,
       notes: undefined,
     });
+  });
+
+  it("로케일이 en이면 영어 기본값, ko·미지정·그 밖은 한국어 기본값(DEFAULT_BASELINE)", async () => {
+    const base = async (locale?: string) => {
+      const r = await prepareScanInput({ url: "https://example.com" }, locale);
+      return r.ok ? r.scope.accessibilitySupportBaseline : null;
+    };
+    const en = await base("en");
+    expect(en).toEqual(defaultBaseline("en"));
+    expect(en?.some((e) => HANGUL.test(e))).toBe(false);
+    expect(await base("ko")).toEqual(DEFAULT_BASELINE);
+    expect(await base(undefined)).toEqual(DEFAULT_BASELINE);
+    expect(await base("fr")).toEqual(DEFAULT_BASELINE);
+    expect(DEFAULT_BASELINE).toContain("센스리더 + Chrome (Windows)");
+  });
+
+  it("폼이 넘긴 평가 범위는 로케일과 무관하게 그대로", async () => {
+    const r = await prepareScanInput(
+      { url: "https://example.com", scope: { accessibilitySupportBaseline: ["센스리더 + Chrome (Windows)"] } },
+      "en",
+    );
+    expect(r.ok && r.scope.accessibilitySupportBaseline).toEqual(["센스리더 + Chrome (Windows)"]);
   });
 
   it("폼이 넘긴 평가 범위는 그대로", async () => {

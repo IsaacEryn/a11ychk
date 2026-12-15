@@ -1,5 +1,5 @@
 import "server-only";
-import type { EvaluationScope } from "@a11ychk/core";
+import { DEFAULT_BASELINE_KO, type EvaluationScope } from "@a11ychk/core";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAppError } from "@/lib/logs";
 import { QUOTA_WINDOWS, checkQuota, clampRequestedPages } from "@/lib/quota";
@@ -40,13 +40,11 @@ interface CreateScanOptions {
   source?: "scheduled";
 }
 
-/** 한국 기본 접근성 지원 기준 (WCAG-EM 2.0 Step 1.3 프리셋) — 신규 검사·정기 검사 공용 */
-export const DEFAULT_BASELINE = [
-  "NVDA + Chrome (Windows)",
-  "VoiceOver + Safari (macOS/iOS)",
-  "센스리더 + Chrome (Windows)",
-  "TalkBack + Chrome (Android)",
-];
+/**
+ * 한국 기본 접근성 지원 기준 (WCAG-EM 2.0 Step 1.3 프리셋) — 로케일을 모르는 경로(정기 검사 크론·
+ * 관리자 재검사)와 한국어 요청의 기본값. 영어 요청은 core의 defaultBaseline("en")을 쓴다.
+ */
+export const DEFAULT_BASELINE: string[] = [...DEFAULT_BASELINE_KO];
 
 /** scope 미지정 경로(정기 검사 등)의 기본 평가 범위 */
 export const DEFAULT_SCOPE: EvaluationScope = {

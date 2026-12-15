@@ -100,6 +100,13 @@ export const LEGACY_DIAGNOSES: readonly DiagnosisTemplate[] = [];
 /** 영어 경로에서 틀에 맞지 않는 한국어 진단문을 대신할 문장 */
 export const DIAGNOSIS_FALLBACK_EN = "See the remediation guide for this rule for details.";
 
+/**
+ * 크롬 확장은 한국어 화면에서 axe를 공식 한국어 로케일(axe-core/locales/ko.json)로 돌려 그 진단문을
+ * 웹에 올린다. 영어로 되돌릴 틀이 없으므로 영어 경로에서는 출처를 밝힌 대체 문장을 쓴다.
+ */
+export const DIAGNOSIS_FALLBACK_AXE_KO_EN =
+  "This diagnosis was recorded in Korean by the browser extension. See the remediation guide for this rule.";
+
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
 function fill(template: string, args: Record<string, string | number>): string {
@@ -125,13 +132,18 @@ function compile(t: DiagnosisTemplate): Compiled {
       const m = /^\{(\w+)\}$/.exec(part);
       if (m) {
         names.push(m[1]!);
-        return "([\\s\\S]*)";
+        // 숫자 인자는 숫자만, 나머지는 최소 일치 — 페이지 제목처럼 인자에 틀 조각이 들어와도
+        // 앞 인자가 넘치게 잡히지 않게 한다
+        return NUMERIC_ARGS.has(m[1]!) ? "(\\d+)" : "([\\s\\S]*?)";
       }
       return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     })
     .join("");
   return { re: new RegExp(`^${src}$`), names, en: t.en };
 }
+
+/** 늘 숫자로 채우는 인자 이름 */
+const NUMERIC_ARGS = new Set(["count", "px"]);
 
 let compiled: Compiled[] | null = null;
 function compiledTemplates(): Compiled[] {
@@ -161,8 +173,11 @@ export function localizeDiagnosis(text: string, locale: string): string {
   if (locale !== "en" || !text || !HANGUL.test(text)) return text;
   // axe 진단문은 영어 문장 안에 페이지의 값(속성값·텍스트)을 인용할 수 있다 — 우리 문장이 아니다
   if (AXE_SUMMARY.test(text)) return text;
+  if (AXE_SUMMARY_KO.test(text)) return DIAGNOSIS_FALLBACK_AXE_KO_EN;
   return matchDiagnosis(text) ?? DIAGNOSIS_FALLBACK_EN;
 }
 
 /** axe-core failureSummary 머리 ("Fix any of the following:" / "Fix all of the following:") */
 const AXE_SUMMARY = /^Fix (?:any|all) of the following:/;
+/** 같은 머리의 axe 공식 한국어 로케일 문장 (axe-core/locales/ko.json failureSummaries) */
+const AXE_SUMMARY_KO = /^다음 (?:중 하나를|사항을 모두) 해결하세요:/;

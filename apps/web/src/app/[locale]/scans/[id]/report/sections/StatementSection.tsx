@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import type { EvaluationScope, ScanSummary } from "@a11ychk/core/catalog";
+import { localizeBaseline, type EvaluationScope, type ScanSummary } from "@a11ychk/core/catalog";
 
 /**
  * WCAG-EM 2.0 평가 성명 (Step 5.3 — optional evaluation statement).
@@ -12,11 +12,13 @@ export async function StatementSection({
   summary,
   rootUrl,
   date,
+  locale,
 }: {
   scope: EvaluationScope | null;
   summary: ScanSummary;
   rootUrl: string;
   date: string;
+  locale: string;
 }) {
   const t = await getTranslations("report");
   const format = await getFormatter();
@@ -27,7 +29,7 @@ export async function StatementSection({
     { label: t("em.target"), value: scope?.conformanceTarget ?? "AA" },
     { label: t("em.stmtProduct"), value: rootUrl },
     { label: t("em.technologies"), value: (summary.sample?.technologies ?? []).join(", ") || "—" },
-    { label: t("em.baseline"), value: (scope?.accessibilitySupportBaseline ?? []).join(", ") || "—" },
+    { label: t("em.baseline"), value: localizeBaseline(scope?.accessibilitySupportBaseline, locale).join(", ") || "—" },
   ];
 
   return (

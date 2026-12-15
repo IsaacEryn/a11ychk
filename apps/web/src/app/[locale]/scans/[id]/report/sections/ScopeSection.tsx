@@ -1,13 +1,15 @@
 import { getTranslations } from "next-intl/server";
-import type { EvaluationScope, ScanSummary } from "@a11ychk/core/catalog";
+import { localizeBaseline, localizeSampleSummaryMethod, type EvaluationScope, type ScanSummary } from "@a11ychk/core/catalog";
 
 /** WCAG-EM 2.0 Step 1·2·3: 평가 범위 + 표본 */
 export async function ScopeSection({
   scope,
   sample,
+  locale,
 }: {
   scope: EvaluationScope | null;
   sample: ScanSummary["sample"];
+  locale: string;
 }) {
   if (!scope && !sample) return null;
   const t = await getTranslations("report");
@@ -26,7 +28,7 @@ export async function ScopeSection({
             <div>
               <dt className="font-bold">{t("em.baseline")}</dt>
               <dd className="mt-1 text-[var(--color-ink-soft)]">
-                {scope.accessibilitySupportBaseline.join(" · ")}
+                {localizeBaseline(scope.accessibilitySupportBaseline, locale).join(" · ")}
               </dd>
             </div>
             {scope.notes && (
@@ -55,7 +57,7 @@ export async function ScopeSection({
             </div>
             <div>
               <dt className="font-bold">{t("em.method")}</dt>
-              <dd className="mt-1 text-[var(--color-ink-soft)]">{sample.method}</dd>
+              <dd className="mt-1 text-[var(--color-ink-soft)]">{localizeSampleSummaryMethod(sample, locale)}</dd>
             </div>
             {sample.repeatingClusters && sample.repeatingClusters.length > 0 && (
               <div>

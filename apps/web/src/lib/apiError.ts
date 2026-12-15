@@ -131,6 +131,22 @@ function fill(template: string, params: Record<string, string | number>): string
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
 }
 
+/**
+ * 코드 없이 한국어 문구만 돌려주던 경로(createScanForUser 결과·UrlGuardError)의 error 문구를 요청 언어로.
+ * 한국어(그 밖의 로케일 포함)는 넘겨받은 문구를 그대로 쓰므로 기존 출력이 달라지지 않는다.
+ * 영어는 code가 사전에 있으면 영어 문구, 없으면 serverError — 영어 응답에 한국어를 싣지 않는다.
+ */
+export function localizedErrorMessage(
+  locale: ApiLocale,
+  code: string,
+  koMessage: string,
+  params?: Record<string, string | number>,
+): string {
+  if (locale !== "en") return koMessage;
+  const template = MESSAGES[isApiErrorCode(code) ? code : "serverError"].en;
+  return params ? fill(template, params) : template;
+}
+
 /** 코드 기반 에러 응답 — error는 로케일 번역, code/params는 클라이언트 번역용 */
 export function apiError(
   locale: ApiLocale,
