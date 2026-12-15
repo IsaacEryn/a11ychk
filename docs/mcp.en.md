@@ -268,7 +268,8 @@ runs were scored with one tool version. If versions are mixed, the figures are s
 `comparable` is `false` and the exit code is 1, because rules change between versions and the
 figures cannot be compared as they are. Unreadable inputs (a missing path, a file that is not a
 score result, a folder with none) also give 1, and bad arguments give 2. `--lang en` prints the table
-headers and messages in English. Checkpoint names stay in whatever language they were scored in.
+headers and messages in English, and checkpoint names come out in English even for runs scored in
+Korean. Without it, checkpoint names stay in whatever language they were scored in.
 
 To have an AI coding tool read the instructions and set this up by itself, hand it
 [mcp-agent-setup.md](./mcp-agent-setup.md).

@@ -2040,7 +2040,7 @@
     "honestyTitle": "Honest automation",
     "honestyDesc": "Automated tools can only find a portion of accessibility issues. We state that limit in the report itself, not in fine print, and mark everything requiring human judgment as a manual check with testing instructions. Our automated results alone cannot support a conformance claim — and you should be skeptical of any tool that says otherwise.",
     "openTitle": "GitHub",
-    "openDesc": "The code and development history of the scan engine, the WCAG/KWCAG mapping, and the Korean remediation guides are on GitHub. If a verdict looks wrong, check the reasoning there — or propose an improvement.",
+    "openDesc": "The code and development history of the scan engine, the WCAG/KWCAG mapping, and the remediation guides (English and Korean) are on GitHub. If a verdict looks wrong, check the reasoning there — or propose an improvement.",
     "ctaScan": "Start an audit",
     "ctaContact": "Contact",
     "name": {
