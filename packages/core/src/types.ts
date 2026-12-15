@@ -272,7 +272,20 @@ export interface SampleSummary {
   randomSurfacedNewRules: string[];
   /** 반복 콘텐츠 클러스터 표집 요약 (없거나 구버전 스캔엔 없음) */
   repeatingClusters?: RepeatingCluster[];
+  /** 표본 방법의 구조화 값 — 언어별 문장은 formatSampleMethod로 만든다 (구버전 스캔엔 없음) */
+  methodSpec?: SampleMethodSpec;
 }
+
+/**
+ * 표본 방법의 구조화 값. method(한국어 문장)는 이것으로 만든 것과 같다.
+ * - crawl: 자동 수집(구조 표본 + 무작위 표본), 반복 콘텐츠 묶음은 SampleResult.clusters
+ * - manual: 점검자가 직접 입력한 표본, robots.txt로 뺀 수
+ * - timeout: 수집이 늦어 루트 페이지만 검사(부분 결과)
+ */
+export type SampleMethodSpec =
+  | { kind: "crawl"; structured: number; random: number; clusters?: RepeatingCluster[] }
+  | { kind: "manual"; count: number; robotsSkipped: number }
+  | { kind: "timeout" };
 
 /** 한 종류의 준수율 계산 결과 (자동/수동/통합 공통) */
 export interface ScoreBreakdown {
@@ -361,8 +374,10 @@ export interface SampleResult {
   pages: SampledPage[];
   /** 의존 기술 (루트 문서에서 감지) */
   technologies: string[];
-  /** 표본 선정 방법 설명 */
+  /** 표본 선정 방법 설명 (한국어 — methodSpec으로 만든 문장) */
   sampleMethod: string;
+  /** 표본 방법의 구조화 값 — 언어별 문장은 formatSampleMethod(methodSpec, locale) */
+  methodSpec: SampleMethodSpec;
   source: CrawlResult["source"];
   /** 반복 콘텐츠 클러스터 표집 요약 */
   clusters?: RepeatingCluster[];

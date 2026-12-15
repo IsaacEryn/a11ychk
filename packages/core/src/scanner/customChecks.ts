@@ -7,6 +7,7 @@
  */
 import type { Page } from "playwright-core";
 import type { Finding } from "../types";
+import { diagnose } from "../catalog/diagnostics";
 import { customFindingsFromSignals, type CustomResult, type PageCheckSignals } from "./pageChecks";
 
 export type { CustomResult } from "./pageChecks";
@@ -183,7 +184,7 @@ export async function runCustomChecks(page: Page): Promise<CustomResult> {
           {
             selector: "html",
             html: "<html>",
-            failureSummary: `320px 폭(400% 확대 상당)에서 가로 스크롤이 발생합니다(약 ${Math.round(overflow)}px 초과). 데이터 표·지도 등 2차원 콘텐츠가 아니라면 반응형으로 개선하세요.`,
+            failureSummary: diagnose("reflow", { px: Math.round(overflow) }),
           },
         ]),
       );

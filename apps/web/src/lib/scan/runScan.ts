@@ -12,6 +12,7 @@ import {
   categorizePage,
   detectTechnologies,
   extractPageSignature,
+  formatSampleMethod,
   fetchRobots,
   getRawSource,
   guardedFetch,
@@ -25,6 +26,7 @@ import {
   type Impact,
   type PageScanResult,
   type PageSignature,
+  type SampleMethodSpec,
   type SampleResult,
   type SampleSummary,
   type WcagLevel,
@@ -334,6 +336,7 @@ async function buildScanSample(
       // 기술 감지 실패해도 검사는 진행
     }
     const rootNorm = normalizeUrl(rootUrl);
+    const methodSpec: SampleMethodSpec = { kind: "manual", count: manualPages.length, robotsSkipped };
     return {
       pages: manualPages.map((u) => ({
         url: u,
@@ -341,9 +344,8 @@ async function buildScanSample(
         sampleType: "structured" as const,
       })),
       technologies,
-      sampleMethod:
-        `점검자 직접 입력 표본 ${manualPages.length}개 (WCAG-EM 2.0 Step 3.1 구조 표본)` +
-        (robotsSkipped > 0 ? ` — robots.txt가 허용하지 않은 ${robotsSkipped}개 제외` : ""),
+      sampleMethod: formatSampleMethod(methodSpec, "ko"),
+      methodSpec,
       source: "root-only",
     };
   }
@@ -363,7 +365,8 @@ async function buildScanSample(
     return {
       pages: [{ url: normalizeUrl(rootUrl) ?? rootUrl, category: "home", sampleType: "structured" }],
       technologies: ["HTML"],
-      sampleMethod: "페이지 수집이 지연되어 루트 페이지만 검사했습니다(부분 결과).",
+      sampleMethod: formatSampleMethod({ kind: "timeout" }, "ko"),
+      methodSpec: { kind: "timeout" },
       source: "root-only",
     };
   }
@@ -380,6 +383,7 @@ function summarizeSample(
     randomCount: sample.pages.filter((p) => p.sampleType === "random").length,
     processCount: 0,
     method: sample.sampleMethod,
+    methodSpec: sample.methodSpec,
     technologies: sample.technologies,
     randomSurfacedNewRules: [...randomRules].filter((r) => !structuredRules.has(r)),
     ...(sample.clusters && sample.clusters.length > 0 ? { repeatingClusters: sample.clusters } : {}),

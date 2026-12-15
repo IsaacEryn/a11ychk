@@ -11,6 +11,7 @@ import { kwcagFromStored } from "../catalog/kwcagLegacy";
 import { kwcagItemsOf } from "../catalog/kwcagSlug";
 import { WCAG_BY_ID } from "../catalog/wcag";
 import { getRuleEntry } from "../catalog/rules";
+import { localizeDiagnosis } from "../catalog/diagnostics";
 import type { Impact, PageScanResult } from "../types";
 
 const IMPACT_ORDER: Impact[] = ["critical", "serious", "moderate", "minor"];
@@ -160,7 +161,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
         pageUrl: n.pageUrl,
         selector: n.selector,
         html: n.html,
-        failureSummary: n.failureSummary,
+        failureSummary: n.failureSummary ? localizeDiagnosis(n.failureSummary, lang) : null,
       })),
     })),
     failedReviews,
@@ -216,7 +217,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
       lines.push(`  ${n.html.replaceAll("\n", "\n  ")}`);
       lines.push(`  ${fence}`);
       if (n.failureSummary) {
-        lines.push(`  ${L("자동 진단", "Diagnosis")}: ${n.failureSummary.replaceAll("\n", " / ")}`);
+        lines.push(`  ${L("자동 진단", "Diagnosis")}: ${localizeDiagnosis(n.failureSummary, lang).replaceAll("\n", " / ")}`);
       }
     }
     if (nodes.length > maxNodes) {

@@ -7,7 +7,8 @@
  * 이 파일은 후보 수집·기술 감지·무작위 표본 추가·요약 문구 구성을 담당한다.
  * 프로세스(process) 표본은 자동 크롤 불가이므로 크롬 확장에 위임한다.
  */
-import type { BuildSampleOptions, SampledPage, SampleResult } from "../types";
+import type { BuildSampleOptions, SampledPage, SampleMethodSpec, SampleResult } from "../types";
+import { formatSampleMethod } from "../catalog/sampleMethod";
 import { guardedFetch } from "../security/urlGuard";
 import { fetchRobots, isPathAllowed } from "../security/robots";
 import { collectCandidateEntries, normalizeUrl, resolveCanonicalRoot } from "./collectPages";
@@ -96,21 +97,19 @@ export async function buildSample(rootRawUrl: string, options: BuildSampleOption
     sampleType: "random",
   }));
 
-  const clusterNote =
-    clusters.length > 0
-      ? ` — 반복 콘텐츠 ${clusters.length}종(${clusters
-          .map((c) => `${c.templateKey} ${c.sampled}/${c.total}`)
-          .join(", ")})`
-      : "";
-  const sampleMethod =
-    random.length > 0
-      ? `구조 표본 ${structured.length}개(공통 페이지·유형별 대표 + 반복 콘텐츠 한도 비례) + 무작위 표본 ${random.length}개(전체 후보에서 시드 기반 무작위 선정, WCAG-EM 2.0 Step 3.2 — 구조 표본의 10%)${clusterNote}`
-      : `구조 표본 ${structured.length}개(후보가 적어 무작위 표본 없음)${clusterNote}`;
+  const methodSpec: SampleMethodSpec = {
+    kind: "crawl",
+    structured: structured.length,
+    random: random.length,
+    ...(clusters.length > 0 ? { clusters } : {}),
+  };
+  const sampleMethod = formatSampleMethod(methodSpec, "ko");
 
   return {
     pages: [...structured, ...random],
     technologies,
     sampleMethod,
+    methodSpec,
     source,
     clusters: clusters.length > 0 ? clusters : undefined,
   };
