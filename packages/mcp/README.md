@@ -81,17 +81,27 @@ instead of the latest release, and the server exited with
 | `scan_page` | Audit one page — compliance rate, violations with fix guides (English or Korean) | required |
 | `scan_pages` | Audit up to 10 pages at once | required |
 | `scan_dir` | Audit static HTML files in a local folder, collected recursively (up to 10) | required |
-| `score_pages` | Figures only for up to 10 pages — overall rate, per-checkpoint KWCAG page rates, WCAG outcomes | required |
+| `score_pages` | Figures only for up to 10 pages — overall rate and WCAG outcomes (per-checkpoint KWCAG page rates in the structured result) | required |
 | `score_dir` | Figures only for static HTML files in a local folder (up to 10) | required |
 | `crawl_sample` | Collect a representative page sample (sitemap/links, robots-aware) | no |
-| `get_fix_guide` | Remediation guide + WCAG/KWCAG mapping for a rule | no |
+| `get_fix_guide` | Remediation guide + the WCAG success criteria a rule maps to | no |
 | `kwcag_checkpoint` | One of KWCAG 2.2's 33 checkpoints: how to test, mapped rules | no |
+| `wcag_criterion` | One of the 55 WCAG 2.2 A/AA success criteria: name, level, W3C Understanding link, mapped rules, how to check the rest by hand | no |
 
 Every tool takes an optional `lang` argument: `"ko"` (the default) returns Korean text and `"en"`
 returns English, including English remediation guides with code examples where relevant. If you
 work in English, ask the agent to pass `lang: "en"`; the tool descriptions tell it to do so when the
 conversation is in English. The `score` and `summarize` commands take `--lang en` for the same
 effect.
+
+To make English the default without relying on the agent, set `A11YCHK_LANG=en` in the MCP
+server's `env` (`"env": { "A11YCHK_LANG": "en" }`). The precedence is the `lang` argument, then
+`A11YCHK_LANG`, then `ko`; an invalid value is ignored with one line on stderr.
+
+With `lang: "en"` the result text is read in WCAG 2.2 terms only (no KWCAG checkpoints), while the
+structured result keeps every existing field. The scan browser follows `lang` too: `en-US` for
+`"en"`, `ko-KR` for Korean or unset, so sites that choose a language version by `Accept-Language`
+are scanned in the matching version.
 
 Findings that map to no WCAG success criterion (axe best-practice rules) are reported as
 advisories and excluded from the compliance rate — the same judgment used by the

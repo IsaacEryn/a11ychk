@@ -29,6 +29,39 @@ English.
 
 The `score` and `summarize` commands take `--lang en` for the same effect (default `ko`).
 
+To get English results without relying on the AI to pass `lang`, set the `A11YCHK_LANG`
+environment variable (`ko` or `en`) in the MCP server's `env`. The precedence is the `lang`
+argument, then `A11YCHK_LANG`, then `ko`. A value other than `ko` or `en` is ignored and the server
+writes one line to stderr (stdout stays JSON-RPC only). Without the variable, results are Korean as
+before.
+
+```json
+{
+  "mcpServers": {
+    "a11ychk": {
+      "command": "npx",
+      "args": ["-y", "@a11ychk/mcp"],
+      "env": { "A11YCHK_LANG": "en" }
+    }
+  }
+}
+```
+
+With `lang: "en"`, the result **text** is read in WCAG 2.2 terms only. The `scan_*` text lists the
+WCAG success criteria for each violation. The `score_*` text lists the WCAG 2.2 success criteria
+that failed (number, name, level, number of violating elements) and then counts the criteria that
+passed automatically and those a person still has to check. `summarize` compares runs by failed
+WCAG success criteria. KWCAG checkpoints are not mentioned in the English text. The structured
+result (`structuredContent`) and the JSON from `score` keep every existing field, including
+`kwcag[]`, and `wcag[]` now also carries each criterion's `name` and `level`. The Korean text is
+unchanged.
+
+The scan browser follows the language too. With `lang: "en"` it opens pages as `en-US`, and with
+Korean or no language as `ko-KR` (the same as before). Sites that choose a language version from
+the `Accept-Language` header or `navigator.language` therefore serve the English version to an
+English scan. `crawl_sample` sends the same `Accept-Language` when it collects the sample, so the
+sample and the scanned page are in the same language.
+
 ## Setup
 
 You need two things.
@@ -124,11 +157,12 @@ Node.js.
 | `scan_page` | Scan one page: compliance rate, violations with remediation guides, best-practice advisories listed separately | required |
 | `scan_pages` | Scan up to 10 pages in one call | required |
 | `scan_dir` | Collect static HTML files from a local folder recursively and scan them (up to 10) | required |
-| `score_pages` | Scan up to 10 pages and return figures only: overall rate, per-checkpoint KWCAG page rates, WCAG success criterion outcomes | required |
+| `score_pages` | Scan up to 10 pages and return figures only: overall rate and WCAG success criterion outcomes (the structured result also carries per-checkpoint KWCAG page rates) | required |
 | `score_dir` | Scan static HTML in a local folder and return figures only (up to 10) | required |
 | `crawl_sample` | Collect a representative page sample (sitemap and internal links, respects robots.txt) | no |
-| `get_fix_guide` | One rule's remediation guide, code examples, and WCAG/KWCAG mapping | no |
+| `get_fix_guide` | One rule's remediation guide, code examples, and the WCAG success criteria it maps to | no |
 | `kwcag_checkpoint` | One of the 33 KWCAG checkpoints: how to test it, the success criteria it maps to, and its automated rules | no |
+| `wcag_criterion` | One of the 55 WCAG 2.2 Level A and AA success criteria: name, level, principle, the W3C Understanding link, the automated rules that cover it, and how to check the rest by hand | no |
 
 All of them accept `lang` (`"ko"` or `"en"`, default `"ko"`).
 
@@ -168,7 +202,7 @@ elements.
 | `kwcag[]` | The 33 KWCAG 2.2 checkpoints in serial order, each with `serial`, `ksNo`, `slug`, `name`, `status`, `autoCoverage`, `violationNodes`, `violatedPages`, `pageRate` |
 | `kwcag[].pageRate` | Page compliance rate per checkpoint = (pages scanned − pages that violate the checkpoint) ÷ pages scanned. The same formula as the KWCAG matrix in the a11ychk.com report |
 | `kwcag[].violatedPages` | Number of pages where that checkpoint has a violation. A violation found by a site-level check counts for every scanned page |
-| `wcag[]` | The outcome for each WCAG 2.2 A and AA success criterion (`passed`, `failed`, `cannotTell`, `notChecked`, `notPresent`) and the number of violating elements |
+| `wcag[]` | The outcome for each WCAG 2.2 A and AA success criterion (`passed`, `failed`, `cannotTell`, `notChecked`, `notPresent`), its `name` (in the requested language) and `level` (`A` or `AA`), and the number of violating elements |
 | `tool` | The versions of `@a11ychk/mcp` and axe-core that produced the figures |
 | `siteLevelChecks` | Whether the pages were treated as one site and site-level checks were included in the rate |
 | `scannedPages`, `failedUrls` | The number of pages scanned, and the pages that could not be scanned |
@@ -213,7 +247,9 @@ npx -y @a11ychk/mcp@0.3.0 score ./out --text             # human-readable summar
 You can give several targets, mixing folders, HTML files, and URLs, up to 100 pages per run.
 Progress and errors go to stderr, so stdout carries only the result. The exit code is 0 when every
 target was scored, 1 when any target could not be scored (the figures for the rest are still
-printed), and 2 for bad arguments. `--lang en` prints checkpoint names and the summary in English.
+printed), and 2 for bad arguments. `--lang en` prints the summary in English, in WCAG 2.2 success
+criteria only, and opens the pages with the `en-US` browser language (`--lang` also sets the scan
+language here).
 
 ### Summarizing repeated runs (`summarize` command)
 
@@ -230,14 +266,14 @@ npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-
 ```
 
 ```text
-| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Failed checkpoints | Violating elements | Needs review |
-|---|---|---|---|---|---|---|---|---|
-| baseline | 5 | 5 | 4 | 94.1 (82.4–100) | 1 (0–3) | 1 (0–3) | 4 (0–11) | 0 (0–1) |
-| with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–1) | 0 (0–2) | 0 (0–1) |
+| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Violating elements | Needs review |
+|---|---|---|---|---|---|---|---|
+| baseline | 5 | 5 | 4 | 94.1 (82.4–100) | 1 (0–3) | 4 (0–11) | 38 (37–39) |
+| with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–2) | 38 (37–39) |
 
-Failed checkpoints (runs with the violation):
-- baseline: 5.1.1 Appropriate alternative text 2 runs, 5.4.3 Text contrast 4 runs, 7.3.2 Labels for inputs 1 run
-- with-guide: 5.4.3 Text contrast 1 run
+Failed criteria (runs with the violation):
+- baseline: 1.1.1 Non-text Content 2 runs, 1.4.3 Contrast (Minimum) 4 runs, 3.3.2 Labels or Instructions 1 run
+- with-guide: 1.4.3 Contrast (Minimum) 1 run
 ```
 
 The values in the table are made up for illustration. How to read it:
@@ -253,8 +289,13 @@ The values in the table are made up for illustration. How to read it:
 - **"Runs with a violation" is the number of runs that violated at least one success criterion or
   checkpoint.** A run counts even when its compliance rate is 100, if it violated a checkpoint with
   no corresponding WCAG success criterion, such as markup error prevention (8.1.1).
-- **"Violating elements" is the sum of violating elements across checkpoints.** An element that
-  falls under several checkpoints is counted once for each.
+- **"Violating elements" is the sum of violating elements across success criteria.** An element that
+  falls under several criteria is counted once for each. "Needs review" is the number of success
+  criteria that were not judged automatically, so a person still has to check them.
+- **Score files made by an older version have no per-criterion results.** The English summary then
+  says it cannot compare those runs and leaves them out of "Violating elements" and "Needs review".
+  Score them again to include them. The Korean summary and the JSON keep their checkpoint-based
+  figures.
 - **A run where `score` produced nothing, because there was no output, is left as an empty file.**
   `summarize` reports it as an input it could not read and does not count it as a run. Keep a
   separate note of how many runs ended up like that.
@@ -293,7 +334,8 @@ The AI normally asks for English results by itself when you write in English. To
   33-checkpoint KWCAG matrix, the manual judgment workflow, certification-readiness reports
   (PDF/EARL), and scheduled scans — is handled by [a11ychk.com](https://www.a11ychk.com).
 - Automated tools detect only part of what the accessibility standards require. Passing does not
-  mean the page meets them, and `kwcag_checkpoint` tells you, along with how to test it, which
-  checkpoints a person has to check.
+  mean the page meets them. `wcag_criterion` tells you, for one WCAG 2.2 success criterion, which
+  automated rules cover it and how to check the rest by hand (`kwcag_checkpoint` does the same for
+  the Korean KWCAG checkpoints).
 - This is a tool that runs locally with your permissions, so the web service's SSRF guard does not
   apply (scanning localhost is the core use). robots.txt is still respected in sample collection.

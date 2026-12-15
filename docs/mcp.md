@@ -108,10 +108,38 @@ AI 코딩 도구에서는 서버 연결 실패로만 보일 수 있습니다. No
 | `crawl_sample` | 대표 페이지 표본 수집 (sitemap·내부 링크, robots.txt 존중) | 불필요 |
 | `get_fix_guide` | 규칙 하나의 한국어 개선 가이드·코드 예시·WCAG/KWCAG 매핑 | 불필요 |
 | `kwcag_checkpoint` | KWCAG 33항목 하나의 검사 방법·대응 성공기준·자동 판정 규칙 | 불필요 |
+| `wcag_criterion` | WCAG 2.2 A·AA 성공기준 55개 중 하나의 이름·수준·원칙, W3C Understanding 링크, 자동 판정 규칙, 사람이 확인할 부분의 검사 방법(대응 KWCAG 항목 표시) | 불필요 |
 
 모든 도구가 `lang` 인자(`"ko"` 기본, `"en"`)를 받습니다. `"en"`을 주면 개선 가이드를 포함한 결과가 영어로 나옵니다.
 도구 설명과 서버 안내(instructions)는 영어 한 벌입니다. 결과는 기본이 한국어이고, 사용자가 영어로 일할 때만
 `lang: "en"`을 넘기라고 설명에 적혀 있어 한국어 사용자의 결과는 바뀌지 않습니다.
+
+AI가 `lang`을 넘기는지에 기대지 않고 영어를 기본으로 쓰려면 MCP 설정의 `env`에 `A11YCHK_LANG`(`ko` 또는 `en`)을
+한 줄 넣습니다. 우선순위는 `lang` 인자, `A11YCHK_LANG`, `ko` 순입니다. `ko`·`en`이 아닌 값은 무시하고 서버가
+표준 오류(stderr)에 영어 한 줄을 남깁니다(표준 출력은 JSON-RPC 전용입니다). 설정하지 않으면 예전처럼 한국어입니다.
+
+```json
+{
+  "mcpServers": {
+    "a11ychk": {
+      "command": "npx",
+      "args": ["-y", "@a11ychk/mcp"],
+      "env": { "A11YCHK_LANG": "en" }
+    }
+  }
+}
+```
+
+`lang: "en"` 결과의 **텍스트**는 WCAG 2.2 기준으로만 읽힙니다. `scan_*` 텍스트의 기준 칸에는 WCAG 성공기준만 나오고,
+`score_*` 텍스트는 KWCAG 항목별 준수율 대신 위반한 WCAG 성공기준(번호·이름·수준·위반 요소 수)과 자동으로 통과한
+기준 수, 사람이 확인해야 하는 기준 수를 냅니다. `summarize --lang en`은 위반한 WCAG 성공기준 수로 실행을 견줍니다.
+구조화 결과(`structuredContent`)와 `score`의 JSON에는 `kwcag[]`를 포함한 기존 필드가 그대로 있고, `wcag[]`에
+성공기준의 `name`(요청 언어)과 `level`이 더해졌습니다. 한국어 텍스트는 바뀌지 않았습니다.
+
+검사 브라우저의 언어도 `lang`을 따릅니다. `lang: "en"`이면 `en-US`, 한국어이거나 지정하지 않으면 예전과 같은
+`ko-KR`로 페이지를 엽니다. `Accept-Language`나 `navigator.language`로 언어판을 고르는 사이트는 영어 검사에서
+영어판이 열립니다. `crawl_sample`도 표본을 모을 때 같은 `Accept-Language`를 보내므로, 모은 표본과 검사하는
+화면의 언어가 맞습니다.
 
 판정 기준은 세 진입점(웹·액션·MCP)이 같습니다: WCAG 성공기준에 대응하지 않는
 axe 모범 사례 규칙은 준수율·위반 집계에서 빼고 권고로만 보고합니다. 오디오·비디오(유튜브
@@ -146,7 +174,7 @@ axe 모범 사례 규칙은 준수율·위반 집계에서 빼고 권고로만 �
 | `kwcag[]` | KWCAG 2.2 검사항목 33개(일련번호 순). `serial`, `ksNo`, `slug`, `name`, `status`, `autoCoverage`, `violationNodes`, `violatedPages`, `pageRate` |
 | `kwcag[].pageRate` | 항목별 페이지 준수율 = (검사한 페이지 − 그 항목을 위반한 페이지) ÷ 검사한 페이지. a11ychk.com 보고서의 KWCAG 매트릭스와 같은 식입니다 |
 | `kwcag[].violatedPages` | 그 항목의 위반이 나온 페이지 수. 사이트 수준 검사에서 난 위반은 검사한 모든 페이지로 셉니다 |
-| `wcag[]` | WCAG 2.2 A·AA 성공기준별 판정(`passed`·`failed`·`cannotTell`·`notChecked`·`notPresent`)과 위반 요소 수 |
+| `wcag[]` | WCAG 2.2 A·AA 성공기준별 판정(`passed`·`failed`·`cannotTell`·`notChecked`·`notPresent`), 성공기준의 `name`(요청 언어)과 `level`(`A`·`AA`), 위반 요소 수 |
 | `tool` | 수치를 낸 `@a11ychk/mcp`와 axe-core의 버전 |
 | `siteLevelChecks` | 여러 페이지를 한 사이트로 보고 사이트 수준 검사를 준수율에 넣었는지 |
 | `scannedPages`, `failedUrls` | 검사한 페이지 수와 검사하지 못한 페이지 |
@@ -182,7 +210,8 @@ npx -y @a11ychk/mcp@0.3.0 score ./out --text             # 사람이 읽는 요�
 
 대상은 폴더·HTML 파일·URL을 섞어 여러 개 줄 수 있고 한 번에 100쪽까지 받습니다. 진행 상황과 오류는 표준 오류로
 나가므로 표준 출력에는 결과만 남습니다. 종료 코드는 준 대상을 모두 쟀으면 0, 재지 못한 대상이 하나라도 있으면
-1(일부만 잰 수치는 그대로 출력합니다), 인자가 잘못됐으면 2입니다. `--lang en`은 항목 이름과 요약을 영어로 냅니다.
+1(일부만 잰 수치는 그대로 출력합니다), 인자가 잘못됐으면 2입니다. `--lang en`은 요약을 WCAG 2.2 성공기준으로만
+영어로 내고, 페이지도 `en-US` 브라우저 언어로 엽니다(`--lang`이 검사 언어도 정합니다).
 
 ### 여러 번 잰 수치 모으기 (`summarize` 명령)
 
@@ -207,7 +236,9 @@ npx -y @a11ychk/mcp@0.3.0 summarize --group "지침 없음" runs/baseline --grou
 - 지침 있음: 5.4.3 텍스트 콘텐츠의 명도 대비 1회
 ```
 
-표의 값은 보기로 지어낸 것입니다. 읽는 법:
+표의 값은 보기로 지어낸 것입니다. 이 표는 한국어 출력입니다. `--lang en`이면 「위반 검사항목」 열과 검사항목 목록 대신
+WCAG 성공기준(위반한 성공기준 수, 성공기준별 위반 요소 수, 사람이 확인해야 하는 성공기준 수)으로 견줍니다. 성공기준별
+판정(`wcag[]`)이 없는 옛 버전의 score 파일은 영어 요약에서 견줄 수 없다고 알리고 그 수치에서 뺍니다. 읽는 법:
 
 - **묶음은 `--group <이름>`으로 나눕니다.** 그 뒤의 경로는 다음 `--group` 전까지 그 묶음에 들어갑니다.
   `--group`을 주지 않으면 묶음 하나로 봅니다.
@@ -248,6 +279,7 @@ AI가 `scan_pages`를 부르고, 각 위반의 `guide` 필드(한국어 수정 �
   매트릭스, 수동 판정 워크플로, 인증 준비 보고서(PDF/EARL), 정기 검사 — 는
   [a11ychk.com](https://www.a11ychk.com)의 영역입니다.
 - 자동 도구는 접근성 기준의 일부만 검출합니다. 통과가 곧 준수는 아니며, 사람이
-  확인해야 하는 항목은 `kwcag_checkpoint`가 검사 방법과 함께 알려줍니다.
+  확인해야 하는 부분은 `wcag_criterion`이 WCAG 2.2 성공기준 하나마다 자동 규칙과 검사 방법으로 알려주고,
+국내 KWCAG 검사항목은 `kwcag_checkpoint`가 알려줍니다.
 - 로컬에서 사용자 권한으로 도는 도구라 웹 서비스의 SSRF 가드를 적용하지 않습니다
   (localhost 검사가 핵심 용도). robots.txt는 표본 수집에서 그대로 존중합니다.

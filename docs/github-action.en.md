@@ -57,7 +57,15 @@ To get the job summary and log messages in English, set `lang: en`:
 | `fail-on` | `serious` | The level that fails the job: `any` (every violation) · `serious` (serious and above) · `critical` (critical only) · `none` (report only) |
 | `lang` | `ko` | Language of the job summary and log messages: `ko` (Korean) · `en` (English). The summary then uses English labels, rule titles, and diagnoses. Any other value fails the step with exit code 2 |
 
-`lang` changes only the text. The outputs below are the same in both languages.
+With `lang: en` the job summary is read in WCAG 2.2 terms only: the "Standards" line reads
+"WCAG 2.2 AA", and the criteria column of the violation table lists WCAG success criteria without
+KWCAG checkpoints. The Korean summary is unchanged.
+
+`lang` also sets the language the scan browser opens pages in: `en-US` for `lang: en`, and
+`ko-KR` for `ko` or when it is unset (the same as before). A site that picks a language version
+from `Accept-Language` or `navigator.language` is therefore scanned in the version that matches
+`lang`, and the findings can differ between the two. The output keys below are the same in both
+languages.
 
 ## Outputs
 
