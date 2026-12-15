@@ -1,5 +1,7 @@
 # AI 코딩 도구에서 접근성 검사 (MCP 서버)
 
+[English](./mcp.en.md)
+
 A11y Check의 검사 엔진을 Claude Code·Cursor 같은 AI 코딩 도구가 직접 호출할 수 있는
 MCP 서버(`@a11ychk/mcp`)입니다. 웹 서비스·GitHub Action과 같은 엔진(axe-core + 자체
 규칙)으로 검사하고, 모든 위반을 WCAG 2.2 성공기준과 KWCAG 2.2 검사항목에 함께
@@ -106,6 +108,8 @@ AI 코딩 도구에서는 서버 연결 실패로만 보일 수 있습니다. No
 | `crawl_sample` | 대표 페이지 표본 수집 (sitemap·내부 링크, robots.txt 존중) | 불필요 |
 | `get_fix_guide` | 규칙 하나의 한국어 개선 가이드·코드 예시·WCAG/KWCAG 매핑 | 불필요 |
 | `kwcag_checkpoint` | KWCAG 33항목 하나의 검사 방법·대응 성공기준·자동 판정 규칙 | 불필요 |
+
+모든 도구가 `lang` 인자(`"ko"` 기본, `"en"`)를 받습니다. `"en"`을 주면 개선 가이드를 포함한 결과가 영어로 나옵니다.
 
 판정 기준은 세 진입점(웹·액션·MCP)이 같습니다: WCAG 성공기준에 대응하지 않는
 axe 모범 사례 규칙은 준수율·위반 집계에서 빼고 권고로만 보고합니다. 오디오·비디오(유튜브
