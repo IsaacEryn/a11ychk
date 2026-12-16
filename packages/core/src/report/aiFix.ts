@@ -176,7 +176,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
   lines.push(`- ${L("검사 일시", "Scanned at")}: ${scannedAt}`);
   lines.push(`- ${L("검사 기준", "Standard")}: WCAG 2.2 AA · KWCAG 2.2 / axe-core v${axeVersion} + a11ychk rules`);
   lines.push(
-    `- ${L("현재 준수율", "Current compliance")}: ${complianceRate}% / ${L("위반", "Violations")}: ${groups.length}${L(
+    `- ${L("현재 준수율", "Current pass rate")}: ${complianceRate}% / ${L("위반", "Violations")}: ${groups.length}${L(
       "종의 규칙, 요소 ",
       " rules, ",
     )}${totalViolationNodes}${L("개", " elements")}`,
@@ -250,7 +250,7 @@ export function buildAiFix(input: AiFixInput): { markdown: string; json: Record<
   lines.push("");
   lines.push(`- ${L("수정 후 axe-core 재검사에서 위 규칙의 위반 0건", "Zero violations for the rules above on an axe-core re-scan")}`);
   lines.push(
-    `- ${L("a11ychk.com에서 동일 조건 재검사로 준수율 개선 확인", "Verify the compliance improvement with a same-scope re-scan on a11ychk.com")}`,
+    `- ${L("a11ychk.com에서 동일 조건 재검사로 준수율 개선 확인", "Verify the pass rate improvement with a same-scope re-scan on a11ychk.com")}`,
   );
   lines.push("");
 

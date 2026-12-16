@@ -87,7 +87,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
   md.push(
     L(
       `- 검사 페이지: ${data.pages}개 / 자동 검사 준수율: **${data.complianceRate}%**`,
-      `- Pages scanned: ${data.pages} / Automated compliance rate: **${data.complianceRate}%**`,
+      `- Pages scanned: ${data.pages} / Automated pass rate: **${data.complianceRate}%**`,
     ),
   );
   md.push(
@@ -144,7 +144,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     md.push(
       L(
         "검사한 페이지 여러 개를 견주어 판정한 항목입니다. 준수율에는 반영하고 실패 판정(fail-on)에는 넣지 않습니다.",
-        "These items are judged by comparing several of the scanned pages. They count toward the compliance rate but not toward the failure gate (fail-on).",
+        "These items are judged by comparing several of the scanned pages. They count toward the automated pass rate but not toward the failure gate (fail-on).",
       ),
     );
     md.push("");
@@ -163,7 +163,7 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     md.push(
       L(
         "WCAG 성공기준에 대응하지 않는 항목이라 준수율과 실패 판정에서 제외했습니다. 고치면 더 좋지만 적합성 여부와는 별개입니다.",
-        "These items do not map to a WCAG 2.2 success criterion, so they are excluded from the compliance rate and the failure gate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. Fixing them is worthwhile, but it is separate from whether the page conforms.",
+        "These items do not map to a WCAG 2.2 success criterion, so they are excluded from the automated pass rate and the failure gate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. Fixing them is worthwhile, but it is separate from whether the page conforms.",
       ),
     );
     md.push("");

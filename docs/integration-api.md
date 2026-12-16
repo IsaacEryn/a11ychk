@@ -181,7 +181,7 @@ key's user are visible; anything else is `404 scanNotFound`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `complianceRate` | number (0–100) | Automated compliance rate, the headline score shown in the A11Y Check report. |
+| `complianceRate` | number (0–100) | Automated pass rate, the same figure the A11Y Check report shows for automated checks. When reviewer judgments exist, the report leads with the combined pass rate instead. |
 | `scores` | object \| null | `automated`, `manual`, `combined` rates (0–100, each may be `null`). `null` for older scans. `manual` reflects reviewer input on the website and is usually 0 for API scans. |
 | `pageCount` / `scannedPageCount` | integer | Pages in the sample / pages actually scanned. |
 | `totalViolations` | integer | Number of distinct rules violated. |
@@ -197,7 +197,7 @@ key's user are visible; anything else is `404 scanNotFound`.
 | `ruleId` | string | axe-core rule id (e.g. `color-contrast`). |
 | `impact` | string | `critical`, `serious`, `moderate` or `minor`. |
 | `level` | string | `A`, `AA`, or `BP` (best practice). |
-| `bestPractice` | boolean | `true` for best-practice advisories that are not WCAG failures and do not affect the compliance rate. You may want to file these with lower priority or skip them. |
+| `bestPractice` | boolean | `true` for best-practice advisories that are not WCAG failures and do not affect the automated pass rate. You may want to file these with lower priority or skip them. |
 | `wcag` | string[] | WCAG 2.2 success criteria, e.g. `["1.4.3"]`. May be empty for best practices. |
 | `kwcag` | object[] | Korean KWCAG 2.2 checkpoints: `slug` (stable key), `number` (1–33, display), `ksNo` (KS X OT0003 number), `name` (localized). May be empty. |
 | `title` | string | Localized rule title. |

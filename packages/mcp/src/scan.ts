@@ -172,7 +172,7 @@ export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | 
     );
   } else {
     lines.push(
-      `${L("검사 페이지", "Pages scanned")}: ${r.scannedPages} / ${L("자동 검사 준수율", "Automated compliance")}: ${r.complianceRate}%`,
+      `${L("검사 페이지", "Pages scanned")}: ${r.scannedPages} / ${L("자동 검사 준수율", "Automated pass rate")}: ${r.complianceRate}%`,
     );
     lines.push(
       `${L("위반", "Violations")}: ${r.violationRules}${L("종의 규칙, 요소 ", r.violationRules === 1 ? " rule, " : " rules, ")}${r.violationNodes}${L("개", r.violationNodes === 1 ? " element" : " elements")}` +
@@ -198,7 +198,7 @@ export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | 
     lines.push(
       L(
         "사이트 수준 검사(여러 페이지 비교, 준수율에 반영):",
-        "Site-level checks (compared across pages, counted in compliance):",
+        "Site-level checks (compared across pages, counted in the pass rate):",
       ),
     );
     for (const c of r.siteCheckFailures) lines.push(`- ${c.title} (\`${c.ruleId}\`, WCAG ${c.wcag.join(", ")})`);

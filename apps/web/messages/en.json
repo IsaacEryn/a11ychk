@@ -83,14 +83,14 @@
     "how2Title": "Automated audit",
     "how2Desc": "A headless browser opens each page and audits it against WCAG · KWCAG.",
     "how3Title": "Get the report",
-    "how3Desc": "Compliance rate, checkpoint matrix, and remediation guides — on the web and in PDF.",
+    "how3Desc": "Automated pass rate, checkpoint matrix, and remediation guides — on the web and in PDF.",
     "honestyTitle": "Honest automation",
     "honestyDesc": "Automated tools can only find part of all accessibility issues. A11y Check states its limits clearly and guides you through the checks that require a human.",
     "openSourceTitle": "Built in the open on GitHub",
     "openSourceDesc": "The audit engine and rule catalog are developed on GitHub. Contributions to the guides are welcome.",
     "demo": {
       "title": "Web Accessibility Audit Report",
-      "rate": "% automated compliance",
+      "rate": "% automated pass rate",
       "critical": "Critical",
       "serious": "Serious",
       "moderate": "Moderate",
@@ -109,7 +109,7 @@
       "loadingNote": "Analysing the page — this takes about 10–30 seconds.",
       "notSaved": "The result screen is not saved and cannot be viewed again. Only the checked domain and summary figures are collected for service statistics.",
       "cachedNote": "This page was checked recently, so we showed the result instantly.",
-      "rateLabel": "Automated compliance",
+      "rateLabel": "Automated pass rate",
       "impact": {
         "critical": "Critical",
         "serious": "Serious",
@@ -459,15 +459,15 @@
       "verifyTitle": "How to verify ownership",
       "verifyFailed": "Verification failed. DNS/deploy changes can take a few minutes.",
       "verifySuccess": "Domain ownership verified!",
-      "badgeTitle": "Accessibility badge (latest compliance rate)",
-      "badgeAlt": "A11y Check accessibility compliance rate",
+      "badgeTitle": "Accessibility badge (latest automated pass rate)",
+      "badgeAlt": "A11y Check automated pass rate",
       "autoScanOn": "Scheduled audit on",
       "autoScanEnable": "Enable scheduled audit",
       "autoScanDisable": "Disable scheduled audit",
       "autoScanPaused": "Scheduled audit paused · verify ownership",
       "autoScanNeedsVerify": "Verify ownership to enable scheduled audits",
-      "trendTitle": "Compliance trend",
-      "trendLabel": "Compliance trend for {host}",
+      "trendTitle": "Pass rate trend",
+      "trendLabel": "Pass rate trend for {host}",
       "notifyDisable": "Turn off alerts",
       "notifyEnable": "Turn on alerts",
       "listedOn": "Publicly listed",
@@ -523,7 +523,7 @@
       "publicOff": "Not public",
       "publicLatest": "Latest scan (auto)",
       "publicPickReport": "Pick a specific report",
-      "publicHintOn": "Public listing is on and the badge is linked. If the compliance rate meets the directory threshold, the badge opens the site summary in the directory; otherwise it opens this report.",
+      "publicHintOn": "Public listing is on and the badge is linked. If the pass rate meets the directory threshold, the badge opens the site summary in the directory; otherwise it opens this report.",
       "publicHintOff": "Private — the badge image works, but no link or directory listing. Switching to private also invalidates existing public links.",
       "settingSaved": "Saved",
       "settingFailed": "Could not save. Please try again.",
@@ -539,7 +539,7 @@
       "rulesAdd": "Add",
       "rulesRemove": "Remove",
       "rulesRemoveAria": "Stop excluding {rule}",
-      "rulesNote": "Use exclusions carefully — hiding real violations makes the compliance rate diverge from reality. Up to 20 rules.",
+      "rulesNote": "Use exclusions carefully — hiding real violations makes the pass rate diverge from reality. Up to 20 rules.",
       "excludeTitle": "Scheduled-scan excluded pages",
       "excludeHint": "URLs/paths to drop from scheduled (auto) scan samples. One per line. Use an exact address, or end with * or / (e.g. /admin/*, /tag/) to exclude a whole subtree. Up to 30.",
       "settingsToggle": "Manage settings (schedule, exclusions, rules)"
@@ -560,7 +560,7 @@
     "overview": {
       "title": "Domain overview",
       "desc": "Latest result for each domain you have scanned.",
-      "rate": "Compliance",
+      "rate": "Pass rate",
       "nodes": "{n} violating elements",
       "lastScan": "Last scan {date}",
       "autoOn": "Scheduled scans on",
@@ -571,7 +571,7 @@
       "step1": "Run your first scan",
       "step1Desc": "Enter a site URL and representative pages are collected and scanned automatically.",
       "step2": "Read the report",
-      "step2Desc": "Review the compliance rate and per-violation remediation guides.",
+      "step2Desc": "Review the pass rate and per-violation remediation guides.",
       "step3": "Verify domain ownership",
       "step3Desc": "Verifying in the domain section below raises your per-scan page limit.",
       "step4": "Enable scheduled scans",
@@ -617,14 +617,14 @@
       "engine": "Engine"
     },
     "score": {
-      "title": "Automated compliance rate",
+      "title": "Automated pass rate",
       "desc": "Share of automatically checkable rules that passed. This measures automated coverage, not overall accessibility.",
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}"
     },
     "scores": {
-      "combined": "Combined compliance",
+      "combined": "Combined pass rate",
       "combinedDesc": "Final rate integrating automated checks and reviewer judgments.",
       "automated": "Automated",
       "automatedDesc": "Automatically determined by axe, custom rules, and site-level checks.",
@@ -633,7 +633,7 @@
       "coverage": "{evaluated}/{total} criteria judged",
       "combinedCoverage": "Results for {evaluated}/{total} success criteria (automated checks and reviewer judgments combined)",
       "combinedCoverageShort": "{evaluated}/{total} criteria with results",
-      "partialNote": "{remaining} success criteria have no result from either automated checks or reviewer judgments and are not included in this score. A high score does not mean conformance.",
+      "partialNote": "{remaining} success criteria have no result from either automated checks or reviewer judgments and are not included in this pass rate. A high pass rate does not mean conformance.",
       "partialNoteAction": "You can judge the remaining criteria in the manual review items below.",
       "passFail": "Pass {passed} · Fail {failed}",
       "noManual": "No judgments entered",
@@ -641,7 +641,7 @@
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}",
-      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG 2.2 success criterion and are not reflected in the compliance rate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. They are labeled ‘best practice’ in the details below."
+      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG 2.2 success criterion and are not reflected in the pass rate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. They are labeled ‘best practice’ in the details below."
     },
     "impact": {
       "title": "Violations by severity",
@@ -784,7 +784,7 @@
       },
       "new22": "New in 2.2",
       "colPageRate": "Page rate",
-      "certNote": "Page rate is the share of scanned pages with no violations for the item. Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when all 33 checkpoints each reach a compliance rate of 95% or higher. The figures here come from automated checks and are not an audit result. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only.",
+      "certNote": "Page rate is the share of scanned pages with no violations for the item. Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when every one of the 33 checkpoints reaches 95% or higher. The figures here come from automated checks and are not an audit result. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only.",
       "derivedBadge": "Derived from WCAG",
       "derivedNote": "Items without a direct judgment derive from the corresponding WCAG criteria (any failure fails the item; a pass requires all criteria judged)."
     },
@@ -864,7 +864,7 @@
     "compare": {
       "title": "Change since previous audit",
       "desc": "Compared with the audit on {date}. See the effect of your remediation work.",
-      "rate": "Compliance change",
+      "rate": "Pass rate change",
       "nodes": "Violating elements",
       "resolved": "Rules resolved",
       "new": "New violations",
@@ -945,7 +945,7 @@
       "evaluated": "average over {evaluated} of 33 checkpoints with evidence",
       "belowTitle": "Checkpoints under 95% ({count}) — remediation priority",
       "belowChip": "{id} {title} · {rate}%",
-      "note": "Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when all 33 checkpoints each reach a compliance rate of 95% or higher. Average compliance is used for the second-review criterion (an average across all checkpoints of 85% or higher and under 95%). The figure above is the average of per-checkpoint page rates from automated checks and reviewer judgments; it is not an audit result. Checkpoints without evidence are left out of the average. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only. Certification also includes a separate user evaluation (100% task success across all disability types)."
+      "note": "Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when every one of the 33 checkpoints reaches 95% or higher. The average across checkpoints is used for the second-review criterion (an average across all checkpoints of 85% or higher and under 95%). The figure above is the average of per-checkpoint page rates from automated checks and reviewer judgments; it is not an audit result. Checkpoints without evidence are left out of the average. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only. Certification also includes a separate user evaluation (100% task success across all disability types)."
     },
     "savePublic": "Save as public view",
     "savePublicHint": "Applies the current display mode to visitors via the share link and badge.",
@@ -1011,7 +1011,7 @@
       "colDate": "Date",
       "colStatus": "Status",
       "colResult": "Result",
-      "complianceShort": "Compliance {rate}%"
+      "complianceShort": "Automated pass rate {rate}%"
     },
     "referral": {
       "title": "Level up",
@@ -2033,11 +2033,11 @@
       },
       "badge": {
         "name": "Accessibility badge",
-        "desc": "Verified domains get an SVG badge showing the latest compliance rate, ready to embed."
+        "desc": "Verified domains get an SVG badge showing the latest automated pass rate, ready to embed."
       },
       "schedule": {
         "name": "Scheduled scans and alerts",
-        "desc": "Verified domains are scanned automatically on the schedule you pick: daily, weekly or monthly (one domain per account per day). If compliance drops or new violations appear, you get an email; the dashboard shows the trend over time."
+        "desc": "Verified domains are scanned automatically on the schedule you pick: daily, weekly or monthly (one domain per account per day). If the pass rate drops or new violations appear, you get an email; the dashboard shows the trend over time."
       }
     },
     "honestyTitle": "Honest automation",
@@ -2073,10 +2073,10 @@
     },
     "improve": {
       "title": "Verified improvements",
-      "desc": "When a site is re-audited with fewer violations or a higher compliance rate than its first audit, we count it as a verified improvement.",
+      "desc": "When a site is re-audited with fewer violations or a higher pass rate than its first audit, we count it as a verified improvement.",
       "rescanned": "Sites re-audited",
       "improved": "Sites improved",
-      "avgGain": "Avg. compliance gain"
+      "avgGain": "Avg. pass rate gain"
     },
     "recent": {
       "title": "Audits in the last 30 days",
@@ -2089,7 +2089,7 @@
       "traffic": "Since {since}: {views} repository views ({visitors} visitors) · {clones} clones",
       "npm": "{downloads} npm downloads of the MCP server (@a11ychk/mcp) in the last 30 days — AI coding tools calling the engine directly"
     },
-    "note": "Metrics refresh hourly (last computed: {date}). Compliance rates cover the automated scope only — automated tools find part of all accessibility issues.",
+    "note": "Metrics refresh hourly (last computed: {date}). Pass rates cover the automated scope only — automated tools find part of all accessibility issues.",
     "cta": "Audit your site",
     "usage": {
       "title": "Report usage",
@@ -2103,9 +2103,9 @@
     "eyebrow": "Public directory",
     "title": "Audited sites",
     "desc": "Sites audited with A11y Check that opted in to public listing. Anyone can view each report.",
-    "disclaimer": "The compliance rate shown is based on automated checks (axe + custom rules) and is not an official web accessibility quality certification. Only sites whose owners verified ownership and chose to list publicly appear here.",
+    "disclaimer": "The automated pass rate shown is based on automated checks (axe + custom rules) and is not an official web accessibility quality certification. Only sites whose owners verified ownership and chose to list publicly appear here.",
     "empty": "No sites have been publicly listed yet.",
-    "rate": "{rate}% compliant",
+    "rate": "{rate}% automated pass rate",
     "lastScanned": "Last audited {date}",
     "viewReport": "View report",
     "cta": "To audit your own site and issue a badge,",
@@ -2114,8 +2114,8 @@
     "detail": {
       "breadcrumb": "Breadcrumb",
       "metaTitle": "{name} web accessibility status | A11y Check",
-      "metaDescription": "Automated accessibility compliance of {name}: {rate}% — audited against KWCAG 2.2 and WCAG 2.2, with improvement areas.",
-      "rateLabel": "Automated compliance",
+      "metaDescription": "Automated pass rate of {name}: {rate}% — audited against KWCAG 2.2 and WCAG 2.2, with improvement areas.",
+      "rateLabel": "Automated pass rate",
       "scannedAt": "Scanned",
       "pages": "Pages scanned",
       "violations": "Violations",

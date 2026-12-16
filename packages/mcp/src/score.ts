@@ -184,7 +184,7 @@ export function renderScoreText(r: ScoreResult, lang: Lang): string {
     if (r.truncated) lines.push(truncatedNote);
   } else {
     lines.push(
-      `${L("검사 페이지", "Pages scanned")}: ${r.scannedPages} / ${L("자동 검사 준수율", "Automated compliance")}: ${r.automatedComplianceRate}%`,
+      `${L("검사 페이지", "Pages scanned")}: ${r.scannedPages} / ${L("자동 검사 준수율", "Automated pass rate")}: ${r.automatedComplianceRate}%`,
     );
     if (r.truncated) lines.push(truncatedNote);
     if (r.criteria) {

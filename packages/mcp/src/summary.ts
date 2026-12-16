@@ -331,7 +331,7 @@ export function renderSummaryText(s: SummaryResult, lang: Lang): string {
   lines.push("");
   if (lang === "en") {
     // 영어 요약은 WCAG 2.2 성공기준으로만 견준다. 위반 요소·확인 필요 수도 score 결과의 성공기준 판정(wcag)에서 읽는다
-    lines.push("| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Violating elements | Needs review |");
+    lines.push("| Group | Runs | Measured | Runs with a violation | Automated pass rate (%) | Failed criteria | Violating elements | Needs review |");
     lines.push("|---|---|---|---|---|---|---|---|");
     for (const g of s.groups) {
       lines.push(

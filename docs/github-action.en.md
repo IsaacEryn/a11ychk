@@ -74,20 +74,20 @@ languages.
 
 | Output | Description |
 |---|---|
-| `compliance-rate` | Automated compliance rate (%), based on WCAG success criteria |
+| `compliance-rate` | Automated pass rate (%), based on WCAG success criteria |
 | `violation-nodes` | Number of violating elements (summed over all pages) |
 | `violation-rules` | Number of violated rules |
 | `advisory-rules` | Number of best-practice advisory rules |
 
-## How compliance and advisories are separated
+## How the pass rate and advisories are separated
 
 Some axe rules do not map to any WCAG success criterion (`landmark-one-main`, `region`,
 `heading-order`, and others). They are worth following, but they are **best practices** that are
 separate from whether a page meets the success criteria.
 
-The Action leaves those rules out of the compliance rate and the `fail-on` decision, and shows them
+The Action leaves those rules out of the automated pass rate and the `fail-on` decision, and shows them
 separately in the "best-practice advisories" table of the job summary. This is the same judgment the
-a11ychk.com reports use, so the scores in the two places do not drift apart. By the same rule, a
+a11ychk.com reports use, so the figures in the two places do not drift apart. By the same rule, a
 page with no audio or video (including embedded video such as YouTube) counts 1.2.x as not
 applicable (met). If you give two or more URLs, site-level checks (duplicate titles, multiple ways
 to find pages, consistent navigation) are included in the rate. A site-level check that fails is

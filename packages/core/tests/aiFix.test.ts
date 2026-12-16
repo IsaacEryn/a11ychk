@@ -119,7 +119,7 @@ describe("buildAiFix", () => {
   it("영문 문서도 같은 구조로 나온다", () => {
     const en = buildAiFix({ ...INPUT, lang: "en" });
     expect(en.markdown).toContain("# Web Accessibility Fix Request — https://example.com/");
-    expect(en.markdown).toContain("- Current compliance: 87.5% / Violations: 2 rules, 3 elements");
+    expect(en.markdown).toContain("- Current pass rate: 87.5% / Violations: 2 rules, 3 elements");
     expect(en.markdown).toContain("## Definition of done");
     expect((en.json as { instructions: string }).instructions).toContain("web accessibility engineer");
   });

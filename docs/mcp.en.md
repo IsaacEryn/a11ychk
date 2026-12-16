@@ -154,7 +154,7 @@ Node.js.
 
 | Tool | What it does | Browser |
 |---|---|---|
-| `scan_page` | Scan one page: compliance rate, violations with remediation guides, best-practice advisories listed separately | required |
+| `scan_page` | Scan one page: automated pass rate, violations with remediation guides, best-practice advisories listed separately | required |
 | `scan_pages` | Scan up to 10 pages in one call | required |
 | `scan_dir` | Collect static HTML files from a local folder recursively and scan them (up to 10) | required |
 | `score_pages` | Scan up to 10 pages and return figures only: overall rate and WCAG success criterion outcomes (the structured result also carries per-checkpoint KWCAG page rates) | required |
@@ -167,7 +167,7 @@ Node.js.
 All of them accept `lang` (`"ko"` or `"en"`, default `"ko"`).
 
 The three entry points (web, Action, MCP) judge results the same way. Axe best-practice rules that
-map to no WCAG success criterion are left out of the compliance rate and the violation counts and
+map to no WCAG success criterion are left out of the automated pass rate and the violation counts and
 reported only as advisories. A page with no audio or video (including embedded video such as
 YouTube) counts 1.2.x as not applicable (met). When you scan more than one page, site-level checks
 (duplicate titles, multiple ways to find pages, consistent navigation) are included in the rate.
@@ -199,10 +199,10 @@ elements.
 
 | Field | Meaning |
 |---|---|
-| `automatedComplianceRate` | Overall automated compliance rate (0–100). The same value as `complianceRate` from `scan_*`. `null` when no page could be scanned |
+| `automatedComplianceRate` | Overall automated pass rate (0–100). The same value as `complianceRate` from `scan_*`. `null` when no page could be scanned |
 | `criteria` | The numerator and denominator behind the rate: the number of WCAG success criteria that were decided automatically as passed or failed (`passed`, `failed`, `evaluated`), and the number that were not decided (`notEvaluated`) |
 | `kwcag[]` | The 33 KWCAG 2.2 checkpoints in serial order, each with `serial`, `ksNo`, `slug`, `name`, `status`, `autoCoverage`, `violationNodes`, `violatedPages`, `pageRate` |
-| `kwcag[].pageRate` | Page compliance rate per checkpoint = (pages scanned − pages that violate the checkpoint) ÷ pages scanned. The same formula as the KWCAG matrix in the a11ychk.com report |
+| `kwcag[].pageRate` | Automated page pass rate per checkpoint = (pages scanned − pages that violate the checkpoint) ÷ pages scanned. The same formula as the KWCAG matrix in the a11ychk.com report |
 | `kwcag[].violatedPages` | Number of pages where that checkpoint has a violation. A violation found by a site-level check counts for every scanned page |
 | `wcag[]` | The outcome for each WCAG 2.2 A and AA success criterion (`passed`, `failed`, `cannotTell`, `notChecked`, `notPresent`), its `name` (in the requested language) and `level` (`A` or `AA`), and the number of violating elements |
 | `tool` | The versions of `@a11ychk/mcp` and axe-core that produced the figures |
@@ -264,11 +264,11 @@ so no browser is needed.
 
 ```bash
 npx -y @a11ychk/mcp@0.3.0 score ./out > runs/baseline/run1.json    # score each output and keep the file
-npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text
+npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text --lang en
 ```
 
 ```text
-| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Violating elements | Needs review |
+| Group | Runs | Measured | Runs with a violation | Automated pass rate (%) | Failed criteria | Violating elements | Needs review |
 |---|---|---|---|---|---|---|---|
 | baseline | 5 | 5 | 4 | 94.1 (82.4–100) | 1 (0–3) | 4 (0–11) | 38 (37–39) |
 | with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–2) | 38 (37–39) |

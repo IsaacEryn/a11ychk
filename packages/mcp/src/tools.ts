@@ -25,7 +25,7 @@ export const langShape = z
   );
 
 const SCORE_SCOPE_NOTE =
-  "Returns the overall automated compliance rate, the outcome for each WCAG success criterion, the page compliance rate for each of the 33 KWCAG checkpoints (in the structured result, and in the text when lang is \"ko\"), and the tool versions used. " +
+  "Returns the overall automated pass rate, the outcome for each WCAG success criterion, the page pass rate for each of the 33 KWCAG checkpoints (in the structured result, and in the text when lang is \"ko\"), and the tool versions used. " +
   "It does not include remediation guides or the list of violating elements — use the scan_* tools to see what to fix. " +
   "The given pages are treated as one site, so site-level checks (such as duplicate titles) count toward the rate; score unrelated outputs in separate calls. " +
   "The same address is scored once. If there are more targets than the limit, only the first ones are scored and truncated is true in the result.";

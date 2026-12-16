@@ -39,7 +39,7 @@
     "message": "To scan this tab, click the extension icon on this page once to grant access."
   },
   "autoScoreLabel": {
-    "message": "Automated compliance"
+    "message": "Automated pass rate"
   },
   "toggleIssues": {
     "message": "Show violations on page"
@@ -503,7 +503,7 @@
     "message": "Pick the background and text colors with the eyedropper to get the contrast ratio and pass/fail."
   },
   "srScanDone": {
-    "message": "Scan complete. Automated compliance $1%, $2 violated rules.",
+    "message": "Scan complete. Automated pass rate $1%, $2 violated rules.",
     "placeholders": {
       "rate": {
         "content": "$1"
@@ -568,10 +568,10 @@
     "message": "No issue"
   },
   "srIncompleteFail": {
-    "message": "Confirmed as a violation. The score has been recalculated."
+    "message": "Confirmed as a violation. The pass rate has been recalculated."
   },
   "srIncompletePass": {
-    "message": "Marked as no issue. The score has been recalculated."
+    "message": "Marked as no issue. The pass rate has been recalculated."
   },
   "manualProgress": {
     "message": "Judged $1 / $2",

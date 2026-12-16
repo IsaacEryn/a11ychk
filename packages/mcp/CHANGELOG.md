@@ -43,6 +43,10 @@ W3C Understanding 링크, 그 기준을 자동으로 판정하는 규칙, 규칙
 `Accept-Language`로 언어판을 고르는 사이트가 영어 검사에서 영어판으로 열립니다. `crawl_sample`도 같은
 `Accept-Language`를 보냅니다. `score` 명령은 `--lang`에 따라 같은 언어로 검사합니다.
 
+영어 텍스트와 도구 설명에서 점수 이름이 "compliance"에서 "automated pass rate"로 바뀌었습니다(요약 표의 머리글은
+"Automated pass rate (%)"). KWCAG 검사항목별 수치는 "page pass rate", 웹의 통합 수치는 "combined pass rate"라
+부릅니다. 법적 준수나 적합 판정으로 읽히지 않게 하려는 것이고, 한국어 결과는 그대로입니다. `structuredContent`와 JSON의 키(`complianceRate`, `automatedComplianceRate`)는 바뀌지 않았습니다.
+
 ## 0.3.0
 
 수치만 돌려주는 도구와 명령을 더한 릴리스입니다.

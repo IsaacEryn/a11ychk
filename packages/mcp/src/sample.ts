@@ -58,7 +58,7 @@ export function buildCrawlResult(sample: SampleResult, lang: "ko" | "en", url: s
     ),
     L(
       "사이트 단위 통합 보고서(KWCAG 33항목 매트릭스·준수율 추이)는 a11ychk.com 회원 기능입니다.",
-      "Site-level consolidated reports (WCAG success criteria matrix, compliance trends) are a member feature at a11ychk.com.",
+      "Site-level consolidated reports (WCAG success criteria matrix, pass rate trends) are a member feature at a11ychk.com.",
     ),
     "",
     footer(lang, "crawl", url),
