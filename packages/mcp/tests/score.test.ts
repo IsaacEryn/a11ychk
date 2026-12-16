@@ -182,7 +182,7 @@ describe("renderScoreText — 사람이 읽는 수치 요약", () => {
   it("영어 요약도 같은 짜임이다", () => {
     const r = buildScore({ ...input, lang: "en" });
     const text = renderScoreText(r, "en");
-    expect(text.split("\n")[0]).toBe(`Pages scanned: 2 / Automated compliance: ${r.automatedComplianceRate}%`);
+    expect(text.split("\n")[0]).toBe(`Pages scanned: 2 / Automated pass rate: ${r.automatedComplianceRate}%`);
   });
 
   describe("영어 텍스트는 WCAG 2.2 성공기준으로만 읽힌다", () => {

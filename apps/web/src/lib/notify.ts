@@ -85,7 +85,7 @@ export async function sendScanAlert(alert: ScanAlert): Promise<boolean> {
         ${
           showRate
             ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.6">
-          ${en ? "Automated compliance" : "자동 검사 준수율"}: <b>${alert.prevRate}%</b> → <b style="color:${delta < 0 ? EMAIL.crit : EMAIL.seal}">${alert.newRate}%</b>
+          ${en ? "Automated pass rate" : "자동 검사 준수율"}: <b>${alert.prevRate}%</b> → <b style="color:${delta < 0 ? EMAIL.crit : EMAIL.seal}">${alert.newRate}%</b>
           (${deltaText})
         </p>`
             : ""

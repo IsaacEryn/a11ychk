@@ -36,7 +36,7 @@ diagnosis into **artifacts that drive remediation**:
   auto-generated **fix-request document (Markdown/JSON)** you can paste straight into
   AI coding tools (Cursor, Copilot, Claude, …).
 - 🧭 **WCAG-EM 2.0 methodology** — structured sampling → automated audit → expert judgment
-  → combined conformance score, exportable as an EARL report.
+  → combined pass rate, exportable as an EARL report.
 - 🙅 **Honest automation** — checks the tool cannot decide are surfaced with manual
   test instructions instead of being hidden. A 2-pass stability filter suppresses
   render-transient false positives (fade-in animations, webfont timing).

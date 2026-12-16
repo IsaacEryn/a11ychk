@@ -33,7 +33,7 @@ inputs:
 
 outputs:
   compliance-rate:
-    description: "Automated compliance rate (%) — based on WCAG success criteria, best-practice advisories excluded"
+    description: "Automated pass rate (%) — based on WCAG success criteria, best-practice advisories excluded"
     value: ${{ steps.scan.outputs.compliance-rate }}
   violation-nodes:
     description: "Number of violating elements (summed over all pages, advisories excluded)"
@@ -42,7 +42,7 @@ outputs:
     description: "Number of violated rules (advisories excluded)"
     value: ${{ steps.scan.outputs.violation-rules }}
   advisory-rules:
-    description: "Number of best-practice advisory rules — not counted in the compliance rate or the failure gate"
+    description: "Number of best-practice advisory rules — not counted in the automated pass rate or the failure gate"
     value: ${{ steps.scan.outputs.advisory-rules }}
 
 # 모든 스텝은 action/ 안에서 돈다. 이 저장소는 모노레포지만 action/은 workspaces에

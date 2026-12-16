@@ -130,7 +130,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const kwcagReviews = buildEffectiveKwcagReviews(directKwcag, wcagReviews);
     rows.push(
       (lang === "en"
-        ? ["No.", "KS X OT0003 No.", "Checkpoint", "Status", "Violation elements", "Affected pages", "Page compliance rate (%)"]
+        ? ["No.", "KS X OT0003 No.", "Checkpoint", "Status", "Violation elements", "Affected pages", "Page pass rate (%)"]
         : ["번호", "KS X OT0003 번호", "검사항목", "판정", "위반 요소 수", "영향 페이지 수", "페이지 준수율(%)"]
       ).map(esc).join(","),
     );

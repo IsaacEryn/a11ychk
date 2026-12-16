@@ -5,14 +5,14 @@
 따라 해도 됩니다. 사용자가 "이 문서대로 설정해 줘"라고 했다면 아래 순서를 그대로 따르세요.
 
 `@a11ychk/mcp`는 웹 페이지를 WCAG 2.2 AA와 KWCAG 2.2 기준으로 자동 검사하는 MCP 서버입니다. 사용자의
-컴퓨터에서 돌고 검사 결과를 밖으로 보내지 않습니다. 이 문서가 다루는 버전은 `@a11ychk/mcp@0.3.0`입니다.
+컴퓨터에서 돌고 검사 결과를 밖으로 보내지 않습니다. 이 문서가 다루는 버전은 `@a11ychk/mcp@0.4.0`입니다.
 
 ## 먼저 지킬 것
 
 - 무언가를 설치하거나 설정 파일을 바꾸기 전에 무엇을 할지 사용자에게 말하고 동의를 받습니다.
 - 설정 파일에는 `a11ychk` 항목 하나만 더합니다. 이미 있는 다른 항목은 고치거나 지우지 않고, 파일을
   통째로 덮어쓰지 않습니다.
-- 버전을 `@a11ychk/mcp@0.3.0`으로 고정합니다. 규칙은 버전마다 달라서, 버전이 다르면 여러 사람이 잰
+- 버전을 `@a11ychk/mcp@0.4.0`으로 고정합니다. 규칙은 버전마다 달라서, 버전이 다르면 여러 사람이 잰
   수치를 견줄 수 없습니다. 검사 엔진(axe-core)의 버전도 이 버전에 묶여 있어, 버전이 같으면 엔진도
   같습니다.
 - Node.js가 낮으면 직접 올리지 말고 사용자에게 알린 뒤 멈춥니다. 사용자가 쓰는 버전 관리 도구(nvm,
@@ -44,7 +44,7 @@ npx playwright install chromium
 | 서버 이름 | `a11ychk` |
 | 방식 | stdio |
 | 명령 | `npx` |
-| 인자 | `-y`, `@a11ychk/mcp@0.3.0` |
+| 인자 | `-y`, `@a11ychk/mcp@0.4.0` |
 
 지금 일하고 있는 도구에 맞는 방법 하나만 쓰세요. 이미 `a11ychk`가 등록돼 있으면 새로 더하지 말고 3단계로
 가서 버전만 확인합니다.
@@ -52,7 +52,7 @@ npx playwright install chromium
 **Claude Code**
 
 ```bash
-claude mcp add --scope user a11ychk -- npx -y @a11ychk/mcp@0.3.0
+claude mcp add --scope user a11ychk -- npx -y @a11ychk/mcp@0.4.0
 claude mcp list
 ```
 
@@ -62,7 +62,7 @@ claude mcp list
 **Codex CLI**
 
 ```bash
-codex mcp add a11ychk -- npx -y @a11ychk/mcp@0.3.0
+codex mcp add a11ychk -- npx -y @a11ychk/mcp@0.4.0
 codex mcp list
 ```
 
@@ -71,7 +71,7 @@ codex mcp list
 ```toml
 [mcp_servers.a11ychk]
 command = "npx"
-args = ["-y", "@a11ychk/mcp@0.3.0"]
+args = ["-y", "@a11ychk/mcp@0.4.0"]
 ```
 
 **Gemini CLI**: `~/.gemini/settings.json`의 `mcpServers`에 더하고 `gemini mcp list`로 확인합니다.
@@ -79,7 +79,7 @@ args = ["-y", "@a11ychk/mcp@0.3.0"]
 ```json
 {
   "mcpServers": {
-    "a11ychk": { "command": "npx", "args": ["-y", "@a11ychk/mcp@0.3.0"] }
+    "a11ychk": { "command": "npx", "args": ["-y", "@a11ychk/mcp@0.4.0"] }
   }
 }
 ```
@@ -90,7 +90,7 @@ args = ["-y", "@a11ychk/mcp@0.3.0"]
 ```json
 {
   "mcpServers": {
-    "a11ychk": { "type": "stdio", "command": "npx", "args": ["-y", "@a11ychk/mcp@0.3.0"] }
+    "a11ychk": { "type": "stdio", "command": "npx", "args": ["-y", "@a11ychk/mcp@0.4.0"] }
   }
 }
 ```
@@ -102,7 +102,7 @@ args = ["-y", "@a11ychk/mcp@0.3.0"]
 ```json
 {
   "mcpServers": {
-    "a11ychk": { "command": "npx", "args": ["-y", "@a11ychk/mcp@0.3.0"] }
+    "a11ychk": { "command": "npx", "args": ["-y", "@a11ychk/mcp@0.4.0"] }
   }
 }
 ```
@@ -115,7 +115,7 @@ args = ["-y", "@a11ychk/mcp@0.3.0"]
     "a11ychk": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@a11ychk/mcp@0.3.0"],
+      "args": ["-y", "@a11ychk/mcp@0.4.0"],
       "tools": ["*"]
     }
   }
@@ -183,8 +183,8 @@ args = ["-y", "@a11ychk/mcp@0.3.0"]
 내되 1로 끝납니다. 인자가 잘못되면 2입니다.
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out
-npx -y @a11ychk/mcp@0.3.0 score ./out --text
+npx -y @a11ychk/mcp@0.4.0 score ./out
+npx -y @a11ychk/mcp@0.4.0 score ./out --text
 ```
 
 ## 여러 번 잰 수치 모으기
@@ -193,8 +193,8 @@ npx -y @a11ychk/mcp@0.3.0 score ./out --text
 `summarize`로 모읍니다. `summarize`는 검사를 하지 않고 그 파일만 읽습니다.
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out > runs/a/run1.json
-npx -y @a11ychk/mcp@0.3.0 summarize --group A runs/a --group B runs/b --text
+npx -y @a11ychk/mcp@0.4.0 score ./out > runs/a/run1.json
+npx -y @a11ychk/mcp@0.4.0 summarize --group A runs/a --group B runs/b --text
 ```
 
 지킬 것:
@@ -237,7 +237,7 @@ npx -y @a11ychk/mcp@0.3.0 summarize --group A runs/a --group B runs/b --text
 | 증상 | 볼 것 |
 |---|---|
 | 서버 연결 실패 | `node --version`이 22.19 이상인지. 버전 관리 도구를 쓰면 AI 코딩 도구를 연 그 폴더에서 확인합니다 |
-| 도구 목록에 `score_*`가 없음 | 등록한 인자가 `@a11ychk/mcp@0.3.0`인지 |
+| 도구 목록에 `score_*`가 없음 | 등록한 인자가 `@a11ychk/mcp@0.4.0`인지 |
 | 브라우저가 없다는 안내 | 사용자 동의를 받고 `npx playwright install chromium` |
 | 준수율이 `null`, `scannedPages`가 0 | `failedUrls`의 이유. 경로가 틀렸거나 서버가 떠 있지 않은 경우가 많습니다 |
 | 터미널 명령이 수치를 내고도 종료 코드 1 | `failedUrls`에 재지 못한 대상이 있는지. 일부만 잰 수치는 성공으로 치지 않습니다 |

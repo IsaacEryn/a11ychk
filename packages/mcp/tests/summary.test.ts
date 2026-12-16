@@ -391,7 +391,7 @@ describe("renderSummaryText — 사람이 읽는 표", () => {
   it("영어로도 낸다", () => {
     const text = renderSummaryText(two(), "en");
     expect(text.split("\n")[0]).toBe("2 groups, 5 runs (@a11ychk/mcp 0.3.0, axe-core 4.12.1)");
-    expect(text).toContain("| Group | Runs | Measured | Runs with a violation | Compliance (%) | Failed criteria | Violating elements | Needs review |");
+    expect(text).toContain("| Group | Runs | Measured | Runs with a violation | Automated pass rate (%) | Failed criteria | Violating elements | Needs review |");
   });
 
   describe("영어 요약은 WCAG 성공기준으로 견준다", () => {

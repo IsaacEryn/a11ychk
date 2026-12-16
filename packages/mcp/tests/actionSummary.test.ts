@@ -165,7 +165,7 @@ describe("스텝 요약 — 영어", () => {
   it("자체 규칙 진단문·제목·심각도·링크가 영어다", () => {
     const md = renderSummaryMarkdown(full, "en");
     expect(md).toContain("## A11y Check — Automated accessibility scan results");
-    expect(md).toContain("- Pages scanned: 3 / Automated compliance rate: **71.4%**");
+    expect(md).toContain("- Pages scanned: 3 / Automated pass rate: **71.4%**");
     expect(md).toContain("- Elements by severity: Critical 3 · Serious 5 · Moderate 1 · Minor 0");
     expect(md).toContain("- Standards: WCAG 2.2 AA (axe-core v4.12.1 + custom rules)");
     expect(md).toContain("| Critical | Images must have alternate text (`image-alt`) | 3 | WCAG 1.1.1 |");
