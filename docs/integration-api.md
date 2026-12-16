@@ -181,7 +181,7 @@ key's user are visible; anything else is `404 scanNotFound`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `complianceRate` | number (0–100) | Automated pass rate, the same figure the A11Y Check report shows for automated checks. When reviewer judgments exist, the report leads with the combined pass rate instead. |
+| `complianceRate` | number (0–100) | Automated pass rate, the same figure the A11Y Check report shows for automated checks. The report's headline figure is the combined pass rate, which equals this value until reviewer judgments are entered. |
 | `scores` | object \| null | `automated`, `manual`, `combined` rates (0–100, each may be `null`). `null` for older scans. `manual` reflects reviewer input on the website and is usually 0 for API scans. |
 | `pageCount` / `scannedPageCount` | integer | Pages in the sample / pages actually scanned. |
 | `totalViolations` | integer | Number of distinct rules violated. |

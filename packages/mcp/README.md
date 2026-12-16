@@ -159,8 +159,8 @@ npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-
 ```text
 | Group | Runs | Measured | Runs with a violation | Automated pass rate (%) | Failed criteria | Violating elements | Needs review |
 |---|---|---|---|---|---|---|---|
-| baseline | 5 | 5 | 4 | 94.1 (82.4–100) | 1 (0–3) | 4 (0–11) | 0 (0–1) |
-| with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–2) | 0 (0–1) |
+| baseline | 5 | 5 | 4 | 94.1 (82.4–100) | 1 (0–3) | 4 (0–11) | 38 (37–39) |
+| with-guide | 5 | 4 | 1 | 100 (94.1–100) | 0 (0–1) | 0 (0–2) | 38 (37–39) |
 ```
 
 The figures above are made up for illustration. Values are the median (min–max). Paths after
