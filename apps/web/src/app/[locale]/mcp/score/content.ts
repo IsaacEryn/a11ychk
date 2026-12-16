@@ -13,7 +13,7 @@
 export const SCORE_GUIDE_PATH = "/mcp/score";
 
 /** 안내하는 @a11ychk/mcp 버전 — 버전이 다르면 검사 규칙이 달라 수치를 견줄 수 없어 고정해 쓰게 한다 */
-export const MCP_VERSION = "0.3.0";
+export const MCP_VERSION = "0.4.0";
 /** 그 버전이 고정해 쓰는 axe-core 버전(예시 출력의 마지막 줄) */
 export const AXE_VERSION = "4.12.1";
 

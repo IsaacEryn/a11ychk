@@ -232,7 +232,7 @@ Things to know when reading the figures:
   and `truncated` is `true`; pages that could not be opened are listed in `failedUrls`. If either is
   present, the figures do not cover the whole output.
 - **Versions must match to be comparable.** Rules change between versions. When several people
-  measure, pin the version, as in `npx -y @a11ychk/mcp@0.3.0`. Each `@a11ychk/mcp` version pins one
+  measure, pin the version, as in `npx -y @a11ychk/mcp@0.4.0`. Each `@a11ychk/mcp` version pins one
   exact axe-core version, so the same version always runs the same engine. Both versions are
   recorded in `tool` in the result.
 - These figures come from automated checks and do not settle whether a site conforms.
@@ -241,9 +241,9 @@ From a terminal, the same figures are available as a command. It does not go thr
 suits repeated runs from a script.
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out                    # a folder; JSON on stdout
-npx -y @a11ychk/mcp@0.3.0 score http://localhost:3000/   # a URL
-npx -y @a11ychk/mcp@0.3.0 score ./out --text             # human-readable summary
+npx -y @a11ychk/mcp@0.4.0 score ./out                    # a folder; JSON on stdout
+npx -y @a11ychk/mcp@0.4.0 score http://localhost:3000/   # a URL
+npx -y @a11ychk/mcp@0.4.0 score ./out --text             # human-readable summary
 ```
 
 You can give several targets, mixing folders, HTML files, and URLs, up to 100 pages per run.
@@ -263,8 +263,8 @@ and range of each figure. It does not scan anything. It only reads the JSON that
 so no browser is needed.
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out > runs/baseline/run1.json    # score each output and keep the file
-npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text --lang en
+npx -y @a11ychk/mcp@0.4.0 score ./out > runs/baseline/run1.json    # score each output and keep the file
+npx -y @a11ychk/mcp@0.4.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text --lang en
 ```
 
 ```text

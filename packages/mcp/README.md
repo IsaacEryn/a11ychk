@@ -130,15 +130,15 @@ rather than fix guides. The `score_*` tools run the same audit as `scan_*` and r
 `pageRate` is `null` for checkpoints that were not judged automatically: no automated rule exists,
 or the rules cover the checkpoint only partly and a person still has to check. Each call treats its
 pages as one site, so score unrelated outputs separately; a URL given twice is scored once. Pin
-the version when several people measure (`npx -y @a11ychk/mcp@0.3.0`); rules change between
+the version when several people measure (`npx -y @a11ychk/mcp@0.4.0`); rules change between
 releases. Each release pins one exact axe-core version, so the same `@a11ychk/mcp` version always
 runs the same engine.
 
 The same figures are available from a terminal, without a model in the loop:
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out            # JSON on stdout
-npx -y @a11ychk/mcp@0.3.0 score ./out --text     # human-readable summary
+npx -y @a11ychk/mcp@0.4.0 score ./out            # JSON on stdout
+npx -y @a11ychk/mcp@0.4.0 score ./out --text     # human-readable summary
 ```
 
 Targets can be folders, HTML files, or URLs (up to 100 pages per run). Progress and errors go to
@@ -152,8 +152,8 @@ another mistakes chance for a real difference. Generate each condition several t
 output with `score`, and hand the JSON files to `summarize`:
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out > runs/baseline/run1.json
-npx -y @a11ychk/mcp@0.3.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text --lang en
+npx -y @a11ychk/mcp@0.4.0 score ./out > runs/baseline/run1.json
+npx -y @a11ychk/mcp@0.4.0 summarize --group baseline runs/baseline --group with-guide runs/with-guide --text --lang en
 ```
 
 ```text

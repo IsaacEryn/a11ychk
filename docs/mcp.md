@@ -197,16 +197,16 @@ axe 모범 사례 규칙은 준수율·위반 집계에서 빼고 권고로만 �
 - **다 재지 못한 수치는 표시가 붙습니다.** 대상이 상한을 넘으면 앞부분만 재고 `truncated`를 `true`로,
   열지 못한 페이지는 `failedUrls`에 싣습니다. 둘 중 하나라도 있으면 결과물 전체의 수치가 아닙니다.
 - **버전이 같아야 견줄 수 있습니다.** 규칙은 버전마다 달라집니다. 여러 사람이 재려면
-  `npx -y @a11ychk/mcp@0.3.0`처럼 버전을 고정하세요. 검사 엔진(axe-core)은 `@a11ychk/mcp` 버전마다 한 버전으로
+  `npx -y @a11ychk/mcp@0.4.0`처럼 버전을 고정하세요. 검사 엔진(axe-core)은 `@a11ychk/mcp` 버전마다 한 버전으로
   고정돼 있어 버전이 같으면 엔진도 같습니다. 결과의 `tool`에 두 버전이 함께 실립니다.
 - 자동 검사로 낸 수치이며 준수 여부를 확정하지 않습니다.
 
 터미널에서는 같은 수치를 명령으로 받습니다. 모델을 거치지 않아 스크립트로 여러 번 돌리기 좋습니다.
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out                    # 폴더 — JSON을 표준 출력으로
-npx -y @a11ychk/mcp@0.3.0 score http://localhost:3000/   # URL
-npx -y @a11ychk/mcp@0.3.0 score ./out --text             # 사람이 읽는 요약
+npx -y @a11ychk/mcp@0.4.0 score ./out                    # 폴더 — JSON을 표준 출력으로
+npx -y @a11ychk/mcp@0.4.0 score http://localhost:3000/   # URL
+npx -y @a11ychk/mcp@0.4.0 score ./out --text             # 사람이 읽는 요약
 ```
 
 대상은 폴더·HTML 파일·URL을 섞어 여러 개 줄 수 있고 한 번에 100쪽까지 받습니다. 진행 상황과 오류는 표준 오류로
@@ -222,8 +222,8 @@ AI 코딩 도구가 만든 결과물은 만들 때마다 달라집니다. 한 �
 브라우저가 필요 없습니다.
 
 ```bash
-npx -y @a11ychk/mcp@0.3.0 score ./out > runs/baseline/run1.json    # 결과물마다 재어 파일로 남김
-npx -y @a11ychk/mcp@0.3.0 summarize --group "지침 없음" runs/baseline --group "지침 있음" runs/with-guide --text
+npx -y @a11ychk/mcp@0.4.0 score ./out > runs/baseline/run1.json    # 결과물마다 재어 파일로 남김
+npx -y @a11ychk/mcp@0.4.0 summarize --group "지침 없음" runs/baseline --group "지침 있음" runs/with-guide --text
 ```
 
 ```text
