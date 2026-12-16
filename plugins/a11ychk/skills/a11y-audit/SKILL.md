@@ -1,6 +1,6 @@
 ---
 name: a11y-audit
-description: 웹 페이지 접근성 감사 — 검사→수정→재검사 루프. Scan pages for accessibility violations (WCAG 2.2 AA + KWCAG 2.2), fix them using per-violation Korean remediation guides, and re-scan to verify. Use for "접근성 검사", "웹접근성 감사", "accessibility audit", "fix a11y issues", especially on localhost dev servers before deploy.
+description: 웹 페이지 접근성 감사 — 검사→수정→재검사 루프. Scan pages for accessibility violations (WCAG 2.2 AA + KWCAG 2.2), fix them using per-violation remediation guides (English or Korean), and re-scan to verify. Use for "접근성 검사", "웹접근성 감사", "accessibility audit", "fix a11y issues", especially on localhost dev servers before deploy.
 argument-hint: "[검사할 URL — 예: http://localhost:3000]"
 ---
 
@@ -11,6 +11,10 @@ a11ychk MCP 서버의 도구로 페이지를 검사하고, 위반을 코드에�
 localhost 개발 서버가 가장 흔한 대상이다).
 
 응답 언어는 사용자의 언어를 따른다. 아래 절차의 보고 형식은 유지하되 문구는 번역한다.
+사용자가 영어로 일하면 모든 a11ychk 도구 호출에 `lang: "en"`을 넘긴다 — 결과·개선 가이드·진단문이
+영어로 오고, 결과 텍스트는 WCAG 2.2 기준으로만 읽힌다(기본은 한국어). MCP 서버 설정의 `env`에
+`A11YCHK_LANG=en`이 있으면 `lang`을 넘기지 않아도 영어가 기본이다. 한국어 사용자면 넘기지 않아도 된다.
+검사 브라우저의 언어도 `lang`을 따른다(en은 en-US, 그 밖은 ko-KR).
 
 ## 절차
 
@@ -19,7 +23,7 @@ localhost 개발 서버가 가장 흔한 대상이다).
 2. **1차 검사** — `scan_page`(1개) 또는 `scan_pages`(여러 개). 결과에서 구분할 것:
    - `violations` = WCAG 성공기준 위반 (준수율에 반영)
    - 모범 사례 권고 = 위반이 아니다. 수정을 제안하되 준수율·심각도 서사에 섞지 말 것.
-3. **수정** — 각 위반의 `guide` 필드가 한국어 수정 지침이다. 지침대로 소스 코드를
+3. **수정** — 각 위반의 `guide` 필드가 수정 지침이다(`lang`에 따라 한국어 또는 영어). 지침대로 소스 코드를
    수정한다. 우선순위: critical·serious → 영향 노드 수 많은 규칙 순.
    수정할 수 없는 것(제3자 위젯·외부 iframe 등)은 "수정 불가"로 분류하고 이유를 남긴다.
 4. **재검사** — 같은 페이지를 다시 검사해 준수율 변화와 잔여 위반을 확인한다.

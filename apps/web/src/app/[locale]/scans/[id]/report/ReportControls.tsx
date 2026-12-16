@@ -3,9 +3,10 @@
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { savePublicView } from "@/lib/actions";
 import { PdfButton } from "./PdfButton";
+import { pdfFollowsScreen, pdfStdQuery, pdfViewQuery, stdQueryValue, type ReportStd, stdNoticeVisible } from "./reportFilter";
 
 type View = "all" | "auto" | "done" | "issues";
-type Std = "both" | "wcag" | "kwcag";
+type Std = ReportStd;
 
 /**
  * 보고서 출력 범위(view)·표시 표준(std) 제어 — 클라이언트 상태로만 동작한다.
@@ -20,6 +21,9 @@ export function ReportControls({
   scanId,
   initialView,
   initialStd,
+  initialViewChosen,
+  initialStdChosen,
+  defaultStd,
   preferred,
   hasWcag,
   pdfBase,
@@ -34,6 +38,11 @@ export function ReportControls({
   scanId: string;
   initialView: View;
   initialStd: Std;
+  /** 주소에 view·std가 있었는지 — 소유자가 고른 값이면 PDF도 그 값을 따른다(고르지 않았으면 PDF는 예전과 같다) */
+  initialViewChosen: boolean;
+  initialStdChosen: boolean;
+  /** 이 언어의 기본 표시 표준(en=wcag, ko=both) — 토글이 이 값이면 주소의 std를 지운다 */
+  defaultStd: Std;
   preferred: "wcag" | "kwcag";
   hasWcag: boolean;
   /** PDF 링크 기본 경로 조각 — 상태에 따라 쿼리를 붙여 완성 */
@@ -61,6 +70,10 @@ export function ReportControls({
   // 블라인드 판정 모드 — 자동 결과를 가린 채 판정 기입(판정자 편향 완화). 화면 전용
   // 클라이언트 상태: URL·공개 보기 저장·PDF에 반영하지 않는다.
   const [blind, setBlind] = useState(false);
+  // 소유자가 출력 범위·표준을 직접 골랐는지 — PDF 링크에 그 값을 붙일지 정한다
+  const [viewChosen, setViewChosen] = useState(initialViewChosen);
+  const [stdChosen, setStdChosen] = useState(initialStdChosen);
+  const stdNoticeShown = stdNoticeVisible(std, defaultStd, hasWcag);
   const [saveState, saveAction, saving] = useActionState(savePublicView, {} as Awaited<ReturnType<typeof savePublicView>>);
 
   // 판정 워크플로의 "다음 미판정" 이동이 숨은 행을 만나면 전체 보기로 전환 요청을 보낸다.
@@ -93,17 +106,20 @@ export function ReportControls({
     const url = new URL(window.location.href);
     if (nextView === "all") url.searchParams.delete("view");
     else url.searchParams.set("view", nextView);
-    if (!hasWcag || nextStd === "both") url.searchParams.delete("std");
-    else url.searchParams.set("std", nextStd);
+    const stdValue = stdQueryValue(nextStd, defaultStd, hasWcag);
+    if (stdValue === null) url.searchParams.delete("std");
+    else url.searchParams.set("std", stdValue);
     window.history.replaceState(null, "", url.toString());
   };
 
   const onView = (next: View) => {
     setView(next);
+    setViewChosen(true);
     syncUrl(next, std);
   };
   const onStd = (next: Std) => {
     setStd(next);
+    setStdChosen(true);
     syncUrl(view, next);
   };
   /** 블라인드 켜기 시 출력 범위를 '전체'로 강제 — 상태별 행 필터링 자체가 자동 결과를 누설하므로 */
@@ -113,10 +129,14 @@ export function ReportControls({
     if (next && view !== "all") onView("all");
   };
 
+  // 한국어: view·std는 소유자가 고른 경우에만 붙는다 — 고르지 않고 받는 PDF는 공유 보기 저장값을 따른다(예전과 같다).
+  // 영어: 화면 값을 늘 붙여 화면과 PDF가 같은 표준·범위를 보인다(pdfFollowsScreen)
+  const followScreen = pdfFollowsScreen(defaultStd);
   const pdfHref =
-    `/api/scans/${pdfBase.scanId}/pdf?view=${view}&lang=${pdfBase.locale}` +
+    `/api/scans/${pdfBase.scanId}/pdf?lang=${pdfBase.locale}` +
+    pdfViewQuery(view, viewChosen || followScreen) +
     (pdfBase.compareParam ? `&compare=${pdfBase.compareParam}` : "") +
-    (std !== "both" ? `&std=${std}` : `&pref=${preferred}`);
+    pdfStdQuery(std, defaultStd, preferred, stdChosen || followScreen, hasWcag);
 
   const viewOpts: { value: View; label: string }[] = [
     { value: "all", label: labels.view.all },
@@ -190,10 +210,11 @@ export function ReportControls({
         </p>
       )}
       {/* 표시 상태 안내 — 활성 항목을 한 박스로 (인쇄·PDF 포함, 문단 누적 방지) */}
-      {(view !== "all" || (hasWcag && std !== "both")) && (
+      {/* 표준 안내는 언어 기본값과 다른 보기일 때만 — en 기본 wcag 보기에서 'KWCAG까지 보려면' 안내가 늘 뜨지 않게 */}
+      {(view !== "all" || stdNoticeShown) && (
         <p role="note" className="mb-6 border-l-[3px] border-[var(--color-mark)] bg-[var(--color-warn-tint)] px-4 py-3 text-sm font-medium">
           {view !== "all" && <span className="block">{labels.viewNotice[view]}</span>}
-          {hasWcag && std !== "both" && <span className="block">{labels.stdNotice[std]}</span>}
+          {stdNoticeShown && <span className="block">{labels.stdNotice[std as "wcag" | "kwcag"]}</span>}
         </p>
       )}
 

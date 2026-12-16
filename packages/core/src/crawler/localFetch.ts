@@ -10,6 +10,7 @@
  * UTF-8 원문 Location 해독, http(s)만 허용, 최종 주소가 res.url)은 undici의 자동 추적과 맞춘다.
  */
 import { fetch as undiciFetch } from "undici";
+import { coreMessage } from "../catalog/diagnostics";
 
 const MAX_REDIRECTS = 20;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -23,20 +24,21 @@ function decodeLocation(value: string): string {
   return value;
 }
 
-export async function localFetch(rawUrl: string): Promise<Response> {
+/** headers는 hop마다 같이 보낸다(표본 수집의 Accept-Language 등, crawlerHeadersFor) */
+export async function localFetch(rawUrl: string, init: { headers?: Record<string, string> } = {}): Promise<Response> {
   let current = rawUrl;
   for (let hop = 0; ; hop++) {
-    const res = (await undiciFetch(current, { redirect: "manual" })) as unknown as Response;
+    const res = (await undiciFetch(current, { redirect: "manual", headers: init.headers })) as unknown as Response;
     const location = res.headers.get("location");
     if (!REDIRECT_STATUSES.has(res.status) || location === null) return res;
     // 본문은 쓰지 않는다 — 소켓을 붙잡지 않도록 버린다
     await res.body?.cancel();
-    if (hop >= MAX_REDIRECTS) throw new TypeError(`리다이렉트가 ${MAX_REDIRECTS}번을 넘었습니다: ${rawUrl}`);
+    if (hop >= MAX_REDIRECTS) throw new TypeError(coreMessage("tooManyRedirects", { count: MAX_REDIRECTS, url: rawUrl }));
     const next = new URL(decodeLocation(location), current);
     if (next.protocol !== "http:" && next.protocol !== "https:") {
-      throw new TypeError(`http(s)가 아닌 주소로 리다이렉트합니다: ${next.protocol}`);
+      throw new TypeError(coreMessage("redirectBadScheme", { scheme: next.protocol }));
     }
-    if (!URL.canParse(next.href)) throw new TypeError(`다시 해석되지 않는 주소로 리다이렉트합니다: ${next.href}`);
+    if (!URL.canParse(next.href)) throw new TypeError(coreMessage("redirectUnparsable", { url: next.href }));
     current = next.href;
   }
 }

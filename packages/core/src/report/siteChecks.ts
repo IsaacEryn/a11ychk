@@ -3,6 +3,7 @@
  * 단일 페이지 도구가 못 하는 성공기준을 판정한다. 순수 함수.
  */
 import type { FindingNode, PageSignature, SiteCheckOutcome } from "../types";
+import { diagnose } from "../catalog/diagnostics";
 
 function node(html: string, summary: string): FindingNode {
   return { selector: "site", html, failureSummary: summary };
@@ -73,7 +74,7 @@ export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome
       ruleId: "a11ychk:page-title-unique",
       outcome: "failed",
       count: titles.length,
-      nodes: [node(`<title>${titles[0]}</title>`, `표본 ${titles.length}개 페이지의 제목이 모두 "${titles[0]}"로 동일합니다.`)],
+      nodes: [node(`<title>${titles[0]}</title>`, diagnose("pageTitleSame", { count: titles.length, title: titles[0]! }))],
     });
   }
 
@@ -93,7 +94,7 @@ export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome
             ruleId: "a11ychk:consistent-navigation",
             outcome: "review",
             count: withNav.length,
-            nodes: [node("<nav>", "페이지마다 주 내비게이션의 링크 순서가 다릅니다. 의도된 것인지 직접 확인하세요.")],
+            nodes: [node("<nav>", diagnose("navOrderDiffers"))],
           }
         : { ruleId: "a11ychk:consistent-navigation", outcome: "passed", count: 0, nodes: [] },
     );
@@ -110,7 +111,7 @@ export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome
       ruleId: "a11ychk:multiple-ways",
       outcome: "failed",
       count: signatures.length,
-      nodes: [node("<body>", "내비게이션 외에 검색 기능이나 사이트맵을 찾지 못했습니다. 페이지를 찾는 방법을 2가지 이상 제공하세요.")],
+      nodes: [node("<body>", diagnose("multipleWaysMissing"))],
     });
   }
 

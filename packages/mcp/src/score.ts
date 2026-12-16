@@ -9,8 +9,10 @@
 import {
   AXE_VERSION,
   KWCAG_BY_SLUG,
+  WCAG_BY_ID,
   aggregateScan,
   automatedComplianceRate,
+  browserLocaleFor,
   kwcagNoLabel,
   kwcagPageRates,
   kwcagRateApplicable,
@@ -26,6 +28,7 @@ import {
 } from "@a11ychk/core";
 import { launchBrowser } from "./browser";
 import { planTargets } from "./targets";
+import { localizeFailedUrls } from "./messages";
 
 type Lang = "ko" | "en";
 
@@ -56,8 +59,8 @@ export interface ScoreResult {
     /** 항목별 페이지 준수율(0~100). 자동으로 판정하지 않은 항목과 검사한 페이지가 없을 때는 null */
     pageRate: number | null;
   }[];
-  /** WCAG 2.2 A·AA 성공기준별 판정 */
-  wcag: { sc: string; outcome: WcagOutcome; violationNodes: number }[];
+  /** WCAG 2.2 A·AA 성공기준별 판정. name은 요청 언어, level은 A 또는 AA */
+  wcag: { sc: string; name: string; level: string; outcome: WcagOutcome; violationNodes: number }[];
 }
 
 export interface ScoreInput {
@@ -73,13 +76,15 @@ export interface ScoreInput {
 export function buildScore({
   pages,
   summary,
-  failedUrls,
+  failedUrls: failedUrlsRaw,
   siteLevelChecks,
   truncated,
   version,
   lang,
 }: ScoreInput): ScoreResult {
   const scanned = pages.length;
+  // 검사하지 못한 사유는 core 오류 문장(한국어) — 영어 요청이면 영어로 옮긴다
+  const failedUrls = localizeFailedUrls(failedUrlsRaw, lang);
   const rates = kwcagPageRates(summary.kwcagMatrix, pagesByRuleOf(pages), scanned);
   const automated = summary.scores?.automated;
 
@@ -122,8 +127,41 @@ export function buildScore({
           }
         : null,
     kwcag,
-    wcag: summary.wcagMatrix.map((row) => ({ sc: row.scId, outcome: row.outcome, violationNodes: row.violationCount })),
+    wcag: summary.wcagMatrix.map((row) => {
+      const criterion = WCAG_BY_ID.get(row.scId);
+      return {
+        sc: row.scId,
+        name: criterion ? pickLocale(criterion.name, lang) : row.scId,
+        level: criterion?.level ?? "?",
+        outcome: row.outcome,
+        violationNodes: row.violationCount,
+      };
+    }),
   };
+}
+
+/**
+ * 영어 텍스트의 WCAG 2.2 성공기준 절 — 위반한 기준(번호·이름·수준·위반 요소 수)과 나머지 기준의 개수.
+ * 자동으로 판정하지 않은 기준(자동 규칙이 없거나 확인이 필요한 것)은 사람이 확인할 기준으로 센다.
+ */
+function wcagSectionEn(wcag: ScoreResult["wcag"]): string[] {
+  const failed = wcag.filter((w) => w.outcome === "failed");
+  const count = (outcomes: WcagOutcome[]) => wcag.filter((w) => outcomes.includes(w.outcome)).length;
+  const noun = (n: number) => (n === 1 ? "criterion" : "criteria");
+  const lines = ["", "WCAG 2.2 success criteria:"];
+  lines.push(`Failed (${failed.length}):`);
+  for (const w of failed) {
+    lines.push(`- ${w.sc} ${w.name} (Level ${w.level}) — ${w.violationNodes} ${w.violationNodes === 1 ? "element" : "elements"}`);
+  }
+  if (failed.length === 0) lines.push("- none");
+  const passed = count(["passed"]);
+  const notPresent = count(["notPresent"]);
+  const person = count(["cannotTell", "notChecked"]);
+  lines.push("");
+  // 첫 줄의 "N passed"는 해당 콘텐츠가 없는 기준까지 센 값이라, 둘로 나눠 그 수와 맞춰 보인다
+  lines.push(`Passed: ${passed + notPresent} ${noun(passed + notPresent)} (${passed} automatically, ${notPresent} with no applicable content)`);
+  lines.push(`Not judged automatically, so a person must check: ${person} ${noun(person)}`);
+  return lines;
 }
 
 export function renderScoreText(r: ScoreResult, lang: Lang): string {
@@ -158,39 +196,32 @@ export function renderScoreText(r: ScoreResult, lang: Lang): string {
       );
     }
 
-    const rated = r.kwcag.filter((k) => k.pageRate !== null);
-    lines.push("");
-    lines.push(
-      L(
-        "KWCAG 항목별 페이지 준수율(자동으로 판정한 항목만, 위반이 없는 페이지 ÷ 검사 페이지):",
-        "KWCAG page compliance by checkpoint (automatically judged only; pages without a violation ÷ pages scanned):",
-      ),
-    );
-    for (const k of rated) {
-      const violated =
-        k.violatedPages > 0
-          ? L(` — 위반 ${k.violatedPages}쪽`, ` — violated on ${k.violatedPages} ${k.violatedPages === 1 ? "page" : "pages"}`)
-          : "";
-      // 이름은 이미 요청 언어로 골라 실었으므로 번호 레이블만 core에서 가져온다
-      lines.push(`- ${kwcagNoLabel(k, lang)} ${k.name} (${k.ksNo}): ${k.pageRate}%${violated}`);
-    }
-    if (rated.length === 0) lines.push(L("- 없음", "- none"));
+    // 영어 텍스트는 WCAG 2.2 성공기준으로만 읽히게 KWCAG 절 대신 성공기준 절을 낸다.
+    // KWCAG 항목별 수치는 structuredContent.kwcag에 그대로 있다. 아래 else 쪽은 한국어 전용이다
+    if (lang === "en") {
+      lines.push(...wcagSectionEn(r.wcag));
+    } else {
+      const rated = r.kwcag.filter((k) => k.pageRate !== null);
+      lines.push("");
+      lines.push("KWCAG 항목별 페이지 준수율(자동으로 판정한 항목만, 위반이 없는 페이지 ÷ 검사 페이지):");
+      for (const k of rated) {
+        const violated = k.violatedPages > 0 ? ` — 위반 ${k.violatedPages}쪽` : "";
+        // 이름은 이미 요청 언어로 골라 실었으므로 번호 레이블만 core에서 가져온다
+        lines.push(`- ${kwcagNoLabel(k, lang)} ${k.name} (${k.ksNo}): ${k.pageRate}%${violated}`);
+      }
+      if (rated.length === 0) lines.push("- 없음");
 
-    // 비율이 빈 까닭은 셋이다 — 섞어 세면 '확인이 필요한 항목'이 실제보다 많아 보인다
-    const unrated = r.kwcag.filter((k) => k.pageRate === null);
-    const notApplicable = unrated.filter((k) => k.status === "not-applicable").length;
-    const noRule = unrated.filter((k) => k.status !== "not-applicable" && k.autoCoverage === "none").length;
-    const needsPerson = unrated.length - notApplicable - noRule;
-    lines.push("");
-    lines.push(L("비율을 내지 않은 항목:", "Checkpoints without a rate:"));
-    lines.push(L(`- 자동 규칙이 없는 항목: ${noRule}개`, `- No automated rule: ${noRule}`));
-    lines.push(L(`- 해당하는 콘텐츠가 없는 항목: ${notApplicable}개`, `- No applicable content: ${notApplicable}`));
-    lines.push(
-      L(
-        `- 위반이 나오지 않았지만 사람이 확인해야 하는 항목: ${needsPerson}개`,
-        `- No violation found, but a person must still check: ${needsPerson}`,
-      ),
-    );
+      // 비율이 빈 까닭은 셋이다 — 섞어 세면 '확인이 필요한 항목'이 실제보다 많아 보인다
+      const unrated = r.kwcag.filter((k) => k.pageRate === null);
+      const notApplicable = unrated.filter((k) => k.status === "not-applicable").length;
+      const noRule = unrated.filter((k) => k.status !== "not-applicable" && k.autoCoverage === "none").length;
+      const needsPerson = unrated.length - notApplicable - noRule;
+      lines.push("");
+      lines.push("비율을 내지 않은 항목:");
+      lines.push(`- 자동 규칙이 없는 항목: ${noRule}개`);
+      lines.push(`- 해당하는 콘텐츠가 없는 항목: ${notApplicable}개`);
+      lines.push(`- 위반이 나오지 않았지만 사람이 확인해야 하는 항목: ${needsPerson}개`);
+    }
 
     if (r.siteLevelChecks) {
       lines.push("");
@@ -246,6 +277,8 @@ export async function runScoreTool(urls: string[], options: ScoreRunOptions): Pr
   const { pages, failedUrls, signatures } = await scanUrls(plan.targets, {
     launch: launchBrowser,
     maxUrls,
+    // 검사 브라우저의 언어를 요청 언어에 맞춘다 — 언어를 협상하는 사이트가 같은 언어판으로 열린다(ko는 예전 ko-KR 그대로)
+    locale: browserLocaleFor(lang),
     onResult: (url) => {
       done += 1;
       onProgress?.(done, total, url);

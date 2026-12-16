@@ -1,16 +1,18 @@
 # A11y Check — GitHub Action
-# PR·배포 파이프라인에서 지정 페이지의 자동 접근성 검사(WCAG 2.2 + KWCAG 2.2)를
-# 실행한다. 결과는 스텝 요약(Markdown)으로 남고, fail-on 기준 초과 시 잡이 실패한다.
+# Runs an automated accessibility scan (WCAG 2.2 + KWCAG 2.2) on the pages you list, from a PR or
+# deploy pipeline. The result is written to the step summary (Markdown), and the job fails when
+# the fail-on threshold is exceeded.
 #
-# 사용 예:
+# Example:
 #   - uses: IsaacEryn/a11ychk@v1
 #     with:
 #       urls: |
 #         https://example.com/
 #         https://example.com/login
 #       fail-on: serious
+#       lang: en
 name: "A11y Check"
-description: "Automated web accessibility scan (WCAG 2.2 AA + KWCAG 2.2) — axe-core plus custom rules, Korean-first reports"
+description: "Automated web accessibility scan (WCAG 2.2 AA + KWCAG 2.2) — axe-core plus custom rules, with the report in Korean or English"
 author: "A11y Check (a11ychk.com)"
 branding:
   icon: "check-circle"
@@ -18,25 +20,29 @@ branding:
 
 inputs:
   urls:
-    description: "검사할 페이지 URL 목록 (줄바꿈 또는 쉼표 구분, 최대 20개)"
+    description: "Page URLs to scan, separated by newlines or commas (up to 20)"
     required: true
   fail-on:
-    description: "잡을 실패시킬 위반 기준: any(모든 위반) | serious(심각 이상, 기본) | critical(치명적만) | none(보고만)"
+    description: "Violation level that fails the job: any (every violation) | serious (serious and above, default) | critical (critical only) | none (report only)"
     required: false
     default: "serious"
+  lang:
+    description: "Language of the step summary and log messages: ko (default) | en"
+    required: false
+    default: "ko"
 
 outputs:
   compliance-rate:
-    description: "자동 검사 준수율 (%) — WCAG 성공기준 기준, 모범 사례 권고는 제외"
+    description: "Automated compliance rate (%) — based on WCAG success criteria, best-practice advisories excluded"
     value: ${{ steps.scan.outputs.compliance-rate }}
   violation-nodes:
-    description: "위반 요소 수 (전체 페이지 합산, 권고 제외)"
+    description: "Number of violating elements (summed over all pages, advisories excluded)"
     value: ${{ steps.scan.outputs.violation-nodes }}
   violation-rules:
-    description: "위반 규칙 수 (권고 제외)"
+    description: "Number of violated rules (advisories excluded)"
     value: ${{ steps.scan.outputs.violation-rules }}
   advisory-rules:
-    description: "모범 사례 권고 규칙 수 — 준수율·실패 판정에는 넣지 않는다"
+    description: "Number of best-practice advisory rules — not counted in the compliance rate or the failure gate"
     value: ${{ steps.scan.outputs.advisory-rules }}
 
 # 모든 스텝은 action/ 안에서 돈다. 이 저장소는 모노레포지만 action/은 workspaces에
@@ -91,6 +97,7 @@ runs:
       env:
         INPUT_URLS: ${{ inputs.urls }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_LANG: ${{ inputs.lang }}
       run: |
         npx esbuild run.ts --bundle --platform=node --format=esm \
           --external:playwright --external:axe-core --external:undici --external:parse5 \

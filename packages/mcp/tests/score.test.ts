@@ -63,8 +63,18 @@ describe("buildScore — 검사 결과에서 수치만 뽑는다", () => {
 
   it("WCAG 성공기준별 판정을 싣는다", () => {
     const { wcag } = buildScore(input);
-    expect(wcag.find((w) => w.sc === "1.1.1")).toEqual({ sc: "1.1.1", outcome: "failed", violationNodes: 1 });
-    expect(wcag.find((w) => w.sc === "3.1.1")).toEqual({ sc: "3.1.1", outcome: "passed", violationNodes: 0 });
+    expect(wcag.find((w) => w.sc === "1.1.1")).toEqual({ sc: "1.1.1", name: "비텍스트 콘텐츠", level: "A", outcome: "failed", violationNodes: 1 });
+    expect(wcag.find((w) => w.sc === "3.1.1")).toEqual({ sc: "3.1.1", name: "페이지 언어", level: "A", outcome: "passed", violationNodes: 0 });
+  });
+
+  it("영어로 요청하면 성공기준 이름을 영어로 싣는다", () => {
+    const { wcag } = buildScore({ ...input, lang: "en" });
+    expect(wcag.find((w) => w.sc === "1.4.3")).toMatchObject({ name: "Contrast (Minimum)", level: "AA" });
+  });
+
+  it("영어로 요청하면 성공기준 이름을 영어로 싣는다", () => {
+    const { wcag } = buildScore({ ...input, lang: "en" });
+    expect(wcag.find((w) => w.sc === "1.4.3")).toMatchObject({ name: "Contrast (Minimum)", level: "AA" });
   });
 
   it("검사 조건(도구 버전·axe 버전·페이지 수)을 함께 싣는다", () => {
@@ -173,6 +183,50 @@ describe("renderScoreText — 사람이 읽는 수치 요약", () => {
     const r = buildScore({ ...input, lang: "en" });
     const text = renderScoreText(r, "en");
     expect(text.split("\n")[0]).toBe(`Pages scanned: 2 / Automated compliance: ${r.automatedComplianceRate}%`);
-    expect(text).toContain("- Checkpoint 1 Appropriate alternative text (5.1.1): 50% — violated on 1 page");
+  });
+
+  describe("영어 텍스트는 WCAG 2.2 성공기준으로만 읽힌다", () => {
+    const en = () => renderScoreText(buildScore({ ...input, lang: "en" }), "en");
+
+    it("KWCAG와 한글이 없다", () => {
+      const text = en();
+      expect(text).not.toMatch(/KWCAG|Checkpoint/i);
+      expect(text).not.toMatch(/[ㄱ-ㆎ가-힣]/);
+    });
+
+    it("위반한 기준은 번호·이름·수준·위반 요소 수로, 나머지는 개수로 적는다", () => {
+      const text = en();
+      expect(text).toContain("WCAG 2.2 success criteria:");
+      expect(text).toContain("Failed (1):");
+      expect(text).toContain("- 1.1.1 Non-text Content (Level A) — 1 element");
+      const { wcag } = buildScore({ ...input, lang: "en" });
+      const n = (o: string[]) => wcag.filter((w) => o.includes(w.outcome)).length;
+      const noun = (count: number) => (count === 1 ? "criterion" : "criteria");
+      const passedAll = n(["passed", "notPresent"]);
+      expect(text).toContain(
+        `Passed: ${passedAll} ${noun(passedAll)} (${n(["passed"])} automatically, ${n(["notPresent"])} with no applicable content)`,
+      );
+      // 첫 줄 "Success criteria: N passed"와 같은 수여야 한다(해당 콘텐츠 없음도 통과로 센다)
+      expect(text).toMatch(new RegExp(`Success criteria: ${passedAll} passed`));
+      expect(text).toContain(`Not judged automatically, so a person must check: ${n(["cannotTell", "notChecked"])} criteria`);
+      // 위반 1개와 세 묶음이 55개 전체를 이룬다
+      expect(1 + n(["passed"]) + n(["notPresent"]) + n(["cannotTell", "notChecked"])).toBe(wcag.length);
+    });
+
+    it("위반한 기준이 없으면 없다고 적는다", () => {
+      const clean = [page("file:///out/a.html", [], ["html-has-lang"])];
+      const r = buildScore({ ...input, pages: clean, summary: aggregateScan(clean, "4.10.3"), lang: "en" });
+      expect(renderScoreText(r, "en")).toContain("Failed (0):\n- none");
+    });
+
+    it("structuredContent의 KWCAG 항목은 그대로 둔다", () => {
+      expect(buildScore({ ...input, lang: "en" }).kwcag).toHaveLength(33);
+    });
+
+    it("한국어 텍스트에는 WCAG 성공기준 절이 없고 KWCAG 절이 그대로 있다", () => {
+      const ko = renderScoreText(buildScore(input), "ko");
+      expect(ko).toContain("KWCAG 항목별 페이지 준수율");
+      expect(ko).not.toContain("success criteria:");
+    });
   });
 });

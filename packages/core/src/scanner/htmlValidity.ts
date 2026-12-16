@@ -14,6 +14,7 @@
  */
 import { parse, type ParserError } from "parse5";
 import type { Finding, FindingNode } from "../types";
+import { diagnose, type DiagnosisId } from "../catalog/diagnostics";
 
 export const MARKUP_VALIDITY_RULE = "a11ychk:markup-validity";
 export const DUPLICATE_ID_RULE = "a11ychk:duplicate-id";
@@ -48,14 +49,13 @@ const OPTIONAL_END_TAG = new Set([
   "thead", "tbody", "tfoot", "tr", "td", "th",
 ]);
 
-/** 구조 오류 코드 → 한국어 설명 (failureSummary) */
-const ERROR_MESSAGES: Record<string, string> = {
-  "duplicate-attribute": "같은 속성이 한 요소에 두 번 이상 선언되었습니다. 브라우저는 첫 값만 사용하므로 나머지는 무시됩니다.",
-  "eof-before-tag-name": "태그가 완성되지 않은 채 문서가 끝났습니다.",
-  "eof-in-tag": "태그 중간에 문서가 끝났습니다. 잘린 출력이 아닌지 확인하세요.",
-  "missing-end-tag-name": "이름 없는 닫는 태그(</>)입니다. 닫으려는 요소 이름을 지정하세요.",
-  "non-void-html-element-start-tag-with-trailing-solidus":
-    "빈 요소가 아닌 태그에 자기 닫음(/>)을 썼습니다. HTML에서는 무시되어 요소가 닫히지 않으므로 명시적 닫는 태그를 사용하세요.",
+/** 구조 오류 코드 → 진단문 틀 (catalog/diagnostics.ts — 출력 때 언어별로 바뀐다) */
+const ERROR_DIAGNOSES: Record<string, DiagnosisId> = {
+  "duplicate-attribute": "markupDuplicateAttribute",
+  "eof-before-tag-name": "markupEofBeforeTagName",
+  "eof-in-tag": "markupEofInTag",
+  "missing-end-tag-name": "markupMissingEndTagName",
+  "non-void-html-element-start-tag-with-trailing-solidus": "markupSelfClosingNonVoid",
 };
 
 export interface HtmlValidityResult {
@@ -166,13 +166,15 @@ export function checkHtmlValidity(rawHtml: string): HtmlValidityResult {
   const markupNodes: FindingNode[] = parseErrors.map((err) => ({
     selector: `${err.startLine}:${err.startCol}`,
     html: excerptAt(lines, err.startLine),
-    failureSummary: ERROR_MESSAGES[err.code] ?? `마크업 구조 오류(${err.code})가 있습니다.`,
+    failureSummary: ERROR_DIAGNOSES[err.code]
+      ? diagnose(ERROR_DIAGNOSES[err.code]!)
+      : diagnose("markupOther", { code: err.code }),
   }));
   for (const el of unclosed) {
     markupNodes.push({
       selector: `${el.line}:${el.col}`,
       html: excerptAt(lines, el.line),
-      failureSummary: `<${el.tagName}> 요소의 닫는 태그가 없습니다. 닫는 태그를 누락했거나 태그 중첩 순서가 잘못되어 조기에 닫힌 것입니다.`,
+      failureSummary: diagnose("markupUnclosed", { tag: el.tagName }),
     });
   }
   if (markupNodes.length > 0) {
@@ -189,7 +191,7 @@ export function checkHtmlValidity(rawHtml: string): HtmlValidityResult {
     dupNodes.push({
       selector: locs.map((l) => `${l.line}:${l.col}`).join(", "),
       html: excerptAt(lines, locs[1]!.line),
-      failureSummary: `id "${id}"가 문서에서 ${locs.length}회 사용되었습니다. id는 문서 안에서 고유해야 합니다.`,
+      failureSummary: diagnose("duplicateId", { id, count: locs.length }),
     });
   }
   if (dupNodes.length > 0) violations.push(finding(DUPLICATE_ID_RULE, dupNodes));

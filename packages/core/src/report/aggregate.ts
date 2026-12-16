@@ -16,7 +16,7 @@ import type {
   WcagOutcome,
 } from "../types";
 import type { RuleCatalogEntry } from "../types";
-import { getRuleEntry } from "../catalog/rules";
+import { getRuleEntry, isWcag22OnlyAdvisory, wcag22Criteria } from "../catalog/rules";
 import { deriveWcagReviewsFromKwcag } from "../manual/manualChecks";
 import { KWCAG_ITEMS } from "../catalog/kwcag";
 import { criteriaForTarget, type WcagLevel } from "../catalog/wcag";
@@ -171,12 +171,14 @@ export function aggregateScan(
   });
 
   // ── WCAG 2.2 성공기준(SC) 매트릭스 (WCAG-EM 2.0 Step 4) ──
+  // 매핑은 WCAG 2.2 기준(wcag22Criteria) — 폐기된 4.1.1은 세지 않고, axe가 4.1.2로 옮긴
+  // duplicate-id-aria는 4.1.2로 센다. 이미 저장된 검사의 매트릭스는 다시 계산하지 않는다.
   const {
     fail: scFail,
     pass: scPass,
     review: scReview,
     reviewRules: scReviewRules,
-  } = foldByCriterion((id) => entryOf(id).wcag, false);
+  } = foldByCriterion((id) => wcag22Criteria(entryOf(id)), false);
 
   const wcagMatrix: WcagMatrixRow[] = criteriaForTarget(options.conformanceTarget ?? "AA").map((c) => {
     const fail = scFail.get(c.id);
@@ -241,15 +243,38 @@ export function automatedComplianceRate(summary: Pick<ScanSummary, "scores" | "c
  * 규칙 목록을 적합성 위반과 모범 사례 권고로 나눈다.
  * 세 진입점이 각자 같은 필터를 적어 두던 것을 하나로 모은 것.
  */
-export function partitionAdvisory<T extends { ruleId: string }>(
+export function partitionAdvisory<T extends { ruleId: string; entry?: Pick<RuleCatalogEntry, "wcag" | "wcag22"> }>(
   summary: Pick<ScanSummary, "bestPractice">,
   rules: T[],
+  opts: { wcag22Only?: boolean } = {},
 ): { violations: T[]; advisory: T[] } {
   const ids = new Set((summary.bestPractice ?? []).map((b) => b.ruleId));
+  // WCAG 2.2로만 읽는 출력(영어)은 폐기된 4.1.1만 걸린 규칙도 권고로 돌린다. 한국어는 예전 그대로
+  const isAdvisory = (r: T) =>
+    ids.has(r.ruleId) || (opts.wcag22Only === true && isWcag22OnlyAdvisory(r.entry ?? getRuleEntry(r.ruleId)));
   return {
-    violations: rules.filter((r) => !ids.has(r.ruleId)),
-    advisory: rules.filter((r) => ids.has(r.ruleId)),
+    violations: rules.filter((r) => !isAdvisory(r)),
+    advisory: rules.filter((r) => isAdvisory(r)),
   };
+}
+
+/**
+ * 보여 줄 모범 사례 권고 목록. 기본(한국어)은 저장된 summary.bestPractice 그대로다.
+ * wcag22Only(WCAG 2.2로만 읽는 영어 출력)는 폐기된 4.1.1만 걸린 규칙(마크업 오류·id 중복)을 더한다 —
+ * 이 규칙들은 KWCAG에서는 위반이라 저장된 목록에는 없다. 옛 검사에도 같은 규칙으로 적용된다(저장값은 그대로).
+ */
+export function bestPracticeFor(
+  summary: Pick<ScanSummary, "bestPractice" | "byRule">,
+  opts: { wcag22Only?: boolean } = {},
+): { ruleId: string; count: number }[] {
+  const stored = summary.bestPractice ?? [];
+  if (!opts.wcag22Only) return stored;
+  const ids = new Set(stored.map((b) => b.ruleId));
+  const extra = Object.entries(summary.byRule ?? {})
+    .filter(([id, count]) => count > 0 && !ids.has(id) && isWcag22OnlyAdvisory(getRuleEntry(id)))
+    .map(([ruleId, count]) => ({ ruleId, count }));
+  if (extra.length === 0) return stored;
+  return [...stored, ...extra].sort((a, b) => b.count - a.count || a.ruleId.localeCompare(b.ruleId));
 }
 
 /** passed/failed 카운트로 준수율 breakdown 생성 */

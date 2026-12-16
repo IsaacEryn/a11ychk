@@ -12,7 +12,7 @@ const { version } = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"
  * 릴리스 때 package.json만 올리면 문서가 옛 버전을 안내하게 된다. 이 시험이 그 어긋남을 잡는다.
  * CHANGELOG는 지난 버전을 적는 문서라 보지 않는다.
  */
-const DOCS = ["docs/mcp-agent-setup.md", "docs/mcp.md", "packages/mcp/README.md"];
+const DOCS = ["docs/mcp-agent-setup.md", "docs/mcp.md", "docs/mcp.en.md", "packages/mcp/README.md"];
 
 const PINNED = /@a11ychk\/mcp@(\d+\.\d+\.\d+)/g;
 

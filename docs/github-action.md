@@ -1,5 +1,7 @@
 # GitHub Action으로 접근성 검사 (CI 연동)
 
+[English](./github-action.en.md)
+
 A11y Check의 검사 엔진(`@a11ychk/core`, Apache-2.0)을 PR·배포 파이프라인에서 바로
 실행할 수 있는 GitHub Action입니다. 지정한 페이지들을 chromium으로 열어 자동 검사
 (axe-core + 자체 규칙, WCAG 2.2 AA + KWCAG 2.2)를 수행하고:
@@ -41,6 +43,7 @@ jobs:
 |---|---|---|
 | `urls` | (필수) | 검사할 페이지 URL — 줄바꿈 또는 쉼표 구분, 최대 20개 |
 | `fail-on` | `serious` | 잡 실패 기준: `any`(모든 위반) · `serious`(심각 이상) · `critical`(치명적만) · `none`(보고만) |
+| `lang` | `ko` | 잡 요약과 로그 문구의 언어: `ko`(한국어) · `en`(영어). 다른 값이면 스텝이 종료 코드 2로 실패합니다. `en`이면 요약의 기준 줄과 위반 표의 기준 칸에 WCAG 2.2만 나오고(KWCAG 없음), 검사 브라우저도 `en-US`로 페이지를 엽니다. WCAG 2.2에서 폐기된 4.1.1에만 대응하는 마크업 오류·id 중복 검사는 `en`에서 모범 사례 권고로 분류되어 `fail-on`과 위반 수에 들어가지 않습니다(`ko`는 예전처럼 KWCAG 검사항목 32 위반) |
 
 ## 출력
 

@@ -21,5 +21,5 @@
       "undici": ["./node_modules/undici"]
     }
   },
-  "include": ["run.ts", "../packages/core/src"]
+  "include": ["run.ts", "summary.ts", "../packages/core/src"]
 }

@@ -7,12 +7,14 @@
  * 이 파일은 후보 수집·기술 감지·무작위 표본 추가·요약 문구 구성을 담당한다.
  * 프로세스(process) 표본은 자동 크롤 불가이므로 크롬 확장에 위임한다.
  */
-import type { BuildSampleOptions, SampledPage, SampleResult } from "../types";
+import type { BuildSampleOptions, SampledPage, SampleMethodSpec, SampleResult } from "../types";
+import { formatSampleMethod } from "../catalog/sampleMethod";
 import { guardedFetch } from "../security/urlGuard";
 import { fetchRobots, isPathAllowed } from "../security/robots";
 import { collectCandidateEntries, normalizeUrl, resolveCanonicalRoot } from "./collectPages";
 import { categorizePage, stratifiedSample } from "./stratifiedSample";
 import { hashString } from "../util/hash";
+import { coreMessage } from "../catalog/diagnostics";
 
 /** 후보 풀 상한 — 반복 콘텐츠 클러스터 크기를 정확히 가늠하기 위해 넉넉히 확보(CPU만 소모). */
 const CANDIDATE_POOL_LIMIT = 5000;
@@ -50,7 +52,7 @@ function seededRandom(seed: number): () => number {
 export async function buildSample(rootRawUrl: string, options: BuildSampleOptions): Promise<SampleResult> {
   const fetcher = options.fetcher ?? ((u: string) => guardedFetch(u));
   const input = normalizeUrl(rootRawUrl);
-  if (!input) throw new Error(`올바르지 않은 URL: ${rootRawUrl}`);
+  if (!input) throw new Error(coreMessage("invalidUrl", { url: rootRawUrl }));
 
   // 대표 도메인 확정 — apex→www 등 리다이렉트 최종 URL을 same-origin 기준·표본 루트로 삼는다.
   // 이게 없으면 sitemap·내부 링크가 전부 다른 origin(www)으로 걸러져 표본이 루트 1개뿐이 된다.
@@ -61,7 +63,7 @@ export async function buildSample(rootRawUrl: string, options: BuildSampleOption
   const robots = await fetchRobots(origin);
   const rootPath = new URL(rootUrl).pathname + new URL(rootUrl).search;
   if (!isPathAllowed(robots, rootPath)) {
-    throw new Error("해당 페이지는 robots.txt에서 크롤링을 허용하지 않습니다.");
+    throw new Error(coreMessage("robotsDisallowed"));
   }
 
   const max = Math.max(1, options.maxPages);
@@ -96,21 +98,19 @@ export async function buildSample(rootRawUrl: string, options: BuildSampleOption
     sampleType: "random",
   }));
 
-  const clusterNote =
-    clusters.length > 0
-      ? ` — 반복 콘텐츠 ${clusters.length}종(${clusters
-          .map((c) => `${c.templateKey} ${c.sampled}/${c.total}`)
-          .join(", ")})`
-      : "";
-  const sampleMethod =
-    random.length > 0
-      ? `구조 표본 ${structured.length}개(공통 페이지·유형별 대표 + 반복 콘텐츠 한도 비례) + 무작위 표본 ${random.length}개(전체 후보에서 시드 기반 무작위 선정, WCAG-EM 2.0 Step 3.2 — 구조 표본의 10%)${clusterNote}`
-      : `구조 표본 ${structured.length}개(후보가 적어 무작위 표본 없음)${clusterNote}`;
+  const methodSpec: SampleMethodSpec = {
+    kind: "crawl",
+    structured: structured.length,
+    random: random.length,
+    ...(clusters.length > 0 ? { clusters } : {}),
+  };
+  const sampleMethod = formatSampleMethod(methodSpec, "ko");
 
   return {
     pages: [...structured, ...random],
     technologies,
     sampleMethod,
+    methodSpec,
     source,
     clusters: clusters.length > 0 ? clusters : undefined,
   };

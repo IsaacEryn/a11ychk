@@ -67,7 +67,8 @@ export async function CoverHeader({
         <div className="flex gap-2">
           <dt className="shrink-0 font-bold">{t("meta.engine")}</dt>
           <dd>
-            {summary.engine.name} v{summary.engine.axeVersion} · WCAG 2.2 · KWCAG 2.2
+            {summary.engine.name} v{summary.engine.axeVersion} · WCAG 2.2
+            <span data-std-item="kwcag"> · KWCAG 2.2</span>
           </dd>
         </div>
       </dl>

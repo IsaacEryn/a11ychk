@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logReportExport } from "@/lib/apiAuth";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
 import { loadWcagReviews } from "@/lib/exportReviews";
+import { baselineForExport, sampleMethodForExport } from "@/lib/exportLocalize";
 
 /**
  * WCAG-EM JSON export — 두 형식 제공:
@@ -218,7 +219,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       scope: { title: siteTitle, description: scan.root_url },
       wcagVersion: "2.2",
       conformanceTarget: scope?.conformanceTarget ?? "AA",
-      accessibilitySupportBaseline: (scope?.accessibilitySupportBaseline ?? []).join("; "),
+      accessibilitySupportBaseline: baselineForExport(scope, lang, "; "),
       additionalEvaluationRequirements: scope?.notes ?? "",
     },
     exploreTarget: {
@@ -243,7 +244,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       commissioner: meta?.organization ?? "",
       date: scan.finished_at ?? scan.created_at,
       evaluator: meta?.evaluatorName ?? "A11y Check (a11ychk.com)",
-      evaluationSpecifics: `${L("자동 검사 엔진", "Automated engine")}: ${summary.engine.name} ${summary.engine.axeVersion} · ${summary.sample?.method ?? ""}`,
+      evaluationSpecifics: `${L("자동 검사 엔진", "Automated engine")}: ${summary.engine.name} ${summary.engine.axeVersion} · ${sampleMethodForExport(summary.sample, lang)}`,
       summary: meta?.executiveSummary ?? "",
       title:
         meta?.title ||

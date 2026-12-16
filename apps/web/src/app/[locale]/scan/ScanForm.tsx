@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { appFetch } from "@/lib/serviceStatus";
 import { deletePreset, savePreset, type ScanPreset, type SaveState } from "@/lib/actions";
@@ -79,6 +80,7 @@ export function ScanForm({
   labels: ScanFormLabels;
 }) {
   const router = useRouter();
+  const locale = useLocale();
   const [url, setUrl] = useState(initialUrl ?? "");
   const [mode, setMode] = useState<"auto" | "manual">("auto");
   const [pagesText, setPagesText] = useState("");
@@ -186,8 +188,10 @@ export function ScanForm({
     setSubmitting(true);
     setError(null);
     try {
-      // appFetch: 5xx·네트워크 실패 시 전역 장애 배너 신호 자동 발사
-      const res = await appFetch("/api/scans", {
+      // appFetch: 5xx·네트워크 실패 시 전역 장애 배너 신호 자동 발사.
+      // ?lang= — 화면 언어를 서버에 알린다(보조기술 조합 기본값·오류 문구). 브라우저 Accept-Language는
+      // 화면 언어와 다를 수 있다(영어 브라우저로 /ko를 보는 경우 등).
+      const res = await appFetch(`/api/scans?lang=${locale}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
