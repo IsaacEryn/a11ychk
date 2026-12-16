@@ -2,6 +2,7 @@
 import { getCachedScan, normalizeUrlKey } from "./scan-cache";
 import { wireTabs, wireTheme, wireLang } from "./ui";
 import { initI18n, isEnglish, localizeHtml, msg } from "./i18n";
+import { TAB_ACTIVATED_MSG, TAB_TARGET_MESSAGE_KEYS, classifyTabTarget, readLastActionClick } from "./tab-activation";
 import { $, SITE_ORIGIN, getActiveTab, state, summarizePage } from "./panel/state";
 import { renderAccount } from "./panel/session";
 import { scan } from "./panel/scan";
@@ -44,7 +45,6 @@ async function init() {
   await wireTheme();
   await wireLang();
 
-  await refreshActiveTab();
   // 사이드 패널은 탭을 바꿔도 떠 있으므로, 활성 탭 변경·주소 변경 시 갱신.
   // status "complete"도 트리거 — 권한이 없어 changeInfo.url이 오지 않는 탭(리로드)이나
   // 클라이언트 라우팅 후 로드 완료 시에도 대상 URL·체크리스트·캐시 복원이 따라간다.
@@ -52,17 +52,29 @@ async function init() {
   chrome.tabs.onUpdated.addListener((_id, info, tab) => {
     if (tab.active && (info.url || info.status === "complete")) void refreshActiveTab();
   });
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message?.type === TAB_ACTIVATED_MSG) void refreshActiveTab();
+  });
+  await refreshActiveTab();
 }
+
+let refreshSeq = 0;
 
 /** 현재 활성 탭을 다시 읽어 대상 URL·수동 체크리스트를 갱신 */
 async function refreshActiveTab() {
-  const tab = await getActiveTab();
-  const url = tab?.url ?? "";
+  const seq = ++refreshSeq;
+  const [tab, lastClick] = await Promise.all([getActiveTab(), readLastActionClick()]);
+  if (seq !== refreshSeq) return;
+
+  const status = classifyTabTarget(tab, lastClick);
+  const url = status.kind === "scannable" ? status.url : "";
   const prevTabId = state.currentTabId;
+  const prevUrl = state.currentUrl;
   state.currentTabId = tab?.id ?? null;
+  state.currentUrl = url;
 
   // 탭이 바뀌었거나 다른 페이지로 이동 → 이전 탭의 결과·오버레이 상태는 무효
-  const pageChanged = prevTabId !== state.currentTabId || (state.lastPage !== null && state.lastPage.url !== url);
+  const pageChanged = prevTabId !== state.currentTabId || prevUrl !== url;
   if (pageChanged && state.lastPage) {
     state.lastPage = null;
     state.lastSignature = null;
@@ -80,15 +92,25 @@ async function refreshActiveTab() {
     syncToolButtons();
   }
 
-  const scannable = /^https?:/.test(url);
-  $("target").textContent = scannable ? url : url ? msg("errInternalPage") : msg("errNoTab");
-  $<HTMLButtonElement>("scan").disabled = !scannable;
+  const scanButton = $<HTMLButtonElement>("scan");
+  const scannable = status.kind === "scannable";
+  const isScanningCurrent = () => state.scanningTabId !== null
+    && state.scanningTabId === state.currentTabId
+    && state.scanningUrl === url;
+  const scanning = isScanningCurrent();
+  $("target").textContent = scannable ? status.url : msg(TAB_TARGET_MESSAGE_KEYS[status.kind]);
+  scanButton.disabled = !scannable || scanning;
+  scanButton.textContent = msg(scanning ? "scanning" : state.lastPage ? "rescan" : "scanBtn");
+  $("scanStatus").hidden = !scanning;
   if (scannable) {
     await renderManual(url);
+    if (seq !== refreshSeq) return;
     // 이 페이지의 최근 검사 결과가 세션 캐시에 있으면 복원 ("이전 결과" 안내와 함께)
-    if (!state.lastPage) {
+    if (!isScanningCurrent() && !state.lastPage) {
       const cached = await getCachedScan(url);
-      if (cached && normalizeUrlKey(cached.page.url) === normalizeUrlKey(url)) {
+      if (seq !== refreshSeq) return;
+      if (!isScanningCurrent() && !state.lastPage && cached && normalizeUrlKey(cached.page.url) === normalizeUrlKey(url)) {
+        scanButton.textContent = msg("rescan");
         state.lastPage = cached.page;
         state.lastSignature = cached.signature ?? null;
         state.lastIncomplete = cached.incomplete;
@@ -105,7 +127,7 @@ async function refreshActiveTab() {
       }
     }
   } else {
-    $("manual").innerHTML = "";
+    await renderManual();
   }
 }
 

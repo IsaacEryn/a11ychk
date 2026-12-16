@@ -113,12 +113,13 @@ async function setStructView(kind: StructKind, on: boolean) {
 export async function toggleManualHighlight(selector: string, label: string, btn: HTMLButtonElement) {
   const on = btn.getAttribute("aria-pressed") !== "true";
   if (on) {
-    await runOverlayInPage(
+    const drawn = await runOverlayInPage(
       overlayQueryInPage,
       selector,
       msg("overlayCountSome", [label, "{n}"]),
       msg("overlayCountNone", [label]),
     );
+    if (drawn === undefined) return;
     toolState.currentView = "manual";
     toolState.activeHighlightBtn = btn;
   } else {
@@ -198,8 +199,9 @@ export function wireVisualTools() {
     const kind = btn.dataset.struct!;
     btn.addEventListener("click", async () => {
       if (kind === "linearize") {
-        toolState.linearizeOn = !toolState.linearizeOn;
-        await runInPage(linearizeInPage, toolState.linearizeOn);
+        const next = !toolState.linearizeOn;
+        if (await runInPage(linearizeInPage, next) === undefined) return;
+        toolState.linearizeOn = next;
         syncToolButtons();
       } else {
         await setStructView(kind as StructKind, toolState.currentView !== kind);
@@ -210,8 +212,9 @@ export function wireVisualTools() {
   document.querySelectorAll<HTMLButtonElement>("[data-sim]").forEach((btn) => {
     const mode = btn.dataset.sim!;
     btn.addEventListener("click", async () => {
-      toolState.currentSim = toolState.currentSim === mode ? "none" : mode;
-      await runInPage(applySimulationInPage, toolState.currentSim);
+      const next = toolState.currentSim === mode ? "none" : mode;
+      if (await runInPage(applySimulationInPage, next) === undefined) return;
+      toolState.currentSim = next;
       syncToolButtons();
     });
   });
