@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run -c vitest.e2e.config.ts",
+    "test:chromium": "vitest run -c vitest.chromium.config.ts",
     "test:routes": "node scripts/check-routes.mjs",
     "test:i18n": "node scripts/check-i18n.mjs"
   },
