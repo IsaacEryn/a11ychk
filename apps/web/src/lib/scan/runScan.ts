@@ -34,6 +34,7 @@ import {
   type WcagOutcome,
 } from "@a11ychk/core";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allPagesFailedMessage, condenseBrowserError } from "@/lib/scan/browserLaunch";
 import { fetchAllRows } from "@/lib/scan/fetchAll";
 import { filterPagesByRobots } from "@/lib/scan/manualRobots";
 import { crawlerInitFor, scopeBrowserLocale } from "@/lib/scan/scanLocale";
@@ -525,6 +526,7 @@ export async function runScan(scanId: string): Promise<void> {
     }
 
     // 2차 패스 — 실패 페이지 1회 재시도(깨끗한 브라우저). 재시도도 실패하면 사유 기록.
+    const pageErrors: Error[] = [];
     for (let i = 0; i < retryQueue.length; i += SCAN_CONCURRENCY) {
       if (overBudget()) {
         budgetExceeded = true;
@@ -535,7 +537,8 @@ export async function runScan(scanId: string): Promise<void> {
       for (const row of batch) {
         const e = errs.get(row.id);
         if (e) {
-          await db.from("scan_pages").update({ status: "failed", error: truncate(e.message, 500) }).eq("id", row.id);
+          pageErrors.push(e);
+          await db.from("scan_pages").update({ status: "failed", error: condenseBrowserError(e.message, 500) }).eq("id", row.id);
         }
       }
     }
@@ -552,9 +555,7 @@ export async function runScan(scanId: string): Promise<void> {
       .in("status", ["pending", "running"]);
 
     if (results.length === 0) {
-      throw new Error(
-        "모든 페이지 검사에 실패했습니다. 일시적인 자원 부족일 수 있으니 잠시 후 다시 검사해 주세요. 계속 실패하면 '봇 차단 검증' 메뉴로 사이트의 봇 차단 여부를 진단하고, 차단된 사이트는 크롬 확장으로 검사하세요.",
-      );
+      throw new Error(allPagesFailedMessage(pageErrors));
     }
 
     // 4) 집계 → 완료 (WCAG-EM 표본 요약 + 목표 수준 반영)
@@ -736,7 +737,7 @@ export async function rescanPage(scanId: string, pageId: string): Promise<{ ok: 
   } catch (e) {
     await db
       .from("scan_pages")
-      .update({ status: "failed", error: truncate((e as Error).message, 500) })
+      .update({ status: "failed", error: condenseBrowserError((e as Error).message, 500) })
       .eq("id", pageId);
     return { ok: false, error: "재검사에 실패했습니다. 잠시 후 다시 시도해 주세요." };
   } finally {
