@@ -11,8 +11,13 @@ export type ScanErrorReason =
   | "engine"
   | "unknown";
 
+/** 검사 서버의 브라우저가 뜨지 않은 실패의 머리말 — 만드는 쪽은 lib/scan/browserLaunch.ts */
+export const BROWSER_LAUNCH_FAILED = "검사 서버의 브라우저를 실행하지 못했습니다";
+
 export function classifyScanError(raw: string | null | undefined): ScanErrorReason {
   if (!raw) return "unknown";
+  // 뒤에 붙는 원문에 timeout·net:: 같은 말이 있어도 대상 사이트 탓이 아니므로 가장 먼저 가린다
+  if (raw.startsWith(BROWSER_LAUNCH_FAILED)) return "temporary";
   const e = raw.toLowerCase();
 
   if (e.includes("timeout") || e.includes("timed out")) return "timeout";
