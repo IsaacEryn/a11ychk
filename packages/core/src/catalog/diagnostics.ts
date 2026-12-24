@@ -26,7 +26,7 @@ export const DIAGNOSES = {
   // ── 페이지 검사 (scanner/pageChecks.ts) ──
   keyboardClickable: {
     ko: "클릭 이벤트가 있으나 키보드 초점을 받지 못하는 요소입니다. tabindex와 role, 키보드 이벤트를 추가하거나 button/a로 변경하세요.",
-    en: "This element has a click handler but cannot receive keyboard focus. Change it to a button or a element, or add tabindex, a role, and keyboard event handlers.",
+    en: "This element has a click handler but cannot receive keyboard focus. Change it to a <button> or <a> element, or add tabindex, a role, and keyboard event handlers.",
   },
   altFilename: {
     ko: '대체 텍스트가 파일명("{alt}")입니다. 이미지의 의미를 설명하는 텍스트로 바꾸세요.',
@@ -101,11 +101,11 @@ export const LEGACY_DIAGNOSES: readonly DiagnosisTemplate[] = [];
 export const DIAGNOSIS_FALLBACK_EN = "See the remediation guide for this rule for details.";
 
 /**
- * 크롬 확장은 한국어 화면에서 axe를 공식 한국어 로케일(axe-core/locales/ko.json)로 돌려 그 진단문을
- * 웹에 올린다. 영어로 되돌릴 틀이 없으므로 영어 경로에서는 출처를 밝힌 대체 문장을 쓴다.
+ * 서버 검사(scanner/runAxe.ts)와 한국어 화면의 크롬 확장은 axe를 공식 한국어 로케일(axe-core/locales/ko.json)로
+ * 돌려 그 진단문을 저장한다. 영어로 되돌릴 틀이 없으므로 영어 경로에서는 까닭을 밝힌 대체 문장을 쓴다.
  */
 export const DIAGNOSIS_FALLBACK_AXE_KO_EN =
-  "This diagnosis was recorded in Korean by the browser extension. See the remediation guide for this rule.";
+  "The detailed diagnosis from axe-core was recorded in Korean only. See the remediation guide for this rule.";
 
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
