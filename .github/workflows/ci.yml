@@ -68,6 +68,20 @@ jobs:
           cat /tmp/next.log
           exit $rc
 
+  # 검사 서버(Vercel)가 쓰는 크로미엄으로 실제 페이지를 검사한다. 이 빌드는 --single-process로 떠서
+  # 일반 크로미엄에는 없는 방식으로 멈춘다. 리눅스 x64 실행 파일이라 개발용 맥에서는 돌지 않는다.
+  serverless-chromium:
+    name: serverless chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:chromium -w web
+
   # MCP 서버 스모크 — 브라우저 없이 도는 검사. 클라이언트 라이브러리 없이 stdio로
   # JSON-RPC를 직접 주고받고, stdout 전 줄을 JSON.parse로 강제해 로그 오염을 잡는다.
   # 표본 수집(crawl_sample)도 브라우저가 필요 없어 여기서 픽스처로 확인한다.

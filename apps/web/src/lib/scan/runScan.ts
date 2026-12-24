@@ -53,12 +53,11 @@ const PAGE_LOAD_TIMEOUT_MS = 20_000;
 const SCAN_BUDGET_MS = 210_000;
 
 /**
- * 페이지 동시 스캔 수. 같은 origin 표본이라 한 브라우저(host-resolver 핀 공유)에
- * 컨텍스트를 N개 띄워 동시에 검사한다. 메모리(서버리스 크로미엄 + axe DOM 직렬화)가
- * 하드캡이라 기본 2 — 함수 메모리 상향 없이 3+는 ERR_INSUFFICIENT_RESOURCES 위험.
- * OOM이 보이면 A11YCHK_SCAN_CONCURRENCY=1로 재배포 없이 즉시 백오프할 수 있다(1~3 클램프).
+ * 한 검사에서 동시에 여는 페이지 수. 페이지마다 브라우저를 따로 띄우므로(scanPageInOwnBrowser)
+ * 이 수가 곧 브라우저 수이고, 전역 상한(A11YCHK_MAX_CONCURRENT_SCANS)과 곱해져 함수 메모리를 쓴다.
+ * 기본 1 — 느린 사이트가 시간 예산을 자주 넘기면 A11YCHK_SCAN_CONCURRENCY로 3까지 올릴 수 있다.
  */
-const SCAN_CONCURRENCY = Math.min(3, Math.max(1, Number(process.env.A11YCHK_SCAN_CONCURRENCY) || 2));
+const SCAN_CONCURRENCY = Math.min(3, Math.max(1, Number(process.env.A11YCHK_SCAN_CONCURRENCY) || 1));
 
 /** 스캔 페이지 행(오케스트레이터 내부용 경량 타입) */
 type ScanPageRow = { id: string; url: string; sample_type: string | null };
@@ -202,6 +201,27 @@ export async function scanSinglePage(browser: Browser, url: string, locale: Brow
     return { result, signature };
   } finally {
     await context.close().catch(() => undefined);
+  }
+}
+
+/**
+ * 브라우저를 새로 띄워 한 페이지만 검사하고 닫는다. 주소 검증·IP 핀·시간 제한을 함께 건다.
+ *
+ * 한 브라우저에 두 페이지를 함께 열면 안 된다. 서버리스 크로미엄은 --single-process로 떠서 모든 페이지가
+ * 프로세스 하나를 나눠 쓰고, 두 컨텍스트를 동시에 돌리면 멈추거나 끊긴다(tests-chromium에서 확인).
+ */
+export async function scanPageInOwnBrowser(url: string, locale: BrowserLocale): Promise<SinglePageOutcome> {
+  await assertPublicHttpUrl(url);
+  const browser = await launchGuardedBrowser(url);
+  try {
+    // 페이지별 하드 타임아웃 — 한 페이지가 예산을 통째로 삼키지 않게 캡
+    return await withTimeout(
+      scanSinglePage(browser, url, locale),
+      PAGE_SCAN_TIMEOUT_MS,
+      `페이지 검사 시간 초과 (${Math.round(PAGE_SCAN_TIMEOUT_MS / 1000)}초)`,
+    );
+  } finally {
+    await disposeBrowser(browser);
   }
 }
 
@@ -431,7 +451,6 @@ export async function runScan(scanId: string): Promise<void> {
   // 사이트 소유 확인 여부 — 직접 입력 표본의 robots 예외 판단(buildScanSample)
   const ownerVerified = await isOwnerVerified(db, (scan.domain_id as string | null) ?? null);
 
-  let browser: Browser | null = null;
   try {
     // 1) WCAG-EM 2.0 Step 2·3 — 표본 구성
     const sample = await buildScanSample(scan.root_url, scan.page_limit, scope, ownerVerified, browserLocale);
@@ -454,9 +473,7 @@ export async function runScan(scanId: string): Promise<void> {
       .select("id, url, sample_type");
     if (insertError || !pageRows) throw new Error(`페이지 행 생성 실패: ${insertError?.message}`);
 
-    // 3) 페이지 스캔 — 동시 SCAN_CONCURRENCY개(한 브라우저에 컨텍스트 N개)로 배치 처리.
-    //    같은 origin 표본이라 host-resolver 핀을 공유하므로 한 브라우저로 안전하다(SSRF).
-    //    메모리는 배치마다 브라우저를 닫아 리셋한다(2 동시 = ERR_INSUFFICIENT_RESOURCES 여유).
+    // 3) 페이지 스캔 — 동시 SCAN_CONCURRENCY개, 페이지마다 새 브라우저.
     //    구조/무작위 표본별 위반 규칙 추적(WCAG-EM 2.0 Step 4.3 — 표본 비교).
     const results: PageScanResult[] = [];
     const signatures: PageSignature[] = [];
@@ -469,16 +486,10 @@ export async function runScan(scanId: string): Promise<void> {
 
     const pages = pageRows as ScanPageRow[];
 
-    // 주어진 브라우저에서 한 페이지 스캔. 성공 시 결과 반영(done 기록), 실패 시 Error 반환.
-    const scanRow = async (b: Browser, row: ScanPageRow): Promise<Error | null> => {
+    // 한 페이지 스캔. 성공 시 결과 반영(done 기록), 실패 시(브라우저 실행 실패 포함) Error 반환.
+    const scanRow = async (row: ScanPageRow): Promise<Error | null> => {
       try {
-        await assertPublicHttpUrl(row.url);
-        // 페이지별 하드 타임아웃 — 한 페이지가 예산을 통째로 삼키지 않게 캡
-        const { result, signature } = await withTimeout(
-          scanSinglePage(b, row.url, browserLocale),
-          PAGE_SCAN_TIMEOUT_MS,
-          `페이지 검사 시간 초과 (${Math.round(PAGE_SCAN_TIMEOUT_MS / 1000)}초)`,
-        );
+        const { result, signature } = await scanPageInOwnBrowser(row.url, browserLocale);
         applyDisabledRules(result, disabledRules);
         await persistPageResult(db, row.id, result, signature);
         results.push(result);
@@ -491,24 +502,14 @@ export async function runScan(scanId: string): Promise<void> {
       }
     };
 
-    // 한 배치(≤N)를 한 브라우저로 동시 스캔. 실패한 row.id → Error 맵. 브라우저는 항상 정리.
+    // 한 배치(≤N)를 동시 스캔. 실패한 row.id → Error 맵.
     const runBatch = async (rows: ScanPageRow[]): Promise<Map<string, Error>> => {
       const errors = new Map<string, Error>();
-      try {
-        browser = await launchGuardedBrowser(rows[0].url);
-        const b = browser;
-        const outcomes = await Promise.all(rows.map((row) => scanRow(b, row)));
-        rows.forEach((row, i) => {
-          const e = outcomes[i];
-          if (e) errors.set(row.id, e);
-        });
-      } catch (launchErr) {
-        // 브라우저 실행 실패 → 배치 전체 실패(재시도 대상)
-        for (const row of rows) errors.set(row.id, launchErr as Error);
-      } finally {
-        await disposeBrowser(browser);
-        browser = null;
-      }
+      const outcomes = await Promise.all(rows.map(scanRow));
+      rows.forEach((row, i) => {
+        const e = outcomes[i];
+        if (e) errors.set(row.id, e);
+      });
       return errors;
     };
 
@@ -583,8 +584,6 @@ export async function runScan(scanId: string): Promise<void> {
         finished_at: new Date().toISOString(),
       })
       .eq("id", scanId);
-  } finally {
-    await disposeBrowser(browser);
   }
 }
 
@@ -716,19 +715,11 @@ export async function rescanPage(scanId: string, pageId: string): Promise<{ ok: 
   // running으로 올리지 않는다 — 함수가 강제 종료되면 되돌릴 경로가 없고(좀비 회수는
   // scans 단위로만 돈다) 재검사 버튼은 failed에만 보이므로 페이지가 영구히 갇힌다.
   // 실패 상태를 유지하다 성공 시점에 done으로 바꾼다.
-  let browser: Browser | null = null;
   try {
-    await assertPublicHttpUrl(page.url);
-    browser = await launchGuardedBrowser(page.url);
     // 원래 검사가 저장한 브라우저 locale을 이어 쓴다(본검사와 같은 언어로 재검사 — 없으면 ko-KR)
     const { data: scanRow } = await db.from("scans").select("domain_id, scope").eq("id", scanId).maybeSingle();
     const browserLocale = scopeBrowserLocale(scanRow?.scope as object | null | undefined);
-    // 본검사와 같은 페이지 하드 타임아웃 — 매달린 페이지가 함수를 강제 종료시키지 않게 캡
-    const { result, signature } = await withTimeout(
-      scanSinglePage(browser, page.url, browserLocale),
-      PAGE_SCAN_TIMEOUT_MS,
-      `페이지 검사 시간 초과 (${Math.round(PAGE_SCAN_TIMEOUT_MS / 1000)}초)`,
-    );
+    const { result, signature } = await scanPageInOwnBrowser(page.url, browserLocale);
     // 본검사와 동일한 제외 규칙 적용 (도메인 오탐 관리)
     applyDisabledRules(result, await loadDisabledRules(db, (scanRow?.domain_id as string | null) ?? null));
     await persistPageResult(db, pageId, result, signature);
@@ -740,8 +731,6 @@ export async function rescanPage(scanId: string, pageId: string): Promise<{ ok: 
       .update({ status: "failed", error: condenseBrowserError((e as Error).message, 500) })
       .eq("id", pageId);
     return { ok: false, error: "재검사에 실패했습니다. 잠시 후 다시 시도해 주세요." };
-  } finally {
-    await disposeBrowser(browser);
   }
 }
 
