@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildAlertEmail, normalizeErrorMessage, reportRequestError } from "@/lib/errorReport";
 
 const STATIC_TO_DYNAMIC = (path: string) =>
@@ -164,6 +164,21 @@ describe("reportRequestError — 기록과 알림", () => {
     expect(backend.emails[0].html).toContain("/apple-touch-icon.png");
     expect(backend.emails[0].html).toContain("TestBot/1.0");
     expect(backend.emails[0].html).toContain("/[locale]");
+  });
+
+  it("숨긴 관리자 경로의 이름은 기록에도 메일에도 남기지 않는다", async () => {
+    vi.stubEnv("ADMIN_PATH_SLUG", "console-x7k2");
+    try {
+      const backend = fakeBackend();
+      const error = new Error("cannot load /ko/console-x7k2/users");
+      await reportRequestError(error, request("/ko/console-x7k2/logs?q=1"), context, { fetch: backend.fetchImpl, env: ENV });
+      expect(backend.rows[0]).toMatchObject({ path: "/ko/<admin>/logs?q=1", message: "cannot load /ko/<admin>/users" });
+      expect(JSON.stringify(backend.rows)).not.toContain("console-x7k2");
+      // 콘솔로 가는 링크 하나만 예외다
+      expect(String(backend.emails[0].html).replace(/href="[^"]*"/g, "")).not.toContain("console-x7k2");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("서로 다른 오류는 각각 알린다", async () => {

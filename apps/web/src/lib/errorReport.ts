@@ -7,7 +7,7 @@
  * instrumentation은 Node·Edge 양쪽에서 로드되므로 이 파일은 fetch만 쓴다(supabase-js·Node 전용 모듈 없음).
  */
 import type { Instrumentation } from "next";
-import { adminBasePath } from "./adminSlug";
+import { adminBasePath, readAdminSlug } from "./adminSlug";
 
 type ErrorRequest = Parameters<Instrumentation.onRequestError>[1];
 type ErrorContext = Parameters<Instrumentation.onRequestError>[2];
@@ -76,6 +76,12 @@ export function normalizeErrorMessage(message: string, requestPath: string): str
     // 떼지 못해도 기록은 남아야 한다
     return message;
   }
+}
+
+/** 숨긴 관리자 경로의 이름을 가린다 — 기록과 메일에 남는 값은 저장하기 전에 모두 거친다 */
+function hideAdminSlug(text: string): string {
+  const { slug } = readAdminSlug();
+  return slug ? text.replaceAll(slug, "<admin>") : text;
 }
 
 export interface AlertEmailInput {
@@ -208,7 +214,8 @@ export async function reportRequestError(
     // 전부가 이것이라(2026-09 실측 9/9건) 기록·알림에서 제외해 진짜 오류가 묻히지 않게 한다.
     if (raw.startsWith("Failed to find Server Action")) return;
 
-    const message = normalizeErrorMessage(raw, request.path).slice(0, 2000);
+    const message = hideAdminSlug(normalizeErrorMessage(raw, request.path)).slice(0, 2000);
+    const path = hideAdminSlug(request.path);
     const store = appErrors(deps, supabaseUrl, serviceKey);
     const isFirst = await store.isFirstIn24h(message);
     const siteUrl = deps.env.NEXT_PUBLIC_SITE_URL ?? "https://www.a11ychk.com";
@@ -217,15 +224,15 @@ export async function reportRequestError(
       store.insert({
         digest: err?.digest ?? null,
         message,
-        stack: err?.stack ? String(err.stack).slice(0, 8000) : null,
-        path: request.path.slice(0, 500),
+        stack: err?.stack ? hideAdminSlug(String(err.stack)).slice(0, 8000) : null,
+        path: path.slice(0, 500),
         method: request.method,
       }),
       isFirst
         ? sendAlert(deps, {
             message,
             method: request.method,
-            path: request.path,
+            path,
             logsUrl: `${siteUrl}${adminBasePath("ko")}/logs`,
             routePath: context?.routePath,
             routeType: context?.routeType,

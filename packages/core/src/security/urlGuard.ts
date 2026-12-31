@@ -230,6 +230,7 @@ export async function guardedFetch(rawUrl: string, init: RequestInit = {}): Prom
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
       if (!location) return res;
+      await res.body?.cancel().catch(() => undefined); // 쓰지 않는 본문이 소켓을 붙잡지 않게
       current = new URL(location, url).toString();
       continue;
     }

@@ -158,12 +158,16 @@ export async function POST(request: Request) {
   if (requested && requested !== "new") {
     const { data: chosen } = await admin
       .from("scans")
-      .select("id, root_url, created_at")
+      .select("id, root_url, created_at, status")
       .eq("id", requested)
       .eq("user_id", user.id)
       .maybeSingle();
     if (!chosen) {
       return apiError(locale, "extReportNotFound", 404);
+    }
+    // 도는 중인 검사에 끼워 넣으면 요약을 다시 집계하면서 검사가 끝난 것으로 바뀐다
+    if (chosen.status === "queued" || chosen.status === "running") {
+      return apiError(locale, "extReportRunning", 409);
     }
     target = chosen;
   } else if (!requested) {

@@ -9,7 +9,7 @@
 수준 검사(제목 중복·찾는 방법·내비게이션 일관성)를 준수율에 넣는다.
 
 페이지를 여는 루프는 둘이다. Action·MCP는 scanner/scanUrls(load 대기 + 500ms)를 쓰고, 웹은
-서브리소스마다 SSRF 차단 route 훅이 필요해 자체 scanSinglePage를 쓴다(이미지·미디어 차단,
+브라우저를 검사용 프록시에 묶어야 해서 자체 scanSinglePage를 쓴다(이미지·미디어 차단,
 load 대기 상한 8초 + 웹폰트 대기 3초). 2026년 11월에 같은 페이지를 두 루프로 돌려 보니 공개
 사이트 4곳은 규칙·요소 수까지 같았고, 광고 iframe이 많은 포털 1곳에서만 iframe 관련 규칙이
 갈렸다(그 사이트는 같은 루프로 다시 돌려도 회차마다 갈렸다).
@@ -46,7 +46,7 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
   7. collectPages: robots.txt 확인 → sitemap.xml → 없으면 루트 문서의 내부 링크(1단계)
      (직접 입력 표본도 robots.txt로 거른다 — 단 도메인 소유를 확인한 요청자는 예외, `manualRobots.ts`)
      → WCAG-EM 구조 표본(등급·소유 확인별 5~30페이지, lib/quota.ts) + 무작위 표본 10%
-  8. 페이지별: SSRF 재검증 → chromium 로드 → 서브리소스 내부망 차단 route →
+  8. 페이지별: SSRF 재검증 → chromium 로드 → 모든 연결은 검사용 프록시(guardProxy)를 거침 →
      유한 애니메이션 종료 대기 → axe.run (WCAG 2.2 AA + BP 태그) → 2-패스 확정
      + 원본 소스 마크업 유효성 검사(parse5, KWCAG 8.1.1) → findings 정규화 저장
      (대기·확정은 아래 "측정 안정성" 참고)
@@ -115,7 +115,7 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
 
 | 계층 | 구현 |
 |------|------|
-| SSRF | `core/src/security/urlGuard.ts` — http/https만, DNS resolve 후 사설·루프백·링크로컬·CGNAT·메타데이터(169.254.169.254) 차단, redirect 매 hop 재검증, 스캔 시 서브리소스 요청도 차단 |
+| SSRF | `core/src/security/urlGuard.ts` — http/https만, DNS resolve 후 사설·루프백·링크로컬·CGNAT·메타데이터(169.254.169.254) 차단, redirect 매 hop 재검증. 스캔 브라우저는 `web/src/lib/scan/guardProxy.ts`로만 연결하고, 프록시가 연결하는 순간의 주소를 같은 기준으로 확인 |
 | 크롤링 예절 | robots.txt 파싱·존중, 명시적 UA(a11ychk-bot), 페이지 수 제한 |
 | 권한 | RLS(본인 데이터만) + `is_admin()` security definer + 컬럼 grant로 role 자기승격 차단 |
 | 시크릿 | 전부 환경변수. service role·INTERNAL_API_SECRET은 서버 전용 (`server-only` import 강제) |
@@ -170,7 +170,7 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
 랜딩에서 로그인 없이 URL 1개(1페이지)를 즉석 검사한다. 본 스캔 파이프라인과 달리 **DB에
 검사 기록을 남기지 않고**(어뷰즈 카운터·통계만), 내보내기·수동 검사가 없다. 방어 순서:
 캐시(10분, 쿼터 미소비) → Turnstile 서버 검증 → **IP 한도(2/일) 먼저 → 전역 캡(100/일)**
-(IP 스팸이 전역 예산을 소모하지 못하게) → robots.txt 존중 → SSRF 가드(DNS 핀 브라우저) →
+(IP 스팸이 전역 예산을 소모하지 못하게) → robots.txt 존중 → SSRF 가드(검사용 프록시) →
 45초 타임아웃. 위반 위치는 **규칙당 1개만 응답에 실어**(서버측 트리밍) 클라이언트 우회를
 막는다. 카운터는 `teaser_usage`(원자 증가, 0011 패턴 미러), 통계는 `teaser_scans`
 (호스트명·요약 수치만 — 경로·IP·개인정보 없음). 관리자 페이지에서 도메인별 수요·평균

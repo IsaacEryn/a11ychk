@@ -3,7 +3,7 @@
 import { resolveTxt } from "node:dns/promises";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { guardedFetch } from "@a11ychk/core";
+import { guardedFetch, readBodyText, readStartTags } from "@a11ychk/core";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadEntitlement } from "@/lib/entitlements";
 import { reevaluateEarnedPlan } from "@/lib/referral/promote";
@@ -313,11 +313,10 @@ async function detectVerification(
   try {
     const res = await guardedFetch(`https://${hostname}/`);
     if (res.ok) {
-      const html = (await res.text()).slice(0, 500_000);
-      // 토큰을 RegExp에 보간하지 않는다(정규식 주입·ReDoS 방지) — 태그만 정규식, 토큰은 문자열 비교
-      const metaRe = /<meta\b[^>]*>/gi;
-      for (const m of html.match(metaRe) ?? []) {
-        if (m.toLowerCase().includes("a11ychk-verify") && m.includes(token)) return "meta_tag";
+      const html = await readBodyText(res, 500_000);
+      // 토큰을 RegExp에 보간하지 않는다(정규식 주입·ReDoS 방지) — 문자열로만 비교한다
+      for (const { raw } of readStartTags(html, ["meta"])) {
+        if (raw.toLowerCase().includes("a11ychk-verify") && raw.includes(token)) return "meta_tag";
       }
     }
   } catch {
@@ -330,7 +329,7 @@ async function detectVerification(
     // 일부 서버는 404 본문에도 200을 주므로 content-type도 함께 본다
     const ct = res.headers.get("content-type") ?? "";
     if (res.ok && !ct.includes("html")) {
-      const body = (await res.text()).slice(0, 1_000).trim();
+      const body = (await readBodyText(res, 1_000)).trim();
       if (body === token) return "html_file";
     }
   } catch {

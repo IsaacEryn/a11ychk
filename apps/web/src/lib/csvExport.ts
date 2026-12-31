@@ -24,9 +24,14 @@ export interface FindingCsvInput {
   scan_pages: { url: string } | null;
 }
 
-/** CSV 필드 이스케이프 — 쌍따옴표·쉼표·줄바꿈 안전 처리 */
+/**
+ * CSV 필드 이스케이프 — 쌍따옴표·쉼표·줄바꿈 안전 처리.
+ * 글이 =·+·-·@로 시작하면 엑셀이 수식으로 읽는다. 검사한 페이지에서 온 값이 들어가므로 작은따옴표를 앞에 붙여
+ * 글로 읽히게 한다(숫자는 그대로).
+ */
 export function esc(v: string | number | null | undefined): string {
-  const s = String(v ?? "");
+  const raw = String(v ?? "");
+  const s = typeof v === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
