@@ -18,10 +18,11 @@ import {
   collectFailureText,
   crawlFailureText,
   scanFailureText,
+  dirTruncatedNote,
   scanTruncatedNote,
 } from "./errors";
 import { SERVER_INSTRUCTIONS } from "./funnel";
-import { LocalPathError, collectHtmlFiles, validateFileUrl } from "./localFiles";
+import { LocalPathError, collectHtmlFiles, validateFileUrl, type CollectedFiles } from "./localFiles";
 import { runCrawlSampleTool } from "./sample";
 import { runScanTool } from "./scan";
 import { runScoreTool } from "./score";
@@ -68,16 +69,18 @@ server.registerTool("scan_page", TOOLS.scan_page, async ({ url, lang: requested 
 
 server.registerTool("scan_dir", TOOLS.scan_dir, async ({ dir, maxFiles, lang: requested }, extra) => {
   const lang = langOf(requested);
-  let urls: string[];
+  const max = maxFiles ?? SCAN_MAX_URLS;
+  let found: CollectedFiles;
   try {
-    urls = collectHtmlFiles(dir, maxFiles ?? SCAN_MAX_URLS, lang);
+    // 상한보다 하나 더 모아야 뒤쪽 파일을 버렸는지 안다
+    found = collectHtmlFiles(dir, max + 1, lang);
   } catch (e) {
     if (e instanceof LocalPathError) return toolError(e.message);
     return toolError(collectFailureText(e, lang));
   }
   try {
     const progressToken = extra._meta?.progressToken;
-    const r = await runScanTool(urls, lang, SCAN_MAX_URLS, (done, total, current) => {
+    const r = await runScanTool(found.urls, lang, max, (done, total, current) => {
       if (progressToken === undefined) return;
       void extra
         .sendNotification({
@@ -86,7 +89,9 @@ server.registerTool("scan_dir", TOOLS.scan_dir, async ({ dir, maxFiles, lang: re
         })
         .catch(() => undefined);
     });
-    return ok(r.text, r.structuredContent);
+    if (!found.incomplete) return ok(r.text, r.structuredContent);
+    const scanned = r.structuredContent.scannedPages + r.structuredContent.failedUrls.length;
+    return ok(dirTruncatedNote(scanned, lang) + r.text, { ...r.structuredContent, truncated: true });
   } catch (e) {
     return scanFailure(e, lang);
   }
@@ -160,17 +165,18 @@ server.registerTool("score_pages", TOOLS.score_pages, async ({ urls, lang: reque
 
 server.registerTool("score_dir", TOOLS.score_dir, async ({ dir, lang: requested }, extra) => {
   const lang = langOf(requested);
-  let urls: string[];
+  let found: CollectedFiles;
   try {
     // 상한보다 하나 더 모은다 — 넘치면 runScoreTool이 앞부분만 재고 결과에 잘렸다고 싣는다.
     // 상한만큼만 모으면 뒤쪽 파일을 버린 것을 알 길이 없다
-    urls = collectHtmlFiles(dir, SCAN_MAX_URLS + 1, lang);
+    found = collectHtmlFiles(dir, SCAN_MAX_URLS + 1, lang);
   } catch (e) {
     if (e instanceof LocalPathError) return toolError(e.message.replace("scan_page", "score_pages"));
     return toolError(collectFailureText(e, lang));
   }
   try {
-    const r = await runScoreTool(urls, {
+    const r = await runScoreTool(found.urls, {
+      truncated: found.incomplete,
       lang,
       maxUrls: SCAN_MAX_URLS,
       version: VERSION,

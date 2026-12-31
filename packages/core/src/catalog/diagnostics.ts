@@ -74,6 +74,11 @@ export const DIAGNOSES = {
     ko: 'id "{id}"가 문서에서 {count}회 사용되었습니다. id는 문서 안에서 고유해야 합니다.',
     en: 'The id "{id}" is used {count} times in the document. Each id must be unique within the document.',
   },
+  // ── 점검자가 위치 없이 위반으로 확정한 규칙 (웹 api/extension/scan) ──
+  reviewerConfirmed: {
+    ko: "점검자가 확인 필요 항목을 위반으로 확정했습니다. 요소 위치는 기록되지 않았습니다.",
+    en: "A reviewer confirmed this needs-review item as a violation. The element's location was not recorded.",
+  },
   // ── 사이트 수준 검사 (report/siteChecks.ts) ──
   pageTitleSame: {
     ko: '표본 {count}개 페이지의 제목이 모두 "{title}"로 동일합니다.',
@@ -201,6 +206,10 @@ export const CORE_MESSAGES = {
   emptyDocument: {
     ko: "빈 문서 — 페이지가 로드되지 않았습니다(리다이렉트 미해결·로드 실패·차단 등): {url}",
     en: "Empty document — the page did not load (unresolved redirect, load failure, blocked request, etc.): {url}",
+  },
+  httpError: {
+    ko: "페이지가 오류 응답(HTTP {status})을 돌려줘 검사하지 않았습니다.",
+    en: "The page returned an error response (HTTP {status}), so it was not scanned.",
   },
   invalidUrl: { ko: "올바르지 않은 URL: {url}", en: "Invalid URL: {url}" },
   robotsDisallowed: {

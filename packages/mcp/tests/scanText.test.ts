@@ -12,6 +12,7 @@ const base: ScanToolResult["structuredContent"] = {
   violations: [],
   advisory: [],
   siteCheckFailures: [],
+  needsReview: [],
 };
 const failed = [{ url: "http://localhost:3000/", reason: "검사 엔진(axe-core) 실행 오류로 페이지를 검사하지 못했습니다: Error: x" }];
 

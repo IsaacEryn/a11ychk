@@ -44,6 +44,9 @@ outputs:
   advisory-rules:
     description: "Number of best-practice advisory rules — not counted in the automated pass rate or the failure gate"
     value: ${{ steps.scan.outputs.advisory-rules }}
+  failed-urls:
+    description: "Number of URLs that could not be scanned (load failure or an HTTP error response). The job fails when this is above 0, unless fail-on is none"
+    value: ${{ steps.scan.outputs.failed-urls }}
 
 # 모든 스텝은 action/ 안에서 돈다. 이 저장소는 모노레포지만 action/은 workspaces에
 # 속하지 않는 독립 패키지라, 소비자 CI가 웹앱·확장 의존성까지 받는 일이 없다.

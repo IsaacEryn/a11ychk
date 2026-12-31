@@ -240,6 +240,19 @@ export function automatedComplianceRate(summary: Pick<ScanSummary, "scores" | "c
 }
 
 /**
+ * 자동으로 가리지 못해 사람이 확인해야 하는 규칙(모범 사례 제외), 규칙 id 순.
+ * 위반 0만 보이면 문제가 없다고 읽히므로 Action과 MCP가 위반과 함께 알린다.
+ * wcag22Only는 KWCAG에만 걸린 규칙(마크업 오류 등)을 뺀다 — 영어 출력용.
+ */
+export function needsReviewRules(
+  summary: Pick<ScanSummary, "wcagMatrix" | "kwcagMatrix">,
+  opts: { wcag22Only?: boolean } = {},
+): string[] {
+  const rows = [...(summary.wcagMatrix ?? []), ...(opts.wcag22Only ? [] : summary.kwcagMatrix)];
+  return [...new Set(rows.flatMap((r) => r.reviewRuleIds ?? []))].sort();
+}
+
+/**
  * 규칙 목록을 적합성 위반과 모범 사례 권고로 나눈다.
  * 세 진입점이 각자 같은 필터를 적어 두던 것을 하나로 모은 것.
  */

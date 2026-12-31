@@ -78,6 +78,16 @@ languages.
 | `violation-nodes` | Number of violating elements (summed over all pages) |
 | `violation-rules` | Number of violated rules |
 | `advisory-rules` | Number of best-practice advisory rules |
+| `failed-urls` | Number of URLs that could not be scanned |
+
+## Pages that could not be scanned and items that need review
+
+A URL that does not load, or that returns an error response (HTTP 400 or above), is not scanned, and the
+job summary gives the reason. An unseen page cannot count as a pass, so one such URL is enough to fail the
+job. With `fail-on: none` the job only warns.
+
+Items the scan could not decide on appear under "Needs review" in the job summary. They are not part of the
+violation count, the pass rate, or the `fail-on` decision, so a person has to check them.
 
 ## How the pass rate and advisories are separated
 

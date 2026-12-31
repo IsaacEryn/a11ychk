@@ -16,6 +16,7 @@ export * from "./crawler/buildSample";
 export * from "./access/checkAccess";
 export * from "./scanner/runAxe";
 export * from "./scanner/rawSource";
+export * from "./scanner/httpError";
 export * from "./scanner/htmlValidity";
 export * from "./scanner/scanUrls";
 export * from "./scanner/browserLocale";

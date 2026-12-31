@@ -2,47 +2,47 @@
   "summary": {
     "generatedFrom": "packages/core/src/catalog (RULE_CATALOG, WCAG_CRITERIA, KWCAG_ITEMS)",
     "rules": {
-      "total": 113,
-      "axe": 98,
+      "total": 104,
+      "axe": 89,
       "custom": 15
     },
     "wcag": {
       "totalCriteria": 55,
-      "automated": 30,
-      "manualOnly": 25,
-      "automatedPct": 54.5,
+      "automated": 21,
+      "manualOnly": 34,
+      "automatedPct": 38.2,
       "byLevel": [
         {
           "level": "A",
           "total": 31,
-          "automated": 19,
-          "automatedPct": 61.3
+          "automated": 14,
+          "automatedPct": 45.2
         },
         {
           "level": "AA",
           "total": 24,
-          "automated": 11,
-          "automatedPct": 45.8
+          "automated": 7,
+          "automatedPct": 29.2
         }
       ],
       "byPrinciple": [
         {
           "principle": "perceivable",
           "total": 20,
-          "automated": 12,
-          "automatedPct": 60
+          "automated": 10,
+          "automatedPct": 50
         },
         {
           "principle": "operable",
           "total": 20,
-          "automated": 12,
-          "automatedPct": 60
+          "automated": 7,
+          "automatedPct": 35
         },
         {
           "principle": "understandable",
           "total": 13,
-          "automated": 5,
-          "automatedPct": 38.5
+          "automated": 3,
+          "automatedPct": 23.1
         },
         {
           "principle": "robust",
@@ -75,9 +75,9 @@
       "name": "오디오·비디오(사전 녹화)",
       "level": "A",
       "principle": "perceivable",
-      "axeRules": 1,
+      "axeRules": 0,
       "customRules": 0,
-      "coverage": "automated"
+      "coverage": "manual-only"
     },
     {
       "id": "1.2.2",
@@ -85,7 +85,7 @@
       "level": "A",
       "principle": "perceivable",
       "axeRules": 1,
-      "customRules": 1,
+      "customRules": 0,
       "coverage": "automated"
     },
     {
@@ -120,7 +120,7 @@
       "name": "정보와 관계",
       "level": "A",
       "principle": "perceivable",
-      "axeRules": 12,
+      "axeRules": 8,
       "customRules": 0,
       "coverage": "automated"
     },
@@ -147,9 +147,9 @@
       "name": "표시 방향",
       "level": "AA",
       "principle": "perceivable",
-      "axeRules": 1,
+      "axeRules": 0,
       "customRules": 0,
-      "coverage": "automated"
+      "coverage": "manual-only"
     },
     {
       "id": "1.3.5",
@@ -264,9 +264,9 @@
       "name": "문자 키 단축키",
       "level": "A",
       "principle": "operable",
-      "axeRules": 1,
+      "axeRules": 0,
       "customRules": 0,
-      "coverage": "automated"
+      "coverage": "manual-only"
     },
     {
       "id": "2.2.1",
@@ -300,8 +300,8 @@
       "name": "블록 건너뛰기",
       "level": "A",
       "principle": "operable",
-      "axeRules": 2,
-      "customRules": 1,
+      "axeRules": 1,
+      "customRules": 0,
       "coverage": "automated"
     },
     {
@@ -318,9 +318,9 @@
       "name": "초점 순서",
       "level": "A",
       "principle": "operable",
-      "axeRules": 1,
+      "axeRules": 0,
       "customRules": 0,
-      "coverage": "automated"
+      "coverage": "manual-only"
     },
     {
       "id": "2.4.4",
@@ -328,7 +328,7 @@
       "level": "A",
       "principle": "operable",
       "axeRules": 2,
-      "customRules": 1,
+      "customRules": 0,
       "coverage": "automated"
     },
     {
@@ -355,8 +355,8 @@
       "level": "AA",
       "principle": "operable",
       "axeRules": 0,
-      "customRules": 1,
-      "coverage": "automated"
+      "customRules": 0,
+      "coverage": "manual-only"
     },
     {
       "id": "2.4.11",
@@ -390,9 +390,9 @@
       "name": "레이블과 네임",
       "level": "A",
       "principle": "operable",
-      "axeRules": 1,
+      "axeRules": 0,
       "customRules": 0,
-      "coverage": "automated"
+      "coverage": "manual-only"
     },
     {
       "id": "2.5.4",
@@ -417,9 +417,9 @@
       "name": "대상 크기(최소)",
       "level": "AA",
       "principle": "operable",
-      "axeRules": 1,
-      "customRules": 1,
-      "coverage": "automated"
+      "axeRules": 0,
+      "customRules": 0,
+      "coverage": "manual-only"
     },
     {
       "id": "3.1.1",
@@ -454,8 +454,8 @@
       "level": "A",
       "principle": "understandable",
       "axeRules": 0,
-      "customRules": 1,
-      "coverage": "automated"
+      "customRules": 0,
+      "coverage": "manual-only"
     },
     {
       "id": "3.2.3",
@@ -463,8 +463,8 @@
       "level": "AA",
       "principle": "understandable",
       "axeRules": 0,
-      "customRules": 1,
-      "coverage": "automated"
+      "customRules": 0,
+      "coverage": "manual-only"
     },
     {
       "id": "3.2.4",
@@ -543,7 +543,7 @@
       "name": "네임·역할·값",
       "level": "A",
       "principle": "robust",
-      "axeRules": 30,
+      "axeRules": 26,
       "customRules": 0,
       "coverage": "automated"
     },
@@ -575,8 +575,8 @@
       "name": "자막 제공",
       "principle": "perceivable",
       "autoCoverage": "partial",
-      "axeRules": 2,
-      "customRules": 1
+      "axeRules": 1,
+      "customRules": 0
     },
     {
       "serial": 3,
@@ -595,7 +595,7 @@
       "name": "콘텐츠의 선형구조",
       "principle": "perceivable",
       "autoCoverage": "partial",
-      "axeRules": 6,
+      "axeRules": 5,
       "customRules": 0
     },
     {
@@ -635,7 +635,7 @@
       "name": "텍스트 콘텐츠의 명도 대비",
       "principle": "perceivable",
       "autoCoverage": "partial",
-      "axeRules": 2,
+      "axeRules": 1,
       "customRules": 0
     },
     {
@@ -666,7 +666,7 @@
       "principle": "operable",
       "autoCoverage": "partial",
       "axeRules": 1,
-      "customRules": 1
+      "customRules": 0
     },
     {
       "serial": 12,
@@ -675,8 +675,8 @@
       "name": "조작 가능",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 1,
-      "customRules": 1
+      "axeRules": 0,
+      "customRules": 0
     },
     {
       "serial": 13,
@@ -725,8 +725,8 @@
       "name": "반복 영역 건너뛰기",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 12,
-      "customRules": 1
+      "axeRules": 11,
+      "customRules": 0
     },
     {
       "serial": 18,
@@ -735,7 +735,7 @@
       "name": "제목 제공",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 7,
+      "axeRules": 6,
       "customRules": 1
     },
     {
@@ -745,8 +745,8 @@
       "name": "적절한 링크 텍스트",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 2,
-      "customRules": 1
+      "axeRules": 1,
+      "customRules": 0
     },
     {
       "serial": 20,
@@ -785,7 +785,7 @@
       "name": "레이블과 네임",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 2,
+      "axeRules": 1,
       "customRules": 0
     },
     {
@@ -816,7 +816,7 @@
       "principle": "understandable",
       "autoCoverage": "none",
       "axeRules": 0,
-      "customRules": 1
+      "customRules": 0
     },
     {
       "serial": 27,
@@ -875,7 +875,7 @@
       "name": "마크업 오류 방지",
       "principle": "robust",
       "autoCoverage": "full",
-      "axeRules": 2,
+      "axeRules": 1,
       "customRules": 2
     },
     {

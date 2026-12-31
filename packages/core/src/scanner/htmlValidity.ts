@@ -110,11 +110,12 @@ interface WalkResult {
 function walkTree(root: TreeNode): WalkResult {
   const ids = new Map<string, { line: number; col: number }[]>();
   const unclosed: WalkResult["unclosed"] = [];
-  const stack: TreeNode[] = [root];
+  // <template> 안은 문서의 일부가 아니라 복제해 쓰는 틀이다. 그 안의 id는 문서의 id와 겹치지 않는다
+  const stack: { node: TreeNode; inTemplate: boolean }[] = [{ node: root, inTemplate: false }];
   while (stack.length > 0) {
-    const node = stack.pop()!;
+    const { node, inTemplate } = stack.pop()!;
     const loc = node.sourceCodeLocation;
-    const id = node.attrs?.find((a) => a.name === "id")?.value.trim();
+    const id = inTemplate ? undefined : node.attrs?.find((a) => a.name === "id")?.value.trim();
     if (id) {
       const list = ids.get(id) ?? [];
       list.push({ line: loc?.startLine ?? 0, col: loc?.startCol ?? 0 });
@@ -130,8 +131,8 @@ function walkTree(root: TreeNode): WalkResult {
     ) {
       unclosed.push({ tagName: node.tagName, line: loc.startLine, col: loc.startCol });
     }
-    if (node.childNodes) stack.push(...node.childNodes);
-    if (node.content) stack.push(node.content);
+    for (const child of node.childNodes ?? []) stack.push({ node: child, inTemplate });
+    if (node.content) stack.push({ node: node.content, inTemplate: true });
   }
   return { ids, unclosed };
 }

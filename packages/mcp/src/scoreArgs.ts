@@ -92,6 +92,7 @@ function localPath(target: string, lang: Lang): string {
  */
 export function resolveTargets(targets: string[], max: number, lang: Lang = "ko"): { urls: string[]; truncated: boolean } {
   const urls: string[] = [];
+  let incomplete = false;
   for (const target of targets) {
     if (uniqueUrls(urls).length > max) break;
     if (WEB_URL.test(target)) {
@@ -107,7 +108,9 @@ export function resolveTargets(targets: string[], max: number, lang: Lang = "ko"
     }
     if (stat.isDirectory()) {
       // 상한보다 하나 더 모아 잘렸는지 알아낸다
-      urls.push(...collectHtmlFiles(resolved, max + 1, lang));
+      const found = collectHtmlFiles(resolved, max + 1, lang);
+      urls.push(...found.urls);
+      incomplete ||= found.incomplete;
     } else if (!isHtmlFile(resolved)) {
       throw new LocalPathError(
         pick(
@@ -121,7 +124,7 @@ export function resolveTargets(targets: string[], max: number, lang: Lang = "ko"
     }
   }
   const plan = planTargets(urls, max);
-  return { urls: plan.targets, truncated: plan.truncated };
+  return { urls: plan.targets, truncated: plan.truncated || incomplete };
 }
 
 /**

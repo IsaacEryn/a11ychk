@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   AXE_VERSION,
   aggregateScan,
+  assertPageResponse,
   assertPublicHttpUrl,
   buildSample,
   categorizePage,
@@ -13,6 +14,7 @@ import {
   fetchRobots,
   getRawSource,
   guardedFetch,
+  HttpStatusError,
   normalizeReviewRows,
   normalizeUrl,
   readBodyText,
@@ -144,6 +146,7 @@ export async function scanSinglePage(browser: Browser, url: string, locale: Brow
       return route.continue();
     });
     const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_LOAD_TIMEOUT_MS });
+    assertPageResponse(response);
     await page.waitForLoadState("load", { timeout: 8_000 }).catch(() => undefined);
     // 실제 폰트가 적용된 상태에서 측정 (로딩이 느린 사이트는 3초까지만 대기)
     await Promise.race([
@@ -271,10 +274,15 @@ async function loadDisabledRules(db: SupabaseClient, domainId: string | null): P
   }
 }
 
-/** 제외 규칙 적용 — 해당 규칙의 위반을 결과에서 제거 (저장·집계 전에 호출) */
-function applyDisabledRules(result: PageScanResult, disabled: Set<string>): void {
+/**
+ * 제외 규칙 적용 — 해당 규칙의 결과를 통째로 뺀다 (저장·집계 전에 호출).
+ * 통과한 요소가 있어 passes에도 이름이 남으므로, 위반만 빼면 보지 않기로 한 규칙이 '통과'로 보인다.
+ */
+export function applyDisabledRules(result: PageScanResult, disabled: ReadonlySet<string>): void {
   if (disabled.size === 0) return;
   result.violations = result.violations.filter((v) => !disabled.has(v.ruleId));
+  result.passes = result.passes.filter((id) => !disabled.has(id));
+  result.incomplete = result.incomplete.filter((id) => !disabled.has(id));
 }
 
 /**
@@ -470,7 +478,14 @@ export async function runScan(scanId: string): Promise<void> {
       return errors;
     };
 
+    const pageErrors: Error[] = [];
+    const failPage = async (row: ScanPageRow, e: Error) => {
+      pageErrors.push(e);
+      await db.from("scan_pages").update({ status: "failed", error: condenseBrowserError(e.message, 500) }).eq("id", row.id);
+    };
+
     // 1차 패스 — 예산 내에서 N개씩 배치. 실패 페이지는 재시도 큐로.
+    // 사이트가 거절한 페이지(접근 차단·없는 주소)는 다시 물어도 같으므로 재시도하지 않는다.
     const retryQueue: ScanPageRow[] = [];
     for (let i = 0; i < pages.length; i += SCAN_CONCURRENCY) {
       if (overBudget()) {
@@ -480,11 +495,14 @@ export async function runScan(scanId: string): Promise<void> {
       const batch = pages.slice(i, i + SCAN_CONCURRENCY);
       await db.from("scan_pages").update({ status: "running" }).in("id", batch.map((r) => r.id));
       const errs = await runBatch(batch);
-      for (const row of batch) if (errs.has(row.id)) retryQueue.push(row);
+      for (const row of batch) {
+        const e = errs.get(row.id);
+        if (e instanceof HttpStatusError && e.status < 500 && e.status !== 429) await failPage(row, e);
+        else if (e) retryQueue.push(row);
+      }
     }
 
     // 2차 패스 — 실패 페이지 1회 재시도(깨끗한 브라우저). 재시도도 실패하면 사유 기록.
-    const pageErrors: Error[] = [];
     for (let i = 0; i < retryQueue.length; i += SCAN_CONCURRENCY) {
       if (overBudget()) {
         budgetExceeded = true;
@@ -494,10 +512,7 @@ export async function runScan(scanId: string): Promise<void> {
       const errs = await runBatch(batch);
       for (const row of batch) {
         const e = errs.get(row.id);
-        if (e) {
-          pageErrors.push(e);
-          await db.from("scan_pages").update({ status: "failed", error: condenseBrowserError(e.message, 500) }).eq("id", row.id);
-        }
+        if (e) await failPage(row, e);
       }
     }
 
@@ -633,6 +648,10 @@ export async function reaggregate(db: SupabaseClient, scanId: string): Promise<v
   const { results, signatures, structuredRules, randomRules } = await reconstructResults(db, scanId);
   if (results.length === 0) return;
 
+  // 검사 당시 제외한 규칙 — 예전 검사는 passes에 이름이 남아 있어 여기서도 뺀다
+  const excludedRules = (scan.summary as { excludedRules?: string[] } | null)?.excludedRules ?? [];
+  for (const r of results) applyDisabledRules(r, new Set(excludedRules));
+
   const prevSample = (scan.summary as { sample?: SampleSummary } | null)?.sample;
   const sampleSummary: SampleSummary | undefined = prevSample
     ? { ...prevSample, randomSurfacedNewRules: [...randomRules].filter((r) => !structuredRules.has(r)) }
@@ -645,9 +664,8 @@ export async function reaggregate(db: SupabaseClient, scanId: string): Promise<v
     ...siteLevelOptions(signatures, results.length),
     reviews: await loadReviews(db, scanId),
   });
-  // 검사 당시 적용된 제외 규칙 고지를 보존 (재집계는 저장된 findings 기준이라 동일 적용 상태)
-  const prevExcluded = (scan.summary as { excludedRules?: string[] } | null)?.excludedRules;
-  if (prevExcluded && prevExcluded.length > 0) summary.excludedRules = prevExcluded;
+  // 검사 당시 적용된 제외 규칙 고지를 보존
+  if (excludedRules.length > 0) summary.excludedRules = excludedRules;
   await db
     .from("scans")
     .update({ status: "done", error: null, summary, finished_at: new Date().toISOString() })

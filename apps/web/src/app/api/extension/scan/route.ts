@@ -5,6 +5,7 @@ import {
   aggregateScan,
   assertHttpUrl,
   categorizePage,
+  diagnose,
   siteLevelOptions,
   toStoredKwcagKey,
   type PageScanResult,
@@ -116,6 +117,10 @@ export async function POST(request: Request) {
   }
 
   const page = parsed.data.page as PageScanResult;
+  // 점검자가 위치 없이 위반으로 확정한 규칙 — 위반은 요소마다 한 행으로 저장하므로, 요소가 없으면 규칙째 사라진다
+  for (const v of page.violations) {
+    if (v.nodes.length === 0) v.nodes.push({ selector: "html", html: "", failureSummary: diagnose("reviewerConfirmed") });
+  }
   const signature = parseExtensionSignature(parsed.data.signature, page.url);
   const counts: Record<string, number> = { critical: 0, serious: 0, moderate: 0, minor: 0 };
   for (const v of page.violations) counts[v.impact] = (counts[v.impact] ?? 0) + v.nodes.length;

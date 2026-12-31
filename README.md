@@ -34,7 +34,7 @@ remediation guides for all 33 KWCAG 2.2 checkpoints.*
 멈추지 않고 **개선 작업으로 이어지는 산출물**을 만듭니다.
 
 - 🇰🇷 **KWCAG 2.2 한국어 규칙 카탈로그** — [`packages/core/src/catalog`](packages/core/src/catalog)에
-  **113개 규칙**(axe-core 98 + 자체 15, 최신 수치는 [커버리지 문서](docs/coverage.md))을 WCAG 2.2 성공기준과 **KWCAG 2.2 검사항목(33개)에 이중 매핑**하고, 규칙마다 한국어
+  **104개 규칙**(axe-core 89 + 자체 15, 최신 수치는 [커버리지 문서](docs/coverage.md))을 WCAG 2.2 성공기준과 **KWCAG 2.2 검사항목(33개)에 이중 매핑**하고, 규칙마다 한국어
   개선 가이드를 담았습니다. 이 카탈로그 자체가 접근성 실무자·개발자에게 독립적으로 유용한 자산입니다.
 - 🔧 **진단 → 수정 연결** — 위반마다 한국어 개선 방법 + AI 코딩 도구(Cursor·Copilot 등)에 그대로 투입
   가능한 **수정 요청 문서(Markdown·JSON)**를 자동 생성합니다.

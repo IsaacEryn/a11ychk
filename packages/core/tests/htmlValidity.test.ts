@@ -84,10 +84,9 @@ describe("checkHtmlValidity — 중복 id", () => {
     expect(r.passes).toContain(DUPLICATE_ID_RULE);
   });
 
-  it("template 내부의 id도 본다", () => {
-    const r = checkHtmlValidity(wrap('<p id="x">a</p><template><span id="x">b</span></template>'));
-    const v = r.violations.find((f) => f.ruleId === DUPLICATE_ID_RULE);
-    expect(v).toBeDefined();
+  it("template 안의 id는 문서의 id와 겹친 것으로 보지 않는다", () => {
+    const r = checkHtmlValidity(wrap('<p id="x">a</p><template><span id="x">b</span><i id="y"></i></template><template><i id="y"></i></template>'));
+    expect(r.passes).toContain(DUPLICATE_ID_RULE);
   });
 
   it("빈 id는 중복으로 세지 않는다", () => {

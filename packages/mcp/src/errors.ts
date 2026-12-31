@@ -30,6 +30,15 @@ export function checkpointNotFoundText(key: string, lang: Lang): string {
 }
 
 /** scan_pages가 상한을 넘는 요청의 앞부분만 검사했을 때 결과 앞에 붙이는 안내 */
+/** 폴더를 끝까지 검사하지 못했다 — 결과가 폴더 전체의 것으로 읽히지 않게 맨 앞에 둔다 */
+export function dirTruncatedNote(scanned: number, lang: Lang): string {
+  return pick(
+    lang,
+    `폴더에 파일이 많아 앞 ${scanned}쪽만 검사했습니다. 나머지는 이 결과에 들어 있지 않으니 하위 폴더로 나눠 검사하세요.\n\n`,
+    `The folder has more files than one run takes, so only the first ${scanned} were scanned. The rest are not in this result; scan the subfolders separately.\n\n`,
+  );
+}
+
 export function scanTruncatedNote(requested: number, max: number, lang: Lang): string {
   return pick(
     lang,

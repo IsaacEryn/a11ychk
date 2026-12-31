@@ -198,7 +198,7 @@ export function ScanProgress({
           <p className="font-bold text-[var(--color-crit)]">{labels.failedTitle}</p>
           {/* 원문 에러 대신 분류된 친화 문구 — 원문은 관리자 로그에만 (페이지 단위 실패와 동일 기준) */}
           {error && <p className="mt-1 text-sm text-[var(--color-ink-soft)]">{tReason(classifyScanError(error))}</p>}
-          {classifyScanError(error) === "blocked" && (
+          {["blocked", "refused"].includes(classifyScanError(error)) && (
             <p className="mt-1 text-sm">
               <Link href="/access-check" className="font-semibold underline underline-offset-4">
                 {tp("accessCheckLink")}

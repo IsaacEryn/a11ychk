@@ -27,13 +27,19 @@ export function isHtmlFile(name: string): boolean {
 
 export class LocalPathError extends Error {}
 
+export interface CollectedFiles {
+  urls: string[];
+  incomplete: boolean;
+}
+
 /**
  * 디렉터리에서 HTML 파일을 재귀 수집해 file:// URL 목록으로 반환한다.
  * - 닷파일·SKIP_DIRS 제외, 심링크 미추적(순환·탈출 방지)
  * - 경로 정렬로 결정적 순서 보장
+ * - 상한에 걸려 폴더를 끝까지 보지 못했으면 incomplete — 받은 쪽이 결과에 알려야 한다
  * @throws LocalPathError 경로가 없거나 디렉터리가 아니거나 HTML이 0개일 때
  */
-export function collectHtmlFiles(dir: string, maxFiles: number, lang: Lang = "ko"): string[] {
+export function collectHtmlFiles(dir: string, maxFiles: number, lang: Lang = "ko"): CollectedFiles {
   const root = path.resolve(dir);
   let rootStat;
   try {
@@ -88,7 +94,7 @@ export function collectHtmlFiles(dir: string, maxFiles: number, lang: Lang = "ko
       ),
     );
   }
-  return found.map((f) => pathToFileURL(f).href);
+  return { urls: found.map((f) => pathToFileURL(f).href), incomplete: found.length >= maxFiles || visited >= MAX_DIR_ENTRIES };
 }
 
 /**
