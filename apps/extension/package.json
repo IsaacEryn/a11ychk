@@ -11,9 +11,9 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.287",
-    "axe-core": "^4.12.1",
-    "esbuild": "^0.24.0",
+    "@types/chrome": "^0.3.10",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
     "jsdom": "^29.1.1",
     "typescript": "^5",
     "vitest": "^3.2.7"
