@@ -164,6 +164,7 @@ export default async function ReportPage({
           savePublic: t("savePublic"),
           savePublicHint: t("savePublicHint"),
           savedPublic: t("savedPublic"),
+          savePublicFailed: t("savePublicFailed"),
           blind: { label: t("blind.label"), hint: t("blind.hint"), notice: t("blind.notice") },
         }}
         leftActions={canEdit && <ShareLinkButton scanId={scan.id} initialToken={(scan.share_token as string | null) ?? null} />}

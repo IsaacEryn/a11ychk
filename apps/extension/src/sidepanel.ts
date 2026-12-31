@@ -82,7 +82,6 @@ async function refreshActiveTab() {
 
   const scannable = /^https?:/.test(url);
   $("target").textContent = scannable ? url : url ? msg("errInternalPage") : msg("errNoTab");
-  $<HTMLButtonElement>("scan").disabled = !scannable;
   if (scannable) {
     await renderManual(url);
     // 이 페이지의 최근 검사 결과가 세션 캐시에 있으면 복원 ("이전 결과" 안내와 함께)

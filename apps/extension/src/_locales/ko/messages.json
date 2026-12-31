@@ -254,6 +254,14 @@
   "highlight": {
     "message": "강조"
   },
+  "noteAria": {
+    "message": "$1 관찰 메모",
+    "placeholders": {
+      "item": {
+        "content": "$1"
+      }
+    }
+  },
   "highlightAria": {
     "message": "$1 관련 요소 강조",
     "placeholders": {

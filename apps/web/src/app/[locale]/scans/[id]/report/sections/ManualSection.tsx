@@ -14,10 +14,8 @@ function LevelBadge({ level, aria }: { level: string; aria: string }) {
   return (
     <>
       {" "}
-      <span
-        aria-label={`${aria} ${level}`}
-        className="ml-2 rounded-full border border-[var(--color-line)] px-1.5 py-0.5 align-middle text-[10px] font-bold text-[var(--color-ink-soft)]"
-      >
+      <span className="ml-2 rounded-full border border-[var(--color-line)] px-1.5 py-0.5 align-middle text-[10px] font-bold text-[var(--color-ink-soft)]">
+        <span className="sr-only">{aria} </span>
         {level}
       </span>
     </>

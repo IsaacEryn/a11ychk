@@ -57,6 +57,7 @@ export function ReportControls({
     savePublic: string;
     savePublicHint: string;
     savedPublic: string;
+    savePublicFailed: string;
     blind: { label: string; hint: string; notice: string };
   };
   leftActions: ReactNode;
@@ -197,8 +198,8 @@ export function ReportControls({
           >
             {labels.savePublic}
           </button>
-          <span className="text-xs text-[var(--color-ink-faint)]">
-            {saveState?.ok ? labels.savedPublic : labels.savePublicHint}
+          <span role="status" className="text-xs text-[var(--color-ink-faint)]">
+            {saveState?.ok ? labels.savedPublic : saveState?.error ? labels.savePublicFailed : labels.savePublicHint}
           </span>
         </form>
       </section>
