@@ -20,7 +20,7 @@
     "undici": "^8.14.1"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^22.20.8",
     "jsdom": "^29.1.1",
     "playwright-core": "^1.66.1",
     "typescript": "^5",
