@@ -5,9 +5,11 @@ import {
   THIRD_PARTY_AD_EXCLUDE,
   automatedComplianceRate,
   collectPageSignature,
+  completeAxeKoLocale,
   customFindingsFromSignals,
   mergePageSignals,
   normalizeAxeResults,
+  patchHangulLabelInName,
   type AxeRunResults,
   type PageCheckSignals,
   type PageSignature,
@@ -108,10 +110,15 @@ export async function scan() {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id, allFrames: true },
         world: "MAIN",
-        args: [axeKoLocale],
+        args: [completeAxeKoLocale(axeKoLocale)],
         func: configureAxeLocaleInPage,
       });
     }
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id, allFrames: true },
+      world: "MAIN",
+      func: patchHangulLabelInName,
+    });
     // 2) axe 실행 — 무거운 페이지에서 무한 대기하지 않도록 타임아웃(멈춘 듯한 UX 방지)
     const results = await withTimeout(
       chrome.scripting.executeScript({

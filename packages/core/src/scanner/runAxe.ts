@@ -14,7 +14,9 @@ import {
   normalizeAxeResults,
   type AxeRunResults,
 } from "./normalize";
+import { completeAxeKoLocale } from "./axeKoLocale";
 import { runCustomChecks } from "./customChecks";
+import { HANGUL_LABEL_SCRIPT } from "./hangulLabel";
 import { DUPLICATE_ID_RULE, MARKUP_VALIDITY_RULE, checkHtmlValidity } from "./htmlValidity";
 import { settleAnimations } from "./settleAnimations";
 import { coreMessage } from "../catalog/diagnostics";
@@ -47,7 +49,7 @@ const STABILITY_SETTLE_MS = 500;
 // 서비스가 한국어 우선이므로 서버 스캔은 ko 고정 (JSON은 런타임 require —
 // serverExternalPackages(axe-core) 환경에서 번들 JSON import보다 안전).
 const requireModule = createRequire(import.meta.url);
-const AXE_KO_LOCALE = JSON.stringify(requireModule("axe-core/locales/ko.json"));
+const AXE_KO_LOCALE = JSON.stringify(completeAxeKoLocale(requireModule("axe-core/locales/ko.json") as object));
 
 /**
  * 한 프레임에서 axe를 실행한 결과.
@@ -84,6 +86,7 @@ async function runAxeInFrame(frame: Frame): Promise<FrameRun> {
     // 문자열 평가 — 번들러 변환에 영향받지 않음 (프로덕션 minify ReferenceError 회피)
     // 로케일 적용 실패는 무시하고 영어 원문으로 진행 (best-effort)
     await frame.evaluate(`try { window.axe.configure({ locale: ${AXE_KO_LOCALE} }) } catch (e) {}`);
+    await frame.evaluate(HANGUL_LABEL_SCRIPT);
     const results = (await frame.evaluate(`window.axe.run(${AXE_CONTEXT}, ${AXE_OPTIONS})`)) as AxeRunResults;
     return { status: "ok", results };
   } catch (e) {

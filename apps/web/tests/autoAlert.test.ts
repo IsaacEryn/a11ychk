@@ -6,7 +6,7 @@ import type { ScanSummary } from "@a11ychk/core/catalog";
 // notify는 Resend 등 서버 의존을 끌어오므로 판정 함수 테스트에서는 비운다
 vi.mock("@/lib/notify", () => ({ sendScanAlert: vi.fn() }));
 
-const { detectRegression, isAlertCandidate, isCompleteScan, sameBrowserLocale, sampleKey } = await import("@/lib/scan/autoAlert");
+const { detectRegression, isAlertCandidate, isCompleteScan, sameBrowserLocale, sameEngine, sampleKey } = await import("@/lib/scan/autoAlert");
 
 const summary = (rate: number, byRule: Record<string, number> = {}): ScanSummary =>
   ({
@@ -123,6 +123,21 @@ describe("sameBrowserLocale — 다른 언어판끼리는 회귀를 견주지 �
     expect(sameBrowserLocale({ scope: { browserLocale: "en-US" } }, { scope: { browserLocale: "en-US" } })).toBe(true);
     expect(sameBrowserLocale({ scope: { browserLocale: "en-US" } }, { scope: null })).toBe(false);
     expect(sameBrowserLocale({ scope: {} }, { scope: { browserLocale: "en-US" } })).toBe(false);
+  });
+});
+
+describe("sameEngine — 검사 엔진이 바뀐 회차는 회귀를 견주지 않는다", () => {
+  const by = (axeVersion?: string) => ({ ...summary(80), engine: axeVersion ? { name: "axe-core", axeVersion } : undefined }) as unknown as ScanSummary;
+  it("axe 버전이 같을 때만 같다", () => {
+    expect(sameEngine(by("4.14.1"), by("4.14.1"))).toBe(true);
+    expect(sameEngine(by("4.12.1"), by("4.14.1"))).toBe(false);
+    expect(sameEngine(by(undefined), by("4.14.1"))).toBe(false);
+  });
+  it("알림을 보내기 전에 거른다", () => {
+    const src = readFileSync(fileURLToPath(new URL("../src/lib/scan/autoAlert.ts", import.meta.url)), "utf8");
+    const guard = src.indexOf("if (!sameEngine(prevSummary, curSummary)) return;");
+    expect(guard).toBeGreaterThan(src.indexOf("if (!prevSummary) return;"));
+    expect(guard).toBeLessThan(src.indexOf("detectRegression(prevSummary, curSummary"));
   });
 });
 
