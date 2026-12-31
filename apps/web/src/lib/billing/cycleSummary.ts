@@ -32,6 +32,8 @@ export const CYCLE_SUMMARY_KEYS = [
   "retry_refunded",
   "retry_review",
   "halt_skipped",
+  "overdue_review",
+  "blocked_review",
   "end_canceled",
   "end_unpaid",
   "held",
@@ -53,13 +55,16 @@ export const CYCLE_SUMMARY_KEYS = [
 ] as const;
 
 /**
- * 운영자 확인이 필요한 건 — 결제는 paid로 남았지만 확인이 필요한 결제(자동 취소 실패, 진행 중 구독이 다른 기간에 있음)와
+ * 운영자 확인이 필요한 건 — 결제는 paid로 남았지만 확인이 필요한 결제(자동 취소 실패, 진행 중 구독이 다른 기간에 있음),
+ * 48시간 넘게 밀려 결제하지 않은 갱신, 차단된 계정이라 결제하지 않은 구독과
  * MoR 대사의 needs review(동기화 확인 필요, Polar에 없어 끝낸 구독, Polar 환불 id 없이 남은 자동 환불, Polar에 없어 failed로 확정한 결제)
  */
 export const REVIEW_SUMMARY_KEYS = [
   "reconciled_review",
   "charge_review",
   "retry_review",
+  "overdue_review",
+  "blocked_review",
   "mor_review",
   "mor_ended",
   "mor_stale_refunds",

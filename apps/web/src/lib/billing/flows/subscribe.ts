@@ -4,6 +4,7 @@ import { isCardChangeTarget, type CardChangeRetry } from "@/lib/billing/checkout
 import { encryptBillingKey } from "@/lib/billing/crypto";
 import { errorText } from "@/lib/billing/errorText";
 import type { BillingEmailData, BillingEmailKind } from "@/lib/billing/emails";
+import { endExpiredContract, hasBlockingSubscription } from "@/lib/billing/flows/expiredContract";
 import { addInterval, earliestChargeAt, graceOver, iso, kstDayOfMonth } from "@/lib/billing/period";
 import {
   TossError,
@@ -12,7 +13,7 @@ import {
   type TossBillingAuth,
   type TossPayment,
 } from "@/lib/billing/toss";
-import type { BillingDeps, CheckoutRow, CustomerRow, PaymentRow, PriceRow, SubscriptionRow } from "@/lib/billing/types";
+import type { BillingDeps, CheckoutRow, CustomerRow, NewSubscription, PaymentRow, PriceRow, SubscriptionRow } from "@/lib/billing/types";
 // renew.ts도 이 모듈을 가져온다(순환). 서로 함수 안에서만 부르고 모듈 최상위에서는 쓰지 않아 안전하다
 import { chargeSubscription } from "@/lib/billing/flows/renew";
 
@@ -190,7 +191,7 @@ async function runCheckout(deps: BillingDeps, input: CompleteCheckoutInput, stat
   if (checkout.purpose === "card_change") return runCardChange(deps, input, checkout, fail);
 
   // 2. 진행 중 구독 — 빌링키 발급 전에 멈춘다(발급하면 고객 행의 카드가 덮인다)
-  if (await store.getLiveSubscription(input.userId, checkout.livemode)) return fail("hasActive", "hasActive");
+  if (await hasBlockingSubscription(store, input.userId, checkout.livemode, nowMs)) return fail("hasActive", "hasActive");
 
   // 3. 결제창에 넘긴 고객 키와 같아야 한다
   const customer = await store.getCustomer(input.userId, checkout.livemode);
@@ -257,9 +258,12 @@ async function runCheckout(deps: BillingDeps, input: CompleteCheckoutInput, stat
     );
   } catch (e) {
     if (!(e instanceof TossError) || isOutcomeUnknown(e)) {
-      // 결과 불명 — 결제 pending·시도 processing 그대로, 대사가 확정한다
       await deps.log(`billing initial charge outcome unknown, payment ${payment.id}: ${errorText(e)}`);
-      return { kind: "pending" };
+      // 응답만 못 받고 결제는 된 경우가 많다 — 주문을 한 번 조회해 승인됐으면 이어서 구독을 만든다. 그 밖에는 결제 pending·시도
+      // processing 그대로 둔다(결제 관리 화면과 크론의 대사가 확정한다). "없음"도 아직 처리 중일 수 있어 실패로 보지 않는다
+      const found = await findApproved(deps, payment);
+      if (!found) return { kind: "pending" };
+      return finishInitial(deps, checkout, payment, found);
     }
     // 토스가 거절했다고 답했다 — 돈은 움직이지 않았다. 이후 정리가 실패하면 시도를 failed로 닫는다
     state.moneyInFlight = false;
@@ -275,6 +279,21 @@ async function runCheckout(deps: BillingDeps, input: CompleteCheckoutInput, stat
   }
 
   // 10. 구독 생성
+  return finishInitial(deps, checkout, payment, charged);
+}
+
+/** 결과를 모르는 결제의 주문을 한 번 조회한다 — 승인(DONE)이면 그 결제, 아니거나 조회에 실패하면 null */
+async function findApproved(deps: BillingDeps, payment: PaymentRow): Promise<TossPayment | null> {
+  try {
+    const found = await deps.toss.getPaymentByOrderId(payment.order_id);
+    return found?.status === "DONE" ? found : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 승인된 첫 결제로 구독을 만들고 콜백이 돌려줄 결과를 정한다 */
+async function finishInitial(deps: BillingDeps, checkout: CheckoutRow, payment: PaymentRow, charged: TossPayment): Promise<CheckoutOutcome> {
   const activated = await activateInitialPayment(deps, payment, charged);
   if (activated === "duplicateRefunded") return { kind: "error", code: "duplicateRefunded", priceId: checkout.price_id };
   if (activated === null) {
@@ -406,7 +425,7 @@ export async function activateInitialPayment(
   await warnIfResponseDiffers(deps, payment, charged);
 
   // 금액 스냅샷은 실제로 청구한 결제 행의 값이다
-  const inserted = await store.insertSubscription({
+  const row: NewSubscription = {
     user_id: userId,
     provider: "toss",
     livemode: payment.livemode,
@@ -418,11 +437,17 @@ export async function activateInitialPayment(
     current_period_start: payment.period_start,
     current_period_end: payment.period_end,
     billing_anchor_day: kstDayOfMonth(Date.parse(payment.period_start)),
-  });
+  };
+  let inserted = await store.insertSubscription(row);
+  let live = inserted === "hasActive" ? await store.getLiveSubscription(userId, payment.livemode) : null;
+  // 기간이 끝난 기관 계약이 막고 있으면 끝내고 다시 넣는다
+  if (live && (await endExpiredContract(store, live, deps.now()))) {
+    inserted = await store.insertSubscription(row);
+    live = inserted === "hasActive" ? await store.getLiveSubscription(userId, payment.livemode) : null;
+  }
 
   let subscriptionId: string;
   if (inserted === "hasActive") {
-    const live = await store.getLiveSubscription(userId, payment.livemode);
     if (!live || !createdBy(live, payment, price)) return cancelDuplicate(deps, payment, checkout, charged);
     subscriptionId = live.id;
   } else {

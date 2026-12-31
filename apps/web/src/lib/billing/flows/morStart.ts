@@ -1,4 +1,5 @@
 import "server-only";
+import { hasBlockingSubscription } from "@/lib/billing/flows/expiredContract";
 import {
   CHECKOUT_TTL_MS,
   MOR_DISCLOSURE_VERSION,
@@ -122,7 +123,7 @@ export async function startMorCheckout(deps: MorDeps, input: MorStartInput): Pro
   if (!sellable) return { ok: false, error: "priceInactive" };
   const { price, productId } = sellable;
 
-  if (await store.getLiveSubscription(input.userId, input.livemode)) return { ok: false, error: "hasActive" };
+  if (await hasBlockingSubscription(store, input.userId, input.livemode, deps.now())) return { ok: false, error: "hasActive" };
   // 결제사를 보지 않는다 — 결과를 모르는 토스 첫 결제도 MoR 결제를 막는다(사용자·모드당 진행 중 구독 1건)
   if (await store.hasPendingInitialPayment(input.userId, input.livemode)) return { ok: false, error: "inProgress", blockedBy: "processing" };
   const blocked = await settleUnfinished(deps, input.userId, input.livemode);

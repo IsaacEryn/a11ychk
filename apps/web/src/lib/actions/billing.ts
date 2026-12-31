@@ -121,11 +121,13 @@ export async function startCheckout(_prev: StartCheckoutState, fd: FormData): Pr
  * 이미 구독 중인 사람은 만료된 카드를 바꿀 수 있어야 한다(구독이 곧 결제 자격이다).
  */
 export async function startCardChange(_prev: StartCheckoutState, fd: FormData): Promise<StartCheckoutState> {
-  const { user } = await requireUser();
+  const { supabase, user } = await requireUser();
   const input = parseCardChange(fd);
   if (!input.ok) return { error: input.error };
   const ready = billingReady();
   if (!ready.ok) return { error: ready.error };
+  // 미납이면 카드를 바꾼 즉시 결제하므로 차단된 계정은 막는다
+  if ((await loadViewer(supabase, user.id)).blocked) return { error: "notAllowed" };
 
   return toState(ready.deps, ready.clientKey, user.email ?? null, () =>
     startCardChangeCheckout(ready.deps, { userId: user.id, livemode: ready.livemode, subscriptionId: input.value.subscriptionId }),

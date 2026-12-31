@@ -339,6 +339,41 @@ export function createSupabaseBillingStore(admin: SupabaseClient): BillingStore 
       return (data as PaymentRow[] | null) ?? [];
     },
 
+    async listPendingInitialPayments(userId, livemode, olderThanIso, limit) {
+      const { data, error } = await admin
+        .from("billing_payments")
+        .select(PAYMENT_COLS)
+        .eq("user_id", userId)
+        .eq("provider", "toss")
+        .eq("livemode", livemode)
+        .eq("kind", "initial")
+        .eq("status", "pending")
+        .lt("requested_at", olderThanIso)
+        .order("requested_at", { ascending: true })
+        .limit(limit);
+      if (error) throw fail("listPendingInitialPayments", error);
+      return (data as PaymentRow[] | null) ?? [];
+    },
+
+    async listPaidPayments(subscriptionId, limit) {
+      const { data, error } = await admin
+        .from("billing_payments")
+        .select(PAYMENT_COLS)
+        .eq("subscription_id", subscriptionId)
+        .eq("provider", "toss")
+        .in("status", ["paid", "partially_refunded"])
+        .order("requested_at", { ascending: false })
+        .limit(limit);
+      if (error) throw fail("listPaidPayments", error);
+      return (data as PaymentRow[] | null) ?? [];
+    },
+
+    async isUserBlocked(userId) {
+      const { data, error } = await admin.from("profiles").select("blocked").eq("id", userId).maybeSingle();
+      if (error) throw fail("isUserBlocked", error);
+      return data?.blocked === true;
+    },
+
     async hasPendingPayment(subscriptionId) {
       // 모든 kind를 본다 — 그 구독에 걸린 첫 결제가 pending이어도 결제가 됐을 수 있어 종료를 미룬다
       const { data, error } = await admin

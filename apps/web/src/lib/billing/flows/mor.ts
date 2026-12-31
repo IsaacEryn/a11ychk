@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { endExpiredContract, isExpiredContract } from "@/lib/billing/flows/expiredContract";
 import { UUID_RE } from "@/lib/billing/checkout";
 import { errorText } from "@/lib/billing/errorText";
 import { graceUntil, iso } from "@/lib/billing/period";
@@ -323,6 +324,11 @@ async function syncNew(deps: MorDeps, sub: PolarSubscription, livemode: boolean,
   // 제약 이름에 기대지 않고 다시 읽어 가른다
   if (await deps.store.getSubscriptionByExternal("mor", sub.id, livemode)) return "retry";
   const live = await deps.store.getLiveSubscription(owner.userId, livemode);
+  // 기간이 끝난 기관 계약이면 끝내고 다시 넣는다(그 사이 연장됐으면 다시 읽어 가른다)
+  if (live && isExpiredContract(live, deps.now())) {
+    await endExpiredContract(deps.store, live, deps.now());
+    return "retry";
+  }
   if (live) return rejectSubscription(deps, sub, livemode, { why: "hasActive", row: null, hint, userId: owner.userId });
   // 충돌한 진행 중 구독이 그 사이 끝났다 — 다시 시도한다
   return "retry";
