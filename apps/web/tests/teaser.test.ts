@@ -126,3 +126,25 @@ describe("buildTeaserResult — 서버측 트리밍·잠금", () => {
     expect(JSON.stringify(out)).not.toContain("div#r0");
   });
 });
+
+describe("맛보기 — WCAG 2.2에서 폐기된 4.1.1", () => {
+  const node = { selector: "#a", html: "<div id=a>", failureSummary: "" };
+  const p = page([
+    finding({ ruleId: "a11ychk:duplicate-id", tags: ["a11ychk"], impact: "moderate", nodes: [node, node] }),
+    finding({ ruleId: "duplicate-id-aria", tags: ["wcag2a", "wcag412"], nodes: [node] }),
+  ]);
+  it("영어는 4.1.1만 걸린 규칙을 목록·수치에서 빼고, duplicate-id-aria는 4.1.2로 싣는다", () => {
+    const en = buildTeaserResult(p, summary(), "en");
+    expect(en.rules.map((r) => [r.ruleId, r.wcag])).toEqual([["duplicate-id-aria", ["4.1.2"]]]);
+    expect(en.advisoryCount).toBe(1);
+    expect(en.totalNodes).toBe(1);
+  });
+  it("한국어는 예전처럼 둘 다 위반이고 WCAG 4.1.1이다", () => {
+    const ko = buildTeaserResult(p, summary(), "ko");
+    expect(ko.rules.map((r) => [r.ruleId, r.wcag]).sort()).toEqual([
+      ["a11ychk:duplicate-id", ["4.1.1"]],
+      ["duplicate-id-aria", ["4.1.1"]],
+    ]);
+    expect(ko.advisoryCount).toBe(0);
+  });
+});

@@ -9,7 +9,7 @@
 수준 검사(제목 중복·찾는 방법·내비게이션 일관성)를 준수율에 넣는다.
 
 페이지를 여는 루프는 둘이다. Action·MCP는 scanner/scanUrls(load 대기 + 500ms)를 쓰고, 웹은
-서브리소스마다 SSRF 차단 route 훅이 필요해 자체 scanSinglePage를 쓴다(이미지·미디어 차단,
+브라우저를 검사용 프록시에 묶어야 해서 자체 scanSinglePage를 쓴다(이미지·미디어 차단,
 load 대기 상한 8초 + 웹폰트 대기 3초). 2026년 11월에 같은 페이지를 두 루프로 돌려 보니 공개
 사이트 4곳은 규칙·요소 수까지 같았고, 광고 iframe이 많은 포털 1곳에서만 iframe 관련 규칙이
 갈렸다(그 사이트는 같은 루프로 다시 돌려도 회차마다 갈렸다).
@@ -46,7 +46,7 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
   7. collectPages: robots.txt 확인 → sitemap.xml → 없으면 루트 문서의 내부 링크(1단계)
      (직접 입력 표본도 robots.txt로 거른다 — 단 도메인 소유를 확인한 요청자는 예외, `manualRobots.ts`)
      → WCAG-EM 구조 표본(등급·소유 확인별 5~30페이지, lib/quota.ts) + 무작위 표본 10%
-  8. 페이지별: SSRF 재검증 → chromium 로드 → 서브리소스 내부망 차단 route →
+  8. 페이지별: SSRF 재검증 → chromium 로드 → 모든 연결은 검사용 프록시(guardProxy)를 거침 →
      유한 애니메이션 종료 대기 → axe.run (WCAG 2.2 AA + BP 태그) → 2-패스 확정
      + 원본 소스 마크업 유효성 검사(parse5, KWCAG 8.1.1) → findings 정규화 저장
      (대기·확정은 아래 "측정 안정성" 참고)
@@ -115,7 +115,7 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
 
 | 계층 | 구현 |
 |------|------|
-| SSRF | `core/src/security/urlGuard.ts` — http/https만, DNS resolve 후 사설·루프백·링크로컬·CGNAT·메타데이터(169.254.169.254) 차단, redirect 매 hop 재검증, 스캔 시 서브리소스 요청도 차단 |
+| SSRF | `core/src/security/urlGuard.ts` — http/https만, DNS resolve 후 사설·루프백·링크로컬·CGNAT·메타데이터(169.254.169.254) 차단, redirect 매 hop 재검증. 스캔 브라우저는 `web/src/lib/scan/guardProxy.ts`로만 연결하고, 프록시가 연결하는 순간의 주소를 같은 기준으로 확인 |
 | 크롤링 예절 | robots.txt 파싱·존중, 명시적 UA(a11ychk-bot), 페이지 수 제한 |
 | 권한 | RLS(본인 데이터만) + `is_admin()` security definer + 컬럼 grant로 role 자기승격 차단 |
 | 시크릿 | 전부 환경변수. service role·INTERNAL_API_SECRET은 서버 전용 (`server-only` import 강제) |
@@ -141,9 +141,19 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
   동시에 돌아도 **전역 running ≤ MAX**를 보장한다.
 - **자기 지속 드레인 루프**: 각 검사 완료 후(`/api/internal/run-scan`의 finally)에 재드레인해
   슬롯이 비면 다음 queued를 자동 시작한다. 트리거는 ①검사 생성 ②검사 완료 ③좀비 회수
-  (`reclaimStale`) ④일일 크론(백스톱) — 상시 워커 없이 기존 트래픽에 편승해 큐가 빠진다.
+  (`reclaimStale`) ④대기 중인 검사의 진행 화면 ⑤일일 크론(백스톱) — 상시 워커 없이 기존 트래픽에 편승해
+  큐가 빠진다. 드레인은 세기 전에 멈춘 실행을 먼저 치운다(`staleRunning`). 한 사람의 멈춘 검사가 전체의
+  실행 수를 차지하기 때문이다.
 - **메모리 격리**: claim된 검사는 내부 HTTP로 분리 인보케이션에 태워 스캔당 독립 메모리
   예산을 확보한다(패킹 OOM 완화). 베이스 URL 미상(로컬)이면 인프로세스로 폴백한다.
+- **브라우저 실행 복구**: 함수 인스턴스와 `/tmp`는 요청 사이에 남아서, 풀어 둔 크로미엄이 깨지거나 공간이
+  차면 그 인스턴스의 검사가 모두 실패한다. 실행에 실패하면 상태(남은 공간·프로세스·열린 파일)를
+  `app_errors`에 `scan.launch`로 남기고, 크로미엄이 만든 것만 비운 뒤 한 번 더 띄운다
+  (`lib/scan/browserLaunch.ts`). 같은 인스턴스의 실행은 하나씩 차례로 한다.
+- **브라우저 하나에 한 페이지**: 서버리스 크로미엄은 `--single-process`로 떠서 모든 페이지가 프로세스 하나를
+  나눠 쓴다. 두 페이지를 함께 열면 멈추거나 끊겨 보고서에서 페이지가 빠지므로, 페이지마다 새로 띄우고 닫는다
+  (`scanPageInOwnBrowser`). 한 검사가 동시에 여는 수는 `A11YCHK_SCAN_CONCURRENCY`(기본 1, 최대 3)이고,
+  올리면 브라우저 수도 같이 는다. CI의 `serverless chromium`이 같은 실행 파일로 이 경로를 지킨다.
 - **우아한 저하(UX)**: queued 화면은 "앞에 N명 · 예상 ~M분"을 정직하게 표시하고, 폴링은
   대기가 길어질수록 간격을 늘린다(2.5s→×1.3, 상한 12s). 관리자 대시보드에 동시성 모니터
   (running/queued·최장 대기·상한) 노출.
@@ -162,7 +172,7 @@ data-src·data-lazy-src 포함)의 호스트가 알려진 동영상·오디오 �
 랜딩에서 로그인 없이 URL 1개(1페이지)를 즉석 검사한다. 본 스캔 파이프라인과 달리 **DB에
 검사 기록을 남기지 않고**(어뷰즈 카운터·통계만), 내보내기·수동 검사가 없다. 방어 순서:
 캐시(10분, 쿼터 미소비) → Turnstile 서버 검증 → **IP 한도(2/일) 먼저 → 전역 캡(100/일)**
-(IP 스팸이 전역 예산을 소모하지 못하게) → robots.txt 존중 → SSRF 가드(DNS 핀 브라우저) →
+(IP 스팸이 전역 예산을 소모하지 못하게) → robots.txt 존중 → SSRF 가드(검사용 프록시) →
 45초 타임아웃. 위반 위치는 **규칙당 1개만 응답에 실어**(서버측 트리밍) 클라이언트 우회를
 막는다. 카운터는 `teaser_usage`(원자 증가, 0011 패턴 미러), 통계는 `teaser_scans`
 (호스트명·요약 수치만 — 경로·IP·개인정보 없음). 관리자 페이지에서 도메인별 수요·평균

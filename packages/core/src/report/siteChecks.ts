@@ -3,6 +3,7 @@
  * 단일 페이지 도구가 못 하는 성공기준을 판정한다. 순수 함수.
  */
 import type { FindingNode, PageSignature, SiteCheckOutcome } from "../types";
+import { diagnose } from "../catalog/diagnostics";
 
 function node(html: string, summary: string): FindingNode {
   return { selector: "site", html, failureSummary: summary };
@@ -17,6 +18,17 @@ function orderConsistent(a: string[], b: string[]): boolean {
   if (common.length < 2) return true; // 비교할 공통 항목이 적으면 판단 보류(일관으로 간주)
   return common.join("␟") === commonB.join("␟");
 }
+
+/**
+ * 사이트 수준 검사가 내는 규칙 id. 여러 페이지를 견주어 내는 판정이라 위반이 어느 한 페이지에
+ * 붙지 않는다 — 항목별 페이지 준수율(kwcagPageRates)이 이 목록으로 그런 위반을 가려낸다.
+ * computeSiteChecks에 검사를 더하면 여기에도 넣는다(시험이 어긋남을 잡는다).
+ */
+export const SITE_CHECK_RULE_IDS: ReadonlySet<string> = new Set([
+  "a11ychk:page-title-unique",
+  "a11ychk:consistent-navigation",
+  "a11ychk:multiple-ways",
+]);
 
 /** 미디어(오디오·비디오)가 없을 때 '해당 없음' 처리할 WCAG 성공기준 (A/AA의 1.2.x) */
 export const MEDIA_SCS = ["1.2.1", "1.2.2", "1.2.3", "1.2.4", "1.2.5"];
@@ -50,8 +62,10 @@ export function siteLevelOptions(
   };
 }
 
-export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome[] {
+export function computeSiteChecks(pageSignatures: PageSignature[]): SiteCheckOutcome[] {
   const out: SiteCheckOutcome[] = [];
+  // 여러 주소가 한 화면(로그인 등)으로 옮겨 가면 같은 페이지를 저와 견주게 된다 — 도착한 주소마다 하나만 본다
+  const signatures = [...new Map(pageSignatures.map((s) => [s.url, s])).values()];
   if (signatures.length < 2) return out; // 사이트 수준 검사는 표본 2페이지 이상일 때만
 
   // ── 2.4.2 제목 유일성 ──
@@ -62,7 +76,7 @@ export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome
       ruleId: "a11ychk:page-title-unique",
       outcome: "failed",
       count: titles.length,
-      nodes: [node(`<title>${titles[0]}</title>`, `표본 ${titles.length}개 페이지의 제목이 모두 "${titles[0]}"로 동일합니다.`)],
+      nodes: [node(`<title>${titles[0]}</title>`, diagnose("pageTitleSame", { count: titles.length, title: titles[0]! }))],
     });
   }
 
@@ -82,7 +96,7 @@ export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome
             ruleId: "a11ychk:consistent-navigation",
             outcome: "review",
             count: withNav.length,
-            nodes: [node("<nav>", "페이지마다 주 내비게이션의 링크 순서가 다릅니다. 의도된 것인지 직접 확인하세요.")],
+            nodes: [node("<nav>", diagnose("navOrderDiffers"))],
           }
         : { ruleId: "a11ychk:consistent-navigation", outcome: "passed", count: 0, nodes: [] },
     );
@@ -99,7 +113,7 @@ export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome
       ruleId: "a11ychk:multiple-ways",
       outcome: "failed",
       count: signatures.length,
-      nodes: [node("<body>", "내비게이션 외에 검색 기능이나 사이트맵을 찾지 못했습니다. 페이지를 찾는 방법을 2가지 이상 제공하세요.")],
+      nodes: [node("<body>", diagnose("multipleWaysMissing"))],
     });
   }
 

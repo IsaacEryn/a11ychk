@@ -6,6 +6,7 @@ import {
   assertPublicHttpUrl,
   fetchRobots,
   isPathAllowed,
+  browserLocaleFor,
   normalizeUrl,
   siteLevelOptions,
   AXE_VERSION,
@@ -49,7 +50,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  */
 const CACHE_TTL_MS = 10 * 60_000;
 const CACHE_MAX = 50;
-const resultCache = new Map<string, { at: number; ko: TeaserResult | null; en: TeaserResult | null }>();
+// 키는 "언어 주소" — 검사 브라우저 locale이 언어를 따르므로(ko-KR·en-US) 언어마다 따로 검사·보관하고, 시각도 따로 센다
+const resultCache = new Map<string, { at: number; result: TeaserResult }>();
 
 function err(code: string, status: number): NextResponse {
   return NextResponse.json({ code }, { status });
@@ -59,7 +61,7 @@ function err(code: string, status: number): NextResponse {
  * 비로그인 맛보기 검사 — 입력 URL 1페이지만 즉석 검사해 트리밍된 결과를 반환한다.
  * DB에 검사 기록을 만들지 않는다(어뷰즈 카운터만). 방어 순서:
  * 캐시 → Turnstile(서버 검증, fail-closed) → IP 한도(2/일) → 전역 캡(100/일)
- * → robots.txt 존중 → SSRF 가드(공개 URL + DNS 핀 브라우저) → 45s 타임아웃.
+ * → robots.txt 존중 → SSRF 가드(공개 URL + 검사용 프록시) → 45s 타임아웃.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -79,13 +81,12 @@ export async function POST(request: Request) {
   } catch (e) {
     return err(e instanceof UrlGuardError ? "invalidUrl" : "invalidUrl", 400);
   }
-  const cacheKey = normalizeUrl(url.toString()) ?? url.toString();
+  const cacheKey = `${locale} ${normalizeUrl(url.toString()) ?? url.toString()}`;
 
   // 캐시 히트 — 쿼터 미소비 (같은 페이지 재검사·새로고침 흡수)
   const cachedEntry = resultCache.get(cacheKey);
   if (cachedEntry && Date.now() - cachedEntry.at < CACHE_TTL_MS) {
-    const hit = cachedEntry[locale];
-    if (hit) return NextResponse.json({ ...hit, cached: true });
+    return NextResponse.json({ ...cachedEntry.result, cached: true });
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -133,8 +134,13 @@ export async function POST(request: Request) {
   // 검사 실행 — 저장 없음(persistPageResult 미호출)
   let browser = null;
   try {
-    browser = await launchGuardedBrowser(url.toString());
-    const { result: page, signature } = await withTimeout(scanSinglePage(browser, url.toString()), TEASER_TIMEOUT_MS);
+    browser = await launchGuardedBrowser();
+    // 요청 언어를 따른다(ko·미지정은 ko-KR) — 맛보기도 정식 검사와 같은 규칙
+    const browserLocale = browserLocaleFor(locale);
+    const { result: page, signature } = await withTimeout(
+      scanSinglePage(browser, url.toString(), browserLocale),
+      TEASER_TIMEOUT_MS,
+    );
     // 정식 검사와 같은 옵션(미디어가 없으면 1.2.x 해당 없음) — 빼면 같은 페이지의 준수율이 정식 보고서보다 낮게 나온다
     const summary = aggregateScan([page], AXE_VERSION, siteLevelOptions(signature ? [signature] : [], 1));
     const payload = buildTeaserResult(page, summary, locale);
@@ -156,13 +162,9 @@ export async function POST(request: Request) {
         () => undefined,
       );
 
-    // 양 로케일 슬롯 캐시 (같은 URL을 다른 언어로 봐도 재검사 없이 트리밍만 다시)
-    const other = locale === "ko" ? "en" : "ko";
-    resultCache.set(cacheKey, {
-      at: Date.now(),
-      [locale]: payload,
-      [other]: buildTeaserResult(page, summary, other),
-    } as { at: number; ko: TeaserResult | null; en: TeaserResult | null });
+    // 이 언어의 결과만 담는다 — 예전처럼 다른 언어 슬롯까지 채우면 영어 브라우저로 본 화면이
+    // 한국어 요청에 돌아가고 그 반대도 생긴다
+    resultCache.set(cacheKey, { at: Date.now(), result: payload });
     if (resultCache.size > CACHE_MAX) {
       const oldest = [...resultCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
       if (oldest) resultCache.delete(oldest[0]);

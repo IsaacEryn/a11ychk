@@ -1,15 +1,24 @@
 import { getTranslations } from "next-intl/server";
-import type { Impact, ScanSummary } from "@a11ychk/core/catalog";
+import { bestPracticeFor, type Impact, type ScanSummary } from "@a11ychk/core/catalog";
 import { ScoresCard } from "./ScoresCard";
 
 const IMPACT_ORDER: Impact[] = ["critical", "serious", "moderate", "minor"];
 
 /** 요약: 자동/수동/통합 준수율 + 심각도별 위반 */
-export async function ScoreSection({ summary, canEdit }: { summary: ScanSummary; canEdit: boolean }) {
+export async function ScoreSection({
+  summary,
+  canEdit,
+  locale,
+}: {
+  summary: ScanSummary;
+  canEdit: boolean;
+  locale: string;
+}) {
   const t = await getTranslations("report");
   const maxImpact = Math.max(1, ...IMPACT_ORDER.map((k) => summary.byImpact[k]));
   // 모범 사례 권고 — WCAG 성공기준에 해당하지 않아 준수율에 반영되지 않음(위반 수/준수율 불일치 설명)
-  const bp = summary.bestPractice ?? [];
+  // 영어(WCAG 2.2 기준)는 폐기된 4.1.1만 걸린 규칙(마크업 오류·id 중복)도 권고로 센다. 한국어는 저장값 그대로
+  const bp = bestPracticeFor(summary, { wcag22Only: locale === "en" });
   const bpNodes = bp.reduce((n, r) => n + r.count, 0);
   return (
     <section aria-labelledby="score-heading" className="blind-mask print-avoid-break mt-8">

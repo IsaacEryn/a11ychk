@@ -44,8 +44,13 @@ Titles, remediation guidance and error messages come in English or Korean.
 1. `?lang=en` or `?lang=ko` query parameter, if present
 2. otherwise the first language of `Accept-Language` (`en*` → English, anything else → Korean)
 
-Send `?lang=en` (or `Accept-Language: en`) to get English. `description` (the axe-core failure
-summary) is always English.
+Send `?lang=en` (or `Accept-Language: en`) to get English. `description` follows the language
+too: axe-core failure summaries are English in both languages, and failure summaries from
+A11y Check's own rules are Korean for `ko` and English for `en`.
+
+When you create a scan with `POST /api/v1/scans?lang=en`, the scan records the English default
+assistive-technology baseline (NVDA, JAWS, VoiceOver, TalkBack). Only the explicit `?lang=en` query
+does this; `Accept-Language` alone keeps the Korean default baseline.
 
 ## Rate limits and quotas
 
@@ -176,7 +181,7 @@ key's user are visible; anything else is `404 scanNotFound`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `complianceRate` | number (0–100) | Automated compliance rate, the headline score shown in the A11Y Check report. |
+| `complianceRate` | number (0–100) | Automated pass rate, the same figure the A11Y Check report shows for automated checks. The report's headline figure is the combined pass rate, which equals this value until reviewer judgments are entered. |
 | `scores` | object \| null | `automated`, `manual`, `combined` rates (0–100, each may be `null`). `null` for older scans. `manual` reflects reviewer input on the website and is usually 0 for API scans. |
 | `pageCount` / `scannedPageCount` | integer | Pages in the sample / pages actually scanned. |
 | `totalViolations` | integer | Number of distinct rules violated. |
@@ -192,12 +197,12 @@ key's user are visible; anything else is `404 scanNotFound`.
 | `ruleId` | string | axe-core rule id (e.g. `color-contrast`). |
 | `impact` | string | `critical`, `serious`, `moderate` or `minor`. |
 | `level` | string | `A`, `AA`, or `BP` (best practice). |
-| `bestPractice` | boolean | `true` for best-practice advisories that are not WCAG failures and do not affect the compliance rate. You may want to file these with lower priority or skip them. |
+| `bestPractice` | boolean | `true` for best-practice advisories that are not WCAG failures and do not affect the automated pass rate. You may want to file these with lower priority or skip them. |
 | `wcag` | string[] | WCAG 2.2 success criteria, e.g. `["1.4.3"]`. May be empty for best practices. |
 | `kwcag` | object[] | Korean KWCAG 2.2 checkpoints: `slug` (stable key), `number` (1–33, display), `ksNo` (KS X OT0003 number), `name` (localized). May be empty. |
 | `title` | string | Localized rule title. |
-| `description` | string | axe-core failure summary for this element (English). |
-| `help` | string | Localized remediation guidance (Markdown, may contain code blocks). The Korean guidance is longer than the English one. |
+| `description` | string | Failure summary for this element. axe-core summaries are English; summaries from A11y Check rules (`a11ychk:*`) follow `lang`. |
+| `help` | string | Localized remediation guidance (Markdown, may contain code blocks). |
 | `helpUrl` | string \| null | axe-core rule documentation. |
 | `selector` | string | CSS selector of the element. |
 | `html` | string | HTML snippet of the element (max 2000 chars). Treat as untrusted text; never render it as HTML. |

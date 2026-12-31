@@ -26,6 +26,7 @@ export function AccessCheckClient() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (checking) return;
     setChecking(true);
     setError(null);
     setResult(null);
@@ -68,13 +69,17 @@ export function AccessCheckClient() {
           />
           <button
             type="submit"
-            disabled={checking}
-            className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-5 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+            className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-5 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)]"
           >
             {checking ? t("checking") : t("check")}
           </button>
         </div>
       </form>
+
+      {/* 결과 상자는 새로 생겨 낭독이 보장되지 않는다 — 늘 있는 이 영역으로 진행과 판정을 알린다 */}
+      <p role="status" className="sr-only">
+        {checking ? t("checking") : result ? t("done", { verdict: t(`verdict.${result.verdict}.label`) }) : ""}
+      </p>
 
       {error && (
         <p role="alert" className="mt-3 text-sm font-medium text-[var(--color-crit)]">
@@ -83,7 +88,7 @@ export function AccessCheckClient() {
       )}
 
       {result && (
-        <section aria-live="polite" className="doc-card mt-6 p-6">
+        <section className="doc-card mt-6 p-6">
           <span className={`inline-block rounded border-[1.5px] px-3 py-1 font-bold ${VERDICT_STYLE[result.verdict]}`}>
             {t(`verdict.${result.verdict}.label`)}
           </span>

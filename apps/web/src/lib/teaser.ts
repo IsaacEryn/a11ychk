@@ -5,6 +5,7 @@ import {
   getRuleEntry,
   groupViolationsForAiFix,
   kwcagItemsOf,
+  wcag22Criteria,
   kwcagNoListLabel,
   partitionAdvisory,
   type Impact,
@@ -75,18 +76,20 @@ export function buildTeaserResult(page: PageScanResult, summary: ScanSummary, lo
   const pick = (t: { ko: string; en?: string }) => (locale === "en" && t.en ? t.en : t.ko);
   // runAxeOnPage는 프레임(iframe)별 결과를 이어 붙이므로 같은 규칙이 여러 번 온다 — 규칙 하나로 합친다.
   // 모범 사례 권고는 준수율에 들어가지 않으므로 목록·수치에서도 뺀다(웹 보고서·Action·MCP와 같은 분리).
-  const { violations, advisory } = partitionAdvisory(summary, groupViolationsForAiFix([page]));
+  // 영어(WCAG 2.2 기준)는 폐기된 4.1.1만 걸린 규칙(마크업 오류·id 중복)도 권고로 뺀다. 한국어는 예전 그대로
+  const groups = groupViolationsForAiFix([page]).map((g) => ({ ...g, entry: getRuleEntry(g.ruleId, g.tags) }));
+  const { violations, advisory } = partitionAdvisory(summary, groups, { wcag22Only: locale === "en" });
   const rules: TeaserRule[] = violations
     .sort((a, b) => IMPACT_ORDER.indexOf(a.impact) - IMPACT_ORDER.indexOf(b.impact))
     .map((v) => {
-      const entry = getRuleEntry(v.ruleId, v.tags);
+      const entry = v.entry;
       const first = v.nodes[0];
       const kwItems = kwcagItemsOf(entry.kwcag);
       return {
         ruleId: v.ruleId,
         title: pick(entry.title),
         impact: v.impact,
-        wcag: entry.wcag,
+        wcag: locale === "en" ? wcag22Criteria(entry) : entry.wcag,
         kwcag: kwItems.map((i) => i.ksNo),
         kwcagLabel: kwcagNoListLabel(kwItems, locale),
         guideFirst: pick(entry.guide).split("\n\n")[0]?.trim() ?? "",

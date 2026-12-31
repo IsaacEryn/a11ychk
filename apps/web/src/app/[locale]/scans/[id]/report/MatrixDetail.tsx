@@ -75,7 +75,9 @@ export async function MatrixDetail({
             manualItems.map((item) => (
               <div key={item.slug}>
                 <h4 className="text-sm font-bold">
-                  <span className="mr-1.5 tabular-nums text-[var(--color-ink-faint)]">KWCAG {kwcagNoLabel(item, locale)}</span>{" "}
+                  <span data-std-item="kwcag" className="mr-1.5 tabular-nums text-[var(--color-ink-faint)]">
+                    KWCAG {kwcagNoLabel(item, locale)}
+                  </span>{" "}
                   {pick(item.name, locale)}
                 </h4>
                 <p className="mt-1 text-sm leading-relaxed">{item.howToTest ? pick(item.howToTest, locale) : ""}</p>

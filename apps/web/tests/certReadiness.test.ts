@@ -48,3 +48,24 @@ describe("computeCertReadiness — 점검자 위반 판정의 항목 준수율",
     expect(r.averageRate).toBe(100);
   });
 });
+
+describe("computeCertReadiness — 구간", () => {
+  const band = (items: [KwcagMatrixRow["status"], number][]) => {
+    const rows = items.map(([status], i) => row(`i${i}`, status));
+    const rates = new Map(items.map(([, rate], i) => [`i${i}`, { violatedPages: 0, rate }]));
+    return computeCertReadiness(rows, rates, new Map(), 20);
+  };
+  it("평균이 95% 이상이어도 95% 미만 항목이 있으면 충족으로 보이지 않는다", () => {
+    expect(band([["pass", 100], ["pass", 100], ["fail", 90]])).toMatchObject({ averageRate: 96.7, band: "short" });
+  });
+  it("평가하지 않은 항목이 남으면 충족이 아니라 일부만 평가한 것으로 센다", () => {
+    expect(band([["pass", 100], ["manual", 100], ["review", 100]])).toMatchObject({ band: "partial", evaluatedCount: 1, unevaluatedCount: 2 });
+  });
+  it("해당 없는 항목을 빼고 모두 95% 이상이면 충족", () => {
+    expect(band([["pass", 100], ["fail", 95], ["not-applicable", 100]])).toMatchObject({ band: "pass", unevaluatedCount: 0 });
+  });
+  it("95% 미만 항목이 있으면 평균으로 가른다", () => {
+    expect(band([["pass", 100], ["fail", 80]]).band).toBe("second");
+    expect(band([["pass", 100], ["fail", 50]]).band).toBe("below");
+  });
+});

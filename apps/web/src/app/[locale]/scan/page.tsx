@@ -124,6 +124,7 @@ export default async function ScanRunPage({
             presetSaved: t("preset.saved"),
             presetHint: t("preset.hint"),
             presetErrors: t.raw("preset.errors") as Record<string, string>,
+            presetNameRequired: t("preset.nameRequired"),
             errors: t.raw("apiErrors") as Record<string, string>,
             viewRunning: t("viewRunning"),
           }}

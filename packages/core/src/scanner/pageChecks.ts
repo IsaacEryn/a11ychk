@@ -10,6 +10,7 @@
  * 두 수집기는 반드시 같은 PageCheckSignals 형태를 반환해야 한다.
  */
 import type { Finding } from "../types";
+import { diagnose } from "../catalog/diagnostics";
 
 export interface CustomResult {
   violations: Finding[];
@@ -63,7 +64,7 @@ export function customFindingsFromSignals(base: PageCheckSignals): CustomResult 
         base.inlineClickNonInteractive.map((n) => ({
           selector: n.selector,
           html: n.html,
-          failureSummary: "클릭 이벤트가 있으나 키보드 초점을 받지 못하는 요소입니다. tabindex와 role, 키보드 이벤트를 추가하거나 button/a로 변경하세요.",
+          failureSummary: diagnose("keyboardClickable"),
         })),
       ),
     );
@@ -85,7 +86,7 @@ export function customFindingsFromSignals(base: PageCheckSignals): CustomResult 
         base.altFilename.map((n) => ({
           selector: n.selector,
           html: n.html,
-          failureSummary: `대체 텍스트가 파일명("${n.alt}")입니다. 이미지의 의미를 설명하는 텍스트로 바꾸세요.`,
+          failureSummary: diagnose("altFilename", { alt: n.alt }),
         })),
       ),
     );
@@ -104,7 +105,7 @@ export function customFindingsFromSignals(base: PageCheckSignals): CustomResult 
         base.autoplay.map((n) => ({
           selector: n.selector,
           html: n.html,
-          failureSummary: "음소거 없이 자동 재생되는 미디어입니다. autoplay를 제거하거나 muted를 추가하고, 정지 수단을 제공하세요.",
+          failureSummary: diagnose("autoplay"),
         })),
       ),
     );

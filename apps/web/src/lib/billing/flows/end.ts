@@ -28,7 +28,7 @@ async function clearBillingKey(store: BillingStore, userId: string, livemode: bo
 export async function closeEndedSubscription(
   deps: BillingDeps,
   sub: Pick<SubscriptionRow, "id" | "user_id" | "livemode" | "plan_code">,
-  /** canceled: 해지 예약 만료(크론) / canceledNow: 사용자가 미납 구독을 바로 해지 / unpaid: 미납 유예 만료 */
+  /** canceled: 해지 예약 만료(크론) / canceledNow: 사용자가 미납 구독을 바로 해지 / unpaid: 미납 유예 만료·밀린 갱신을 결제 없이 끝냄 / refunded: 환불 */
   reason: BillingEmailData["ended"]["reason"],
 ): Promise<void> {
   if (sub.user_id) {

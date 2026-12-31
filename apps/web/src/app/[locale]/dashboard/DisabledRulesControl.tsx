@@ -8,6 +8,9 @@ import type { SaveState } from "@/lib/actions";
 import { FormFeedback } from "@/components/FormFeedback";
 import { BTN_OUTLINE } from "@/components/buttonStyles";
 
+/** 한 도메인에서 제외할 수 있는 규칙 수 — 서버(setDisabledRules)와 같다 */
+const MAX_RULES = 20;
+
 /**
  * 검사 제외 규칙(오탐 관리) — 소유자가 오탐이라 판단한 규칙을 도메인 단위로 제외한다.
  * 적용은 이후 검사부터이며, 보고서에는 제외 사실이 함께 표기된다.
@@ -18,6 +21,7 @@ export function DisabledRulesControl({ domainId, disabled }: { domainId: string;
   const locale = useLocale();
   const [rules, setRules] = useState<string[]>(disabled);
   const [selected, setSelected] = useState("");
+  const [addError, setAddError] = useState<"rulesSelectFirst" | "rulesLimit" | null>(null);
   const [state, formAction, pending] = useActionState<SaveState, FormData>(setDisabledRules, {});
 
   const ruleTitle = (ruleId: string): string => {
@@ -74,15 +78,22 @@ export function DisabledRulesControl({ domainId, disabled }: { domainId: string;
         </select>
         <button
           type="button"
-          disabled={!selected || rules.length >= 20}
           onClick={() => {
-            if (selected && !rules.includes(selected)) setRules([...rules, selected]);
+            const problem = !selected ? "rulesSelectFirst" : rules.length >= MAX_RULES ? "rulesLimit" : null;
+            setAddError(problem);
+            if (problem) return;
+            if (!rules.includes(selected)) setRules([...rules, selected]);
             setSelected("");
           }}
-          className="rounded border-[1.5px] border-[var(--color-ink)] px-3 py-1.5 text-sm font-semibold hover:bg-[var(--color-paper)] disabled:opacity-60"
+          className="rounded border-[1.5px] border-[var(--color-ink)] px-3 py-1.5 text-sm font-semibold hover:bg-[var(--color-paper)]"
         >
           {t("rulesAdd")}
         </button>
+        {addError && (
+          <span role="alert" className="text-xs font-bold text-[var(--color-crit)]">
+            {t(addError, { max: MAX_RULES })}
+          </span>
+        )}
       </div>
 
       <form action={formAction} className="mt-2 flex items-center gap-2">

@@ -99,7 +99,8 @@ async function refreshActiveTab() {
     && state.scanningUrl === url;
   const scanning = isScanningCurrent();
   $("target").textContent = scannable ? status.url : msg(TAB_TARGET_MESSAGE_KEYS[status.kind]);
-  scanButton.disabled = !scannable || scanning;
+  // 검사할 수 없는 탭이어도 버튼은 켜 둔다 — 누르면 scan()이 이유를 글로 알리고 낭독한다
+  scanButton.disabled = scanning;
   scanButton.textContent = msg(scanning ? "scanning" : state.lastPage ? "rescan" : "scanBtn");
   $("scanStatus").hidden = !scanning;
   if (scannable) {

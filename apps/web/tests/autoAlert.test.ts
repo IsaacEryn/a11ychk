@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { ScanSummary } from "@a11ychk/core/catalog";
 
 // notify는 Resend 등 서버 의존을 끌어오므로 판정 함수 테스트에서는 비운다
 vi.mock("@/lib/notify", () => ({ sendScanAlert: vi.fn() }));
 
-const { detectRegression, isAlertCandidate, isCompleteScan, sampleKey } = await import("@/lib/scan/autoAlert");
+const { detectRegression, isAlertCandidate, isCompleteScan, sameBrowserLocale, sampleKey } = await import("@/lib/scan/autoAlert");
 
 const summary = (rate: number, byRule: Record<string, number> = {}): ScanSummary =>
   ({
@@ -108,5 +110,27 @@ describe("detectRegression — 준수율을 비교하지 않았으면 rateCompar
     const old = { complianceRate: 80, byRule: {} } as unknown as ScanSummary;
     expect(detectRegression(old, summary(70)).rateCompared).toBe(false);
     expect(detectRegression(summary(80), summary(70)).rateCompared).toBe(true);
+  });
+});
+
+describe("sameBrowserLocale — 다른 언어판끼리는 회귀를 견주지 않는다", () => {
+  it("키가 없는 옛 검사와 한국어 검사는 서로 같다(한국어 정기 검사 알림은 예전과 같다)", () => {
+    expect(sameBrowserLocale({ scope: null }, { scope: { conformanceTarget: "AA" } })).toBe(true);
+    expect(sameBrowserLocale({ scope: { browserLocale: "ko-KR" } }, { scope: {} })).toBe(true);
+    expect(sameBrowserLocale(null, { scope: null })).toBe(true);
+  });
+  it("영어끼리는 같고, 영어와 한국어는 다르다", () => {
+    expect(sameBrowserLocale({ scope: { browserLocale: "en-US" } }, { scope: { browserLocale: "en-US" } })).toBe(true);
+    expect(sameBrowserLocale({ scope: { browserLocale: "en-US" } }, { scope: null })).toBe(false);
+    expect(sameBrowserLocale({ scope: {} }, { scope: { browserLocale: "en-US" } })).toBe(false);
+  });
+});
+
+describe("회귀 알림이 언어판 확인을 거친다", () => {
+  it("직전 정기 검사를 읽은 뒤 sameBrowserLocale로 걸러야 비교한다", () => {
+    const src = readFileSync(fileURLToPath(new URL("../src/lib/scan/autoAlert.ts", import.meta.url)), "utf8");
+    const guard = src.indexOf("if (!sameBrowserLocale(prev, cur)) return;");
+    expect(guard).toBeGreaterThan(src.indexOf("if (!prevSummary) return;"));
+    expect(guard).toBeLessThan(src.indexOf("detectRegression(prevSummary, curSummary"));
   });
 });

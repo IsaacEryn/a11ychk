@@ -146,6 +146,12 @@ export interface BillingStore {
   listPendingPayments(livemode: boolean, olderThanIso: string, limit: number): Promise<PaymentRow[]>;
   /** MoR 결제 대사 후보: mor, livemode, pending, 외부 결제 id 있음, requested_at < olderThanIso — 오래된 것부터 limit건 */
   listPendingMorPayments(livemode: boolean, olderThanIso: string, limit: number): Promise<PaymentRow[]>;
+  /** 그 사용자·모드의 결과를 모르는(pending) 토스 첫 결제 — requested_at < olderThanIso, 오래된 것부터 limit건 */
+  listPendingInitialPayments(userId: string, livemode: boolean, olderThanIso: string, limit: number): Promise<PaymentRow[]>;
+  /** 이 구독에서 돈을 받은(paid·partially_refunded) 토스 결제 — 최근 것부터 limit건(토스에서 한 환불을 읽어 올 때) */
+  listPaidPayments(subscriptionId: string, limit: number): Promise<PaymentRow[]>;
+  /** 이용이 차단된 계정인지 — 차단된 계정에는 갱신 결제를 하지 않는다 */
+  isUserBlocked(userId: string): Promise<boolean>;
   /** 이 구독에 결과를 모르는(pending) 결제가 있는지 — 나이·개수 제한 없이 */
   hasPendingPayment(subscriptionId: string): Promise<boolean>;
   /**

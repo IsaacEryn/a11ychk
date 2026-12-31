@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { pickLocale as pick } from "@a11ychk/core/catalog";
+import { leadText } from "@/lib/leadText";
 import type { RuleGroup } from "../loadReport";
 
 /** 우선 수정 권고 — 심각도·규모 기준 상위 규칙 액션 플랜 */
@@ -15,11 +16,8 @@ export async function PrioritySection({ locale, ruleGroups }: { locale: string; 
       <ol className="mt-4 space-y-3">
         {ruleGroups.slice(0, 5).map(({ ruleId, rows, entry, impact }, idx) => {
           const pageCount = new Set(rows.map((r) => r.scan_pages?.url ?? "?")).size;
-          // 가이드 첫 문장 = 핵심 조치 (마크다운 기호 제거)
-          const firstSentence = pick(entry.guide, locale)
-            .split("\n")[0]!
-            .replace(/[`*]/g, "")
-            .slice(0, 160);
+          // 가이드 첫 줄 = 핵심 조치 (마크다운 기호 제거)
+          const firstSentence = leadText(pick(entry.guide, locale).split("\n")[0]!.replace(/[`*]/g, ""), 160);
           return (
             <li key={ruleId} className="doc-card flex flex-wrap items-start gap-3 p-4">
               <span className="font-display text-2xl font-extrabold text-[var(--color-ink-faint)]">{idx + 1}</span>

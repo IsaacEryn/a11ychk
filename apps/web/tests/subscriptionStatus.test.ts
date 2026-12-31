@@ -72,6 +72,14 @@ describe("displayStatus — 권한 판정(isSubscriptionEntitled)과 같은 기�
     expect(displayStatus(upcoming, NOW)).toBe("active");
   });
 
+  it("기간 끝 하루 전에 갱신돼 새 기간 시작이 아직 오지 않은 카드 구독은 이용이 이어진다", () => {
+    for (const provider of ["toss", "mor"] as const) {
+      const renewed = sub({ provider, current_period_start: at(NOW + DAY), current_period_end: at(NOW + 31 * DAY) });
+      expect(isSubscriptionEntitled(renewed, NOW)).toBe(true);
+      expect(displayStatus(renewed, NOW)).toBe("active");
+    }
+  });
+
   it("now를 생략하면 지금 시각으로 판정한다", () => {
     expect(displayStatus(sub({ current_period_end: at(Date.now() + DAY) }))).toBe("active");
     expect(displayStatus(sub({ provider: "manual", current_period_end: at(Date.now() - DAY) }))).toBe("expired");

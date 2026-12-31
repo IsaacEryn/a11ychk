@@ -3,7 +3,7 @@ import { z } from "zod";
 import { UrlGuardError, assertPublicHttpUrl, type EvaluationScope } from "@a11ychk/core";
 import { createClient } from "@/lib/supabase/server";
 import { requireScanOwner } from "@/lib/apiAuth";
-import { apiError, resolveApiLocale } from "@/lib/apiError";
+import { apiError, localizedErrorMessage, resolveApiLocale } from "@/lib/apiError";
 import { createScanForUser } from "@/lib/scan/createScan";
 import { drainQueue } from "@/lib/scan/drain";
 
@@ -48,7 +48,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (e) {
     // UrlGuardError.code → i18n 코드 (scans 라우트와 동일 매핑) — 클라이언트가 번역
     const code = e instanceof UrlGuardError ? `url_${e.code.replaceAll("-", "_")}` : "urlUnknown";
-    const message = e instanceof UrlGuardError ? e.message : "대상 URL을 확인할 수 없습니다.";
+    // 한국어는 가드의 원문(호스트 등 세부 포함)을 그대로, 영어는 코드별 영어 문구
+    const message = localizedErrorMessage(
+      locale,
+      code,
+      e instanceof UrlGuardError ? e.message : "대상 URL을 확인할 수 없습니다.",
+    );
     return NextResponse.json({ error: message, code }, { status: 400 });
   }
 
@@ -63,7 +68,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     requestedPages: original.page_limit ?? undefined,
   });
   if (!result.ok) {
-    return NextResponse.json({ error: result.error, code: result.code, params: result.params }, { status: result.status });
+    return NextResponse.json(
+      { error: localizedErrorMessage(locale, result.code, result.error, result.params), code: result.code, params: result.params },
+      { status: result.status },
+    );
   }
 
   // 큐를 거쳐 실행 — 직접 runScan을 부르면 전역 동시 실행 상한(MAX_CONCURRENT_SCANS)

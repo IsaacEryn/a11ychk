@@ -16,12 +16,9 @@ const ERROR_CODES = ["off", "notConfigured", "confirm", "failed"] as const;
  */
 export function RunCycleForm({
   requireConfirm,
-  disabled,
   describedBy,
 }: {
   requireConfirm: boolean;
-  /** 결제 모드가 off일 때 — 이유는 describedBy가 가리키는 안내 문단에 있다 */
-  disabled: boolean;
   describedBy: string;
 }) {
   const t = useTranslations("admin.billing.tools");
@@ -48,7 +45,7 @@ export function RunCycleForm({
         </label>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending || disabled} aria-describedby={describedBy} className={BTN_PRIMARY}>
+        <button type="submit" disabled={pending} aria-describedby={describedBy} className={BTN_PRIMARY}>
           {pending ? t("running") : t("run")}
         </button>
         {hasIssues ? (

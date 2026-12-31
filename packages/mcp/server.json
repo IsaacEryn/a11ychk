@@ -2,18 +2,18 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.a11ychk/mcp",
   "title": "A11y Check",
-  "description": "Web accessibility scanning (WCAG 2.2 AA + KWCAG 2.2) with Korean remediation guides",
+  "description": "Web accessibility scanning (WCAG 2.2 AA + KWCAG 2.2) with English and Korean fix guides",
   "websiteUrl": "https://www.a11ychk.com",
   "repository": {
     "url": "https://github.com/IsaacEryn/a11ychk",
     "source": "github"
   },
-  "version": "0.2.5",
+  "version": "0.4.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@a11ychk/mcp",
-      "version": "0.2.5",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       }

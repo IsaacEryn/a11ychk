@@ -136,18 +136,20 @@ export function ScanProgress({
 
   return (
     <div className="mt-8">
-      {/* 스크린 리더에 상태 변화 알림 */}
-      <div aria-live="polite" className="doc-card flex flex-wrap items-center gap-3 p-5">
-        <StatusBadge status={status} label={statusLabel} />
-        <span className="text-sm text-[var(--color-ink-soft)]">
-          {status === "failed"
-            ? labels.failedTitle
-            : isQueued
-              ? tq("desc")
-              : pages.length === 0
-                ? tp("collecting")
-                : labels.runningDesc}
-        </span>
+      <div className="doc-card flex flex-wrap items-center gap-3 p-5">
+        {/* 상태가 바뀔 때만 알린다 — 매초 바뀌는 경과 시간은 이 영역 밖에 둔다 */}
+        <div aria-live="polite" className="flex min-w-0 flex-wrap items-center gap-3">
+          <StatusBadge status={status} label={statusLabel} />
+          <span className="text-sm text-[var(--color-ink-soft)]">
+            {status === "failed"
+              ? labels.failedTitle
+              : isQueued
+                ? tq("desc")
+                : pages.length === 0
+                  ? tp("collecting")
+                  : labels.runningDesc}
+          </span>
+        </div>
         {(isQueued || isRunning) && (
           <span className="ml-auto text-xs tabular-nums text-[var(--color-ink-faint)]">{elapsedText}</span>
         )}
@@ -198,7 +200,7 @@ export function ScanProgress({
           <p className="font-bold text-[var(--color-crit)]">{labels.failedTitle}</p>
           {/* 원문 에러 대신 분류된 친화 문구 — 원문은 관리자 로그에만 (페이지 단위 실패와 동일 기준) */}
           {error && <p className="mt-1 text-sm text-[var(--color-ink-soft)]">{tReason(classifyScanError(error))}</p>}
-          {classifyScanError(error) === "blocked" && (
+          {["blocked", "refused"].includes(classifyScanError(error)) && (
             <p className="mt-1 text-sm">
               <Link href="/access-check" className="font-semibold underline underline-offset-4">
                 {tp("accessCheckLink")}

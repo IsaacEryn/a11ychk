@@ -15,8 +15,9 @@ import {
   type AxeRunResults,
 } from "./normalize";
 import { runCustomChecks } from "./customChecks";
-import { checkHtmlValidity } from "./htmlValidity";
+import { DUPLICATE_ID_RULE, MARKUP_VALIDITY_RULE, checkHtmlValidity } from "./htmlValidity";
 import { settleAnimations } from "./settleAnimations";
+import { coreMessage } from "../catalog/diagnostics";
 
 export {
   AXE_RUN_TAGS,
@@ -93,7 +94,7 @@ async function runAxeInFrame(frame: Frame): Promise<FrameRun> {
 /** 최상위 문서에서 axe가 돌지 못했을 때 던지는 에러 — 위반 0으로 돌려주면 '문제 없음'으로 읽힌다 */
 export class AxeRunError extends Error {
   constructor(reason: string) {
-    super(`검사 엔진(axe-core) 실행 오류로 페이지를 검사하지 못했습니다: ${reason}`);
+    super(coreMessage("axeRunFailed", { reason }));
     this.name = "AxeRunError";
   }
 }
@@ -374,7 +375,7 @@ async function readDocumentState(
 /** 빈 문서에서 axe를 돌려 유령 위반을 만들지 않도록 던지는 에러 */
 export class EmptyDocumentError extends Error {
   constructor(url: string) {
-    super(`빈 문서 — 페이지가 로드되지 않았습니다(리다이렉트 미해결·로드 실패·차단 등): ${url}`);
+    super(coreMessage("emptyDocument", { url }));
     this.name = "EmptyDocumentError";
   }
 }
@@ -566,6 +567,9 @@ export async function runAxeOnPage(page: Page, options?: RunAxeOptions): Promise
     } catch {
       // 유효성 검사 실패는 무시
     }
+  } else if (options?.rawHtml === null) {
+    // 원본을 얻지 못해 보지 못한 검사를 통과나 해당 없음으로 세지 않는다
+    normalized.incomplete.push(MARKUP_VALIDITY_RULE, DUPLICATE_ID_RULE);
   }
 
   return normalized;

@@ -57,10 +57,10 @@ async function runOverlayInPage<Args extends unknown[], R>(
 }
 
 const MARKER_COLOR: Record<Impact, string> = {
-  critical: "#e0533d",
-  serious: "#e0533d",
-  moderate: "#8a8a8a",
-  minor: "#8a8a8a",
+  critical: "#c23b26",
+  serious: "#c23b26",
+  moderate: "#6b6b6b",
+  minor: "#6b6b6b",
 };
 
 /** 오버레이만 지우고 시뮬레이션·선형화는 복원 (오버레이는 단일이라 서로 배타적) */

@@ -8,8 +8,10 @@ import { isMissingTable } from "@/lib/billing/dbErrors";
 import { syncMorSubscription, type MorSyncResult } from "@/lib/billing/flows/mor";
 import { runMorCycle } from "@/lib/billing/flows/morCycle";
 import { PolarError } from "@/lib/billing/polar";
+import { resolveOverdue, type OverdueResult } from "@/lib/billing/flows/overdue";
 import { runBillingCycle } from "@/lib/billing/flows/renew";
 import { errorText } from "@/lib/billing/flows/subscribe";
+import { syncTossRefunds, type TossRefundSync } from "@/lib/billing/flows/tossRefund";
 import { parsePullDue, planPullDue, type PullKind, type PullableSubscription } from "@/lib/billing/pullDue";
 import { createBillingDeps, createMorDeps } from "@/lib/billing/server";
 import { requireAdmin, type SaveState } from "./shared";
@@ -131,6 +133,79 @@ export async function syncMorSubscriptionNow(_prev: MorSyncState, fd: FormData):
           : { result: result.kind };
   await audit({ ok: true, ...detail });
   return { ok: true, ...detail };
+}
+
+/** 밀린 갱신 처리 결과 — done이 한 일이다 */
+export interface OverdueState extends SaveState {
+  done?: Extract<OverdueResult, "restarted" | "ended">;
+}
+
+/**
+ * 48시간 넘게 밀린 갱신의 처리 — 크론은 이런 구독을 청구하지 않고 남겨 둔다(flows/overdue.ts). restart면 오늘부터 새 기간으로 이어
+ * 다음 크론이 결제하고, end면 결제 없이 끝낸다(차단된 계정의 구독도). 사용자에게 돈과 이용이 걸린 일이라 모드와 무관하게 확인 체크를
+ * 요구하고, 이 배포 모드의 구독만 다룬다.
+ */
+export async function resolveOverdueSubscription(_prev: OverdueState, fd: FormData): Promise<OverdueState> {
+  const { user: actor } = await requireAdmin();
+  const mode = billingMode();
+  const livemode = rowLivemode(mode);
+  if (livemode === null) return { error: "off" };
+  const subscriptionId = String(fd.get("subscriptionId") ?? "");
+  const decision = String(fd.get("decision") ?? "");
+  if (!UUID_RE.test(subscriptionId) || (decision !== "restart" && decision !== "end")) return { error: "invalid" };
+  if (fd.get("confirm") !== "on") return { error: "confirm" };
+  const deps = createBillingDeps({ deferMail: true });
+  if (!deps) return { error: "notConfigured" };
+
+  const admin = createAdminClient();
+  const audit = (detail: Record<string, unknown>) =>
+    logAdminAction(admin, actor.id, "billing.overdue_resolve", undefined, { mode, subscriptionId, decision, ...detail });
+  let result: OverdueResult;
+  try {
+    result = await resolveOverdue(deps, subscriptionId, livemode, decision);
+  } catch (e) {
+    await logAppError(admin, `resolveOverdueSubscription failed for subscription ${subscriptionId}: ${errorText(e)}`, { path: PATH });
+    await audit({ ok: false });
+    return { error: "failed" };
+  }
+  if (result !== "restarted" && result !== "ended") return { error: result };
+  await audit({ ok: true, result });
+  return { ok: true, done: result };
+}
+
+/** 토스 환불 읽어 오기 결과 — 개수와 구독을 끝냈는지 */
+export interface TossRefundState extends SaveState {
+  sync?: TossRefundSync;
+}
+
+/**
+ * 토스 상점관리자에서 한 환불을 지금 읽어 온다(flows/tossRefund.ts) — 결제를 일으키지 않는다. 전액 환불한 결제가 지금 이용 기간의
+ * 것이면 구독이 끝난다. 환불 자체를 하지는 않는다.
+ */
+export async function syncTossRefundsNow(_prev: TossRefundState, fd: FormData): Promise<TossRefundState> {
+  const { user: actor } = await requireAdmin();
+  const mode = billingMode();
+  const livemode = rowLivemode(mode);
+  if (livemode === null) return { error: "off" };
+  const subscriptionId = String(fd.get("subscriptionId") ?? "");
+  if (!UUID_RE.test(subscriptionId)) return { error: "invalid" };
+  const deps = createBillingDeps({ deferMail: true });
+  if (!deps) return { error: "notConfigured" };
+
+  const admin = createAdminClient();
+  const audit = (detail: Record<string, unknown>) =>
+    logAdminAction(admin, actor.id, "billing.toss_refund_sync", undefined, { mode, subscriptionId, ...detail });
+  let sync: TossRefundSync | "notFound";
+  try {
+    sync = await syncTossRefunds(deps, subscriptionId, livemode);
+  } catch (e) {
+    await logAppError(admin, `syncTossRefundsNow failed for subscription ${subscriptionId}: ${errorText(e)}`, { path: PATH });
+    await audit({ ok: false });
+    return { error: "failed" };
+  }
+  if (sync === "notFound") return { error: "notFound" };
+  await audit({ ok: true, ...sync });
+  return { ok: true, sync };
 }
 
 /** 결제일 당기기 결과 — 실제로 당긴 종류(charge·remind·retry)를 알려 성공 문구를 맞춘다 */

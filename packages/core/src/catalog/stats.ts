@@ -3,11 +3,11 @@
  * 직접 계산한다. 문구에 숫자를 박아 두면 규칙이 106→111→113으로 늘 때마다 어긋났다.
  * 정의는 scripts/coverage-report.ts(docs/coverage.md)와 같다: "자동 검출 가능" = 위반을 잡는 규칙 1개 이상.
  */
-import { RULE_CATALOG } from "./rules";
+import { REVIEW_ONLY_RULES, RULE_CATALOG, RULES_NOT_RUN } from "./rules";
 import { WCAG_CRITERIA } from "./wcag";
 
 export interface CatalogStats {
-  /** 전체 규칙 수 (axe + 자체) */
+  /** 검사에서 도는 규칙 수 (axe + 자체) */
   rules: number;
   axeRules: number;
   customRules: number;
@@ -24,13 +24,19 @@ export function isCustomRule(ruleId: string): boolean {
   return ruleId.startsWith("a11ychk");
 }
 
+/** 검사에서 도는 규칙 */
+const ACTIVE_RULES = RULE_CATALOG.filter((r) => !RULES_NOT_RUN.has(r.ruleId));
+
+/** 위반을 낼 수 있는 규칙 */
+export const DETECTING_RULES = ACTIVE_RULES.filter((r) => !REVIEW_ONLY_RULES.has(r.ruleId));
+
 export function getCatalogStats(): CatalogStats {
-  const customRules = RULE_CATALOG.filter((r) => isCustomRule(r.ruleId)).length;
-  const mapped = new Set(RULE_CATALOG.flatMap((r) => r.wcag));
+  const customRules = ACTIVE_RULES.filter((r) => isCustomRule(r.ruleId)).length;
+  const mapped = new Set(DETECTING_RULES.flatMap((r) => r.wcag));
   const wcagAutomated = WCAG_CRITERIA.filter((c) => mapped.has(c.id)).length;
   return {
-    rules: RULE_CATALOG.length,
-    axeRules: RULE_CATALOG.length - customRules,
+    rules: ACTIVE_RULES.length,
+    axeRules: ACTIVE_RULES.length - customRules,
     customRules,
     wcagTotal: WCAG_CRITERIA.length,
     wcagAutomated,

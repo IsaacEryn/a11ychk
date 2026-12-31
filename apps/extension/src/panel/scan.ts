@@ -43,6 +43,7 @@ export async function scan() {
     err.className = "err";
     err.textContent = msg(status.kind === "needs-activation" ? TAB_TARGET_MESSAGE_KEYS[status.kind] : "errUnscannable");
     target.appendChild(err);
+    announce(err.textContent);
     return;
   }
   const { url } = status;
@@ -202,6 +203,7 @@ export async function scan() {
     const needsActivation = /access|permission|cannot be scripted|host permission/i.test(em);
     err.textContent = needsActivation ? msg(TAB_TARGET_MESSAGE_KEYS["needs-activation"]) : msg("errScanFailed", [em]);
     target.appendChild(err);
+    announce(err.textContent);
   } finally {
     state.scanningTabId = null;
     state.scanningUrl = "";

@@ -199,7 +199,7 @@ export function overlayStructureInPage(kind: "headings" | "landmarks" | "focus",
       const skip = prev > 0 && n > prev + 1;
       markers.push({
         el: h,
-        color: skip ? "#e0533d" : "#0b6b5e",
+        color: skip ? "#c23b26" : "#0b6b5e",
         label: `H${lvl}${skip ? skippedLabel : ""}`,
       });
       if (!Number.isNaN(n)) prev = n;
@@ -209,7 +209,7 @@ export function overlayStructureInPage(kind: "headings" | "landmarks" | "focus",
     document.querySelectorAll(sel).forEach((el) => {
       const role = el.getAttribute("role") || el.tagName.toLowerCase();
       const name = el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || "";
-      markers.push({ el, color: "#7a5cff", label: name ? `${role}: ${name}` : role });
+      markers.push({ el, color: "#6a49f5", label: name ? `${role}: ${name}` : role });
     });
   } else {
     const focusables = document.querySelectorAll<HTMLElement>(
@@ -220,7 +220,7 @@ export function overlayStructureInPage(kind: "headings" | "landmarks" | "focus",
       const r = f.getBoundingClientRect();
       if (r.width <= 0 && r.height <= 0) return;
       i++;
-      markers.push({ el: f, color: "#c9761b", label: String(i) });
+      markers.push({ el: f, color: "#9a5710", label: String(i) });
     });
   }
   const c = H.makeOverlay();
@@ -298,7 +298,7 @@ export function overlayTargetSizeInPage(): number {
     if (r.width <= 0 && r.height <= 0) return;
     n++;
     const small = r.width < 24 || r.height < 24;
-    const color = small ? "#e0533d" : "#0b6b5e";
+    const color = small ? "#c23b26" : "#0b6b5e";
     const box = H.drawBox(c, el, color, 4);
     H.boxTag(box, `${Math.round(r.width)}×${Math.round(r.height)}`, color);
     pairs.push([el, box]);
@@ -332,7 +332,7 @@ export function overlayQueryInPage(selector: string, tagSome: string, tagNone: s
   // tagSome은 "{n}" 자리에 개수를 치환하는 로컬라이즈된 템플릿 (페이지 컨텍스트라 chrome.i18n 미사용)
   tag.textContent = n > 0 ? tagSome.replace("{n}", String(n)) : tagNone;
   tag.style.cssText =
-    "all:initial;position:fixed;left:8px;bottom:8px;z-index:2147483647;background:#c9761b;color:#fff;" +
+    "all:initial;position:fixed;left:8px;bottom:8px;z-index:2147483647;background:#9a5710;color:#fff;" +
     "font:700 12px sans-serif;padding:5px 11px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.25);";
   c.appendChild(tag);
   document.body.appendChild(c);

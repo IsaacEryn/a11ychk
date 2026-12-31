@@ -5,7 +5,7 @@
  * 다르므로 여기서는 launch 함수를 주입받고 playwright-core 타입만 쓴다 — core에
  * playwright 하드 의존을 만들지 않는 기존 원칙(runAxe와 동일) 유지.
  *
- * 웹 정식 검사는 이 루프를 쓰지 않는다. 서브리소스마다 SSRF 차단 route 훅이 필요하고
+ * 웹 정식 검사는 이 루프를 쓰지 않는다. 브라우저를 검사용 프록시에 묶어야 하고
  * 메모리 때문에 이미지·미디어를 받지 않아서, apps/web의 scanSinglePage가 페이지를 따로
  * 연다(load 대기 상한 8초 + 웹폰트 대기 3초, settle 없음). 페이지를 연 뒤의 검사
  * (runAxeOnPage)와 집계(aggregateScan + siteLevelOptions)는 같다.
@@ -16,8 +16,10 @@
 import type { Browser } from "playwright-core";
 import type { PageScanResult, PageSignature } from "../types";
 import { runAxeOnPage } from "./runAxe";
+import { assertPageResponse } from "./httpError";
 import { getRawSource } from "./rawSource";
 import { extractPageSignature } from "./signature";
+import { DEFAULT_BROWSER_LOCALE } from "./browserLocale";
 
 export interface ScanUrlsOptions {
   launch: () => Promise<Browser>;
@@ -29,6 +31,8 @@ export interface ScanUrlsOptions {
   gotoTimeoutMs?: number;
   /** 로드 후 렌더 안정화 대기 (기본 500ms — 늦은 렌더 흡수) */
   settleMs?: number;
+  /** 검사 브라우저 locale — browserLocaleFor(lang)로 정한다. 없으면 ko-KR(예전 고정값) */
+  locale?: string;
 }
 
 export interface ScanUrlsResult {
@@ -51,10 +55,14 @@ export async function scanUrls(urls: string[], options: ScanUrlsOptions): Promis
   const signatures: PageSignature[] = [];
   try {
     for (const url of urls.slice(0, options.maxUrls)) {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "ko-KR" });
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        locale: options.locale ?? DEFAULT_BROWSER_LOCALE,
+      });
       const page = await context.newPage();
       try {
         const response = await page.goto(url, { waitUntil: "load", timeout: gotoTimeout });
+        assertPageResponse(response);
         await page.waitForTimeout(settle);
         // 시그니처는 뷰포트 변경(리플로우 검사) 전에 추출 — 웹 scanSinglePage와 같은 순서
         const signature = await extractPageSignature(page).catch(() => null);

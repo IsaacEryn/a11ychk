@@ -17,6 +17,10 @@ beforeAll(async () => {
         return redirect("/b");
       case "/b":
         return res.end("b");
+      case "/al":
+        return redirect("/al-echo");
+      case "/al-echo":
+        return res.end(req.headers["accept-language"] ?? "(none)");
       case "/utf8":
         // "/한글"을 퍼센트 인코딩 없이 UTF-8 바이트 그대로 보내는 사이트 흉내
         return redirect(Buffer.from("/한글").toString("latin1"));
@@ -72,5 +76,14 @@ describe("localFetch — 리다이렉트를 직접 따라가는 로컬 도구용
 
   it("Location 없는 3xx는 그대로 돌려준다", async () => {
     expect((await localFetch(`${base}/no-location`)).status).toBe(302);
+  });
+
+  it("넘긴 머리글을 리다이렉트 hop마다 보낸다(표본 수집의 Accept-Language)", async () => {
+    expect(await (await localFetch(`${base}/al`, { headers: { "accept-language": "en-US" } })).text()).toBe("en-US");
+  });
+
+  it("머리글을 넘기지 않으면 Accept-Language를 더하지 않는다(ko 표본 불변)", async () => {
+    const body = await (await localFetch(`${base}/al`)).text();
+    expect(body === "(none)" || body === "*").toBe(true);
   });
 });

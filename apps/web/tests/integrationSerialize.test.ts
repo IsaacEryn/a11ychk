@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ScanSummary } from "@a11ychk/core/catalog";
+import { diagnose, type ScanSummary } from "@a11ychk/core/catalog";
 import {
   MAX_VIOLATIONS_PER_RESPONSE,
   normalizePageUrl,
   serializeScan,
+  serializeViolation,
   violationSignature,
   type FindingRow,
   type ScanRow,
@@ -144,5 +145,41 @@ describe("serializeScan", () => {
     const out = serializeScan({ ...baseScan, summary: old }, [], opts) as Done;
     expect(out.summary.complianceRate).toBe(70);
     expect(out.summary.scores).toBeNull();
+  });
+});
+
+describe("description — 저장된 자체 규칙 진단문", () => {
+  const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;
+  const koDiagnoses = [
+    diagnose("keyboardClickable"),
+    diagnose("autoplay"),
+    diagnose("reflow", { px: 40 }),
+    diagnose("markupUnclosed", { tag: "div" }),
+    diagnose("navOrderDiffers"),
+    diagnose("multipleWaysMissing"),
+  ];
+  it.each(koDiagnoses)("en은 영어, ko는 저장 값 그대로: %s", (text) => {
+    const row = finding({ rule_id: "a11ychk:keyboard-clickable", failure_summary: text });
+    expect(HANGUL.test(serializeViolation(row, "en", new Set()).description)).toBe(false);
+    expect(serializeViolation(row, "ko", new Set()).description).toBe(text);
+  });
+  it("axe 진단문(영어)은 두 언어 모두 그대로", () => {
+    const axe = "Fix any of the following:\n  Element does not have an alt attribute";
+    const row = finding({ failure_summary: axe });
+    expect(serializeViolation(row, "en", new Set()).description).toBe(axe);
+    expect(serializeViolation(row, "ko", new Set()).description).toBe(axe);
+  });
+});
+
+describe("연동 API — WCAG 2.2에서 폐기된 4.1.1", () => {
+  const markup = finding({ rule_id: "a11ychk:markup-validity", tags: ["a11ychk"], impact: "moderate" });
+  const aria = finding({ rule_id: "duplicate-id-aria", tags: ["wcag2a", "wcag412"] });
+  it("영어는 4.1.1만 걸린 규칙을 권고로, duplicate-id-aria를 4.1.2 위반으로 낸다", () => {
+    expect(serializeViolation(markup, "en", new Set())).toMatchObject({ bestPractice: true, wcag: [] });
+    expect(serializeViolation(aria, "en", new Set())).toMatchObject({ bestPractice: false, wcag: ["4.1.2"] });
+  });
+  it("한국어는 예전 그대로다(위반, WCAG 4.1.1)", () => {
+    expect(serializeViolation(markup, "ko", new Set())).toMatchObject({ bestPractice: false, wcag: ["4.1.1"] });
+    expect(serializeViolation(aria, "ko", new Set())).toMatchObject({ bestPractice: false, wcag: ["4.1.1"] });
   });
 });

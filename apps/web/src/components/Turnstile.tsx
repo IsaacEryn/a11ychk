@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 /**
  * Cloudflare Turnstile CAPTCHA 위젯.
@@ -52,6 +53,7 @@ export function Turnstile({
   onVerify: (token: string) => void;
   onExpire?: () => void;
 }) {
+  const t = useTranslations("common");
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -84,5 +86,5 @@ export function Turnstile({
   if (!SITE_KEY) return null;
   // role="group" — 일반 div에는 aria-label을 쓸 수 없음 (aria-prohibited-attr)
   // 위젯은 ~300px 고정폭 → 좁은 카드(소형 모바일)에서 넘치지 않게 가로 스크롤 컨테이너로 감싼다.
-  return <div ref={ref} role="group" className="mt-3 max-w-full overflow-x-auto" aria-label="보안 확인" />;
+  return <div ref={ref} role="group" className="mt-3 max-w-full overflow-x-auto" aria-label={t("captcha")} />;
 }

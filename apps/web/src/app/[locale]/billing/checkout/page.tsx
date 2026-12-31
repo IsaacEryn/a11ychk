@@ -7,6 +7,7 @@ import { getBillingFlags } from "@/lib/appSettings";
 import { UUID_RE, checkoutTerms, returnErrorOf } from "@/lib/billing/checkout";
 import { billingMode, rowLivemode } from "@/lib/billing/config";
 import { isMissingTable } from "@/lib/billing/dbErrors";
+import { hasBlockingSubscription } from "@/lib/billing/flows/expiredContract";
 import { planNameFor } from "@/lib/billing/flows/subscribe";
 import { amountInMajorUnits } from "@/lib/billing/price";
 import { createSupabaseBillingStore } from "@/lib/billing/store";
@@ -87,7 +88,8 @@ export default async function CheckoutPage({
   const mor = price.provider === "mor";
   // Polar 상품 id가 없는 MoR 가격은 결제창을 열 수 없다 — 판매하지 않는 가격으로 안내한다
   const sellable = price.active && (!mor || price.external_price_id !== null);
-  const subscribed = (await orMissing(store.getLiveSubscription(user.id, livemode), null)) !== null;
+  // 결제 시작과 같은 판정 — 기간이 끝난 기관 계약은 새 구독을 막지 않는다
+  const subscribed = await orMissing(hasBlockingSubscription(store, user.id, livemode), false);
 
   const t = await getTranslations("billing.checkout");
   const format = await getFormatter();

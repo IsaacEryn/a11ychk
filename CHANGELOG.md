@@ -12,6 +12,37 @@ carry their own versions.*
 
 ---
 
+## 영어 점수 이름을 "automated pass rate"로 / English score renamed to "automated pass rate" — 다음 릴리스(미게시)
+
+### 한국어
+
+영어 화면과 출력에서 점수를 "compliance"라고 부르던 것을 "automated pass rate"로 바꿨습니다. 웹 보고서와 PDF,
+CSV, 알림 메일, AI 수정 요청 문서, Action 작업 요약과 출력 설명, MCP 텍스트, 크롬 확장, 영어 문서가 모두 해당합니다. 자동 검사와
+점검자 판정을 합친 값은 "combined pass rate", KWCAG 검사항목별 값은 "page pass rate"로 부릅니다. "compliance"는
+법적 준수나 WCAG 적합 판정으로 읽힐 수 있는데, 이 수치는 자동으로 확인한 항목 가운데 통과한 비율일 뿐이기 때문입니다.
+
+기계가 읽는 이름은 그대로입니다. JSON의 `complianceRate`와 `automatedComplianceRate`, Action 출력 `compliance-rate`는
+바뀌지 않아 워크플로를 고칠 필요가 없습니다. 한국어 화면과 출력도 그대로입니다.
+
+**영어 KWCAG CSV의 열 머리글 "Page compliance rate (%)"가 "Page pass rate (%)"로 바뀌었습니다.** 열 이름으로 값을
+찾는 스크립트가 있다면 새 머리글로 고쳐야 합니다.
+
+### English
+
+English screens and output no longer call the score "compliance"; it is now the "automated pass rate". This covers
+the web report and PDF, the CSV export, alert emails, the AI fix request, the Action job summary and its output descriptions,
+MCP text, the Chrome extension, and the English docs. The figure that adds reviewer judgments to the automated checks
+is the "combined pass rate", and the per-checkpoint KWCAG figure is the "page pass rate". "Compliance" can read as a
+legal or WCAG conformance judgment, while the number is only the share of automatically checked items that passed.
+
+Machine-readable names are unchanged: `complianceRate` and `automatedComplianceRate` in JSON and the Action output
+`compliance-rate` stay as they are, so workflows need no edits. Korean screens and output are unchanged as well.
+
+**The column header of the English KWCAG CSV, "Page compliance rate (%)", is now "Page pass rate (%)".** Scripts that
+look up that column by its header text need the new name.
+
+---
+
 ## 실패 목록 이름을 "검사하지 못한 페이지"로 / Failed pages listed as "could not be scanned" — v1.3.5
 
 ### 한국어

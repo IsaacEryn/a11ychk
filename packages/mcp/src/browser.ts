@@ -13,6 +13,7 @@
  */
 import { createRequire } from "node:module";
 import { chromium, type Browser } from "playwright-core";
+import { pick, type Lang } from "./messages";
 
 const requireModule = createRequire(import.meta.url);
 
@@ -30,18 +31,34 @@ export let browserSource: "chromium" | "chrome" = "chromium";
 /** 진행 중 스캔의 브라우저 — 클라이언트가 stdin을 닫아 죽일 때 고아 방지용 */
 let activeBrowser: Browser | null = null;
 
+/** 브라우저 부재 안내 — 설치 명령은 언어와 무관하다. 한국어 문장은 예전과 글자 하나 다르지 않다 */
+export function browserMissingMessage(lang: Lang): string {
+  return [
+    pick(
+      lang,
+      "검사용 브라우저(chromium)를 찾지 못했습니다. 아래 명령으로 설치한 뒤 다시 시도해 주세요:",
+      "Could not find a browser (chromium) to scan with. Install it with the command below, then try again:",
+    ),
+    "",
+    `  npx playwright@${playwrightVersion()} install chromium`,
+    "",
+    pick(
+      lang,
+      "카탈로그 조회(get_fix_guide, kwcag_checkpoint)와 표본 수집(crawl_sample)은 브라우저 없이 동작합니다.",
+      "Catalog lookups (get_fix_guide, kwcag_checkpoint) and sample collection (crawl_sample) work without a browser.",
+    ),
+  ].join("\n");
+}
+
 export class BrowserMissingError extends Error {
   constructor() {
-    super(
-      [
-        "검사용 브라우저(chromium)를 찾지 못했습니다. 아래 명령으로 설치한 뒤 다시 시도해 주세요:",
-        "",
-        `  npx playwright@${playwrightVersion()} install chromium`,
-        "",
-        "카탈로그 조회(get_fix_guide, kwcag_checkpoint)와 표본 수집(crawl_sample)은 브라우저 없이 동작합니다.",
-      ].join("\n"),
-    );
+    // 던지는 쪽(launchBrowser)은 요청 언어를 모른다 — message는 한국어로 두고, 잡는 쪽이 messageFor로 언어를 고른다
+    super(browserMissingMessage("ko"));
     this.name = "BrowserMissingError";
+  }
+
+  messageFor(lang: Lang): string {
+    return browserMissingMessage(lang);
   }
 }
 

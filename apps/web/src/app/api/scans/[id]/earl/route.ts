@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logReportExport } from "@/lib/apiAuth";
 import { apiError, resolveApiLocale } from "@/lib/apiError";
 import { loadWcagReviews } from "@/lib/exportReviews";
+import { localizeSampleForExport, localizeScopeForExport } from "@/lib/exportLocalize";
 
 /**
  * WCAG-EM 2.0 Step 5.5 — 기계 판독 가능 보고서 (EARL 정렬 JSON).
@@ -60,7 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     subject: {
       "@type": "earl:TestSubject",
       url: scan.root_url,
-      scope: scope ?? { conformanceTarget: "AA" },
+      scope: localizeScopeForExport(scope, lang) ?? { conformanceTarget: "AA" },
     },
     evaluation: {
       standard: "WCAG 2.2",
@@ -68,7 +69,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       date: scan.finished_at ?? scan.created_at,
       engine: `${summary.engine.name} ${summary.engine.axeVersion}`,
       conformanceTarget: scope?.conformanceTarget ?? "AA",
-      sample: summary.sample ?? null,
+      sample: localizeSampleForExport(summary.sample, lang) ?? null,
       reviewedCriteria: reviewed,
       note:
         reviewed > 0
