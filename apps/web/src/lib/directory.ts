@@ -25,12 +25,17 @@ export async function collectListedSites(): Promise<ListedSite[]> {
     .select("id, hostname, user_id, public_scan_id")
     .eq("verified", true)
     .eq("public_listed", true)
+    .order("created_at")
     .then((r) => r, () => ({ data: null }));
 
   if (!domains || domains.length === 0) return [];
 
   const sites: ListedSite[] = [];
+  // 같은 도메인을 여러 계정이 공개했으면 먼저 등록한 쪽만 싣는다 (상세·/site와 같은 기준)
+  const seen = new Set<string>();
   for (const d of domains) {
+    if (seen.has(d.hostname as string)) continue;
+    seen.add(d.hostname as string);
     // 공개 지정 검사(있으면) 또는 www/apex 무관 최신 완료 검사
     const scan = await getDomainPublicScan<{
       summary: unknown;
@@ -79,6 +84,8 @@ export async function getListedSiteDetail(hostname: string): Promise<ListedSiteD
     .eq("verified", true)
     .eq("public_listed", true)
     .eq("hostname", hostname)
+    .order("created_at")
+    .limit(1)
     .maybeSingle()
     .then((r) => r, () => ({ data: null }));
   if (!domain) return null;

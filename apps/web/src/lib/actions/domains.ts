@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadEntitlement } from "@/lib/entitlements";
 import { reevaluateEarnedPlan } from "@/lib/referral/promote";
 import { setupCloudflareTxt } from "@/lib/cloudflare";
-import { scanUrlMatchesHost } from "@/lib/host";
+import { foldHost, scanUrlMatchesHost } from "@/lib/host";
 import { rememberLocale } from "@/lib/profileLocale";
 import { actionLocale, requireUser, revalidateLocalized, type SaveState } from "./shared";
 
@@ -40,8 +40,29 @@ export async function deleteDomain(formData: FormData): Promise<void> {
   const { supabase, user } = await requireUser();
   const id = z.string().uuid().safeParse(formData.get("id"));
   if (!id.success) return;
-  await supabase.from("domains").delete().eq("id", id.data).eq("user_id", user.id);
-  revalidateLocalized("/dashboard");
+  const { data: deleted } = await supabase
+    .from("domains")
+    .delete()
+    .eq("id", id.data)
+    .eq("user_id", user.id)
+    .select("hostname, public_listed")
+    .maybeSingle();
+  // 공개해 둔 도메인이면 공개 주소가 발급한 링크도 함께 닫는다 — 도메인이 사라지면 끌 화면이 없다
+  if (deleted?.public_listed) await revokeShareTokens(createAdminClient(), user.id, deleted.hostname as string);
+  revalidateLocalized("/dashboard", "/directory");
+}
+
+/** 이 호스트를 검사한 보고서의 공유 링크를 모두 닫는다 */
+async function revokeShareTokens(admin: SupabaseClient, userId: string, hostname: string): Promise<void> {
+  const { data: tokenScans } = await admin
+    .from("scans")
+    .select("id, root_url")
+    .eq("user_id", userId)
+    .not("share_token", "is", null)
+    .ilike("root_url", `%${foldHost(hostname)}%`)
+    .limit(200);
+  const ids = (tokenScans ?? []).filter((s) => scanUrlMatchesHost(s.root_url as string, hostname)).map((s) => s.id as string);
+  if (ids.length > 0) await admin.from("scans").update({ share_token: null }).in("id", ids);
 }
 
 /**
@@ -193,20 +214,7 @@ export async function setPublicReport(_prev: SaveState, formData: FormData): Pro
   // 소유자가 보고서 페이지에서 다시 켤 수 있다(새 토큰 발급).
   if (value === "off") {
     if (!(await applyUpdate({ public_listed: false, listed_at: null, public_scan_id: null }))) return { error: "failed" };
-    const apex = (domain.hostname as string).toLowerCase().replace(/^www\./, "");
-    const { data: tokenScans } = await admin
-      .from("scans")
-      .select("id, root_url")
-      .eq("user_id", user.id)
-      .not("share_token", "is", null)
-      .ilike("root_url", `%${apex}%`)
-      .limit(200);
-    const revokeIds = (tokenScans ?? [])
-      .filter((s) => scanUrlMatchesHost(s.root_url as string, domain.hostname as string))
-      .map((s) => s.id as string);
-    if (revokeIds.length > 0) {
-      await admin.from("scans").update({ share_token: null }).in("id", revokeIds);
-    }
+    await revokeShareTokens(admin, user.id, domain.hostname as string);
     revalidateLocalized("/dashboard", "/directory");
     return { ok: true };
   }

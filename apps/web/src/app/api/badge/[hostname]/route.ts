@@ -53,6 +53,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ hostnam
     .select("id, user_id, verified, public_scan_id")
     .eq("hostname", hostname)
     .eq("verified", true)
+    // 같은 도메인을 여러 계정이 확인할 수 있다. 공개한 쪽, 먼저 등록한 쪽 순으로 하나를 고른다
+    .order("public_listed", { ascending: false })
+    .order("created_at")
+    .limit(1)
     .maybeSingle();
 
   if (!domain) {

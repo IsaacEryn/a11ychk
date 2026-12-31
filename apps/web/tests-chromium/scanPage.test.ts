@@ -129,6 +129,13 @@ it("페이지 안에서 낸 어떤 연결도 내부 주소에 닿지 않는다",
   expect(reached).toEqual([]);
 });
 
+it("브라우저 실행까지 더해 시간을 넘기면 멈추고, 늦게 뜬 브라우저도 닫는다", async () => {
+  const started = Date.now();
+  await expect(scanPageInOwnBrowser(`${base}/?n=3`, "ko-KR", 50)).rejects.toThrow("시간 초과");
+  expect(Date.now() - started).toBeLessThan(8_000);
+  expect(await scan(3)).toBe(3);
+});
+
 it("오류 응답을 돌려준 페이지는 화면이 있어도 검사하지 않는다", async () => {
   for (const status of [403, 404, 500]) {
     await expect(scanPageInOwnBrowser(`${base}/?n=1&status=${status}`, "ko-KR")).rejects.toThrow(`HTTP ${status}`);
