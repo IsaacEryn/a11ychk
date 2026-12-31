@@ -26,7 +26,7 @@ function mockChrome() {
       },
     },
     tabs: {
-      onUpdated: mockEvent<[number, chrome.tabs.TabChangeInfo]>(),
+      onUpdated: mockEvent<[number, chrome.tabs.OnUpdatedInfo]>(),
       onRemoved: mockEvent<[number]>(),
     },
   };

@@ -28,7 +28,7 @@ export function classifyTabTarget(
 export async function readLastActionClick(): Promise<LastActionClick | undefined> {
   try {
     const stored = await chrome.storage.session.get(LAST_CLICK_KEY);
-    return stored[LAST_CLICK_KEY];
+    return stored[LAST_CLICK_KEY] as LastActionClick | undefined;
   } catch {
     return undefined;
   }
