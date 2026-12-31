@@ -18,8 +18,8 @@ carry their own versions.*
 
 **검사 엔진을 axe-core 4.12.1에서 4.14.1로 올려, 같은 페이지에서 새 위반이 나올 수 있습니다.** 레이블과 네임(WCAG
 2.5.3) 규칙 `label-content-name-mismatch`가 새로 돌기 때문입니다. 버튼이나 링크에 보이는 글자가 `aria-label` 같은
-접근 가능한 이름에 들어 있지 않으면 위반이고, 심각도는 serious입니다. `fail-on`을 `serious`로 두었다면 전에
-통과하던 잡이 실패할 수 있습니다.
+접근 가능한 이름에 들어 있지 않으면 위반이고, 심각도는 serious입니다. `fail-on`의
+기본값이 `serious`라, 따로 정하지 않은 워크플로에서도 전에 통과하던 잡이 실패할 수 있습니다.
 
 axe는 두 글자를 단어 단위로 견줘서 「검색」 버튼의 이름이 「검색하기」여도 위반으로 봅니다. 한국어는 조사와 어미가 붙는
 말이라 이런 경우는 통과로 바로잡았고, 띄어쓰기만 다르면 사람이 확인할 항목으로 남깁니다.
@@ -34,8 +34,8 @@ axe는 두 글자를 단어 단위로 견줘서 「검색」 버튼의 이름이
 
 **The scan engine moves from axe-core 4.12.1 to 4.14.1, so the same page can report new violations.** The label-in-name
 rule `label-content-name-mismatch` (WCAG 2.5.3) now runs. It fails a button or link whose visible text is missing from
-its accessible name, such as an `aria-label`, with serious impact. If `fail-on` is set to `serious`, a job that used to
-pass may now fail.
+its accessible name, such as an `aria-label`, with serious impact. Since `fail-on` defaults to
+`serious`, a job that used to pass may now fail even if you never set it.
 
 axe compares the two texts word by word. Korean attaches particles and endings to words without spaces, so a button that
 shows 「검색」 (search) and is named 「검색하기」 (do a search) would fail even though the name contains the label. Those
