@@ -383,7 +383,7 @@ export const KWCAG_ITEMS: KwcagItem[] = [
     addedIn22: true,
     howToTest: {
       ko: "여러 페이지에 반복해서 제공되는 도움 정보가 각 페이지에서 같은 상대적 순서로 놓여 있는지 확인합니다. 대상은 전화번호·이메일 같은 담당자 연락처, 문의하기 서식·실시간 상담 같은 연락 수단, 자주 묻는 질문 같은 자체 도움말, 챗봇입니다. 같은 사이트의 메인·목록·상세·서식 페이지를 차례로 열어 도움 정보가 다른 콘텐츠를 기준으로 같은 순서에 있는지 비교하고, 화면 폭을 모바일 크기로 줄인 상태에서도 페이지끼리 순서가 같은지 봅니다. 도움 정보를 반드시 제공하라는 항목은 아니며, 사용자가 직접 배치를 바꾼 경우는 예외입니다.",
-      en: "Check that help repeated across multiple pages appears in the same order relative to the other page content on every page. Help here means human contact details (phone, email), a contact mechanism (contact form, live chat), self-help options (FAQ, help pages), and chatbots. Open the home, list, detail, and form pages of the same site and compare whether the help sits in the same relative order, then narrow the window to mobile width and compare the pages again at that size. The checkpoint doesn't require help to exist, and a change the user makes to the layout is an exception.",
+      en: "Check that help repeated across multiple pages appears in the same order relative to the other page content on every page. Help here means human contact details (phone, email), a contact mechanism (contact form, live chat), self-help options (FAQ, help pages), and chatbots. Open the home, list, detail, and form pages of the same site and compare whether the help sits in the same relative order, then narrow the window to mobile width and compare the pages again at that size. This doesn't require a site to offer help, and a change the user makes to the layout is an exception.",
     },
   },
   {
