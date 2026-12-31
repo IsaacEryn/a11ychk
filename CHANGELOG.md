@@ -12,9 +12,23 @@ carry their own versions.*
 
 ---
 
-## 영어 점수 이름을 "automated pass rate"로 / English score renamed to "automated pass rate" — 다음 릴리스(미게시)
+## 검사하지 못한 URL이 있으면 잡 실패, 영어 결과 / Jobs fail on unscanned URLs, English output — v1.4.0
 
 ### 한국어
+
+**검사하지 못한 URL이 하나라도 있으면 잡이 실패합니다.** 지금까지는 일부 URL이 열리지 않아도 나머지 결과만으로
+통과할 수 있었습니다. 404나 접근 차단 화면처럼 HTTP 400 이상으로 응답한 페이지도 이제 채점하지 않고 검사하지
+못한 URL로 셉니다. 오류 화면은 짧아서 위반이 거의 없어, 실제 페이지를 보지 못하고도 높은 점수가 나왔기
+때문입니다. 몇 개였는지는 새 출력 `failed-urls`로 읽을 수 있고, `fail-on: none`이면 경고만 남깁니다.
+
+준수율이 달라질 수 있습니다. axe가 모범 사례로 분류한 규칙 10개(`scope-attr-valid`, `empty-table-header`, `tabindex`,
+`accesskeys`, `skip-link`, `empty-heading`, `aria-dialog-name`, `aria-text`, `aria-treeitem-name`,
+`presentation-role-conflict`)를 위반이 아니라 권고로 셉니다. 준수율도 웹 보고서와 같은 방식으로 집계해, 오디오와
+비디오가 없는 페이지는 관련 성공기준을 해당 없음으로 봅니다. 사이트 수준 검사에서 실패한 항목과, 자동으로
+가리지 못해 사람이 봐야 하는 규칙은 작업 요약에 따로 나옵니다.
+
+`lang: en`을 주면 작업 요약과 로그가 영어로 나옵니다. 기본값은 그대로 한국어입니다. 영어 결과는 WCAG 2.2
+성공기준만 싣고, 2.2에서 폐기된 4.1.1에만 해당하는 검사는 권고로 보여 줍니다.
 
 영어 화면과 출력에서 점수를 "compliance"라고 부르던 것을 "automated pass rate"로 바꿨습니다. 웹 보고서와 PDF,
 CSV, 알림 메일, AI 수정 요청 문서, Action 작업 요약과 출력 설명, MCP 텍스트, 크롬 확장, 영어 문서가 모두 해당합니다. 자동 검사와
@@ -28,6 +42,21 @@ CSV, 알림 메일, AI 수정 요청 문서, Action 작업 요약과 출력 설�
 찾는 스크립트가 있다면 새 머리글로 고쳐야 합니다.
 
 ### English
+
+**The job now fails when any URL could not be scanned.** Until now a run could pass on the remaining pages even though
+some URLs never loaded. Pages that answer with HTTP 400 or above, such as a 404 or an access-denied screen, are no
+longer scored either and count as unscanned. Error screens are short and rarely contain violations, so a run could
+score high without ever seeing the real page. The new output `failed-urls` holds the count, and `fail-on: none` only
+prints a warning.
+
+Your pass rate may change. Ten rules that axe classifies as best practice (`scope-attr-valid`, `empty-table-header`,
+`tabindex`, `accesskeys`, `skip-link`, `empty-heading`, `aria-dialog-name`, `aria-text`, `aria-treeitem-name`,
+`presentation-role-conflict`) are now advisories instead of violations. The rate is also computed the same way as in the
+web report, so pages without audio or video treat the related criteria as not applicable. Failed site-level checks, and
+rules the scan could not decide and a person has to review, are listed separately in the job summary.
+
+Set `lang: en` to get the job summary and logs in English; the default is still Korean. English output lists WCAG 2.2
+success criteria only, and checks that map only to 4.1.1, which WCAG 2.2 removed, appear as advisories.
 
 English screens and output no longer call the score "compliance"; it is now the "automated pass rate". This covers
 the web report and PDF, the CSV export, alert emails, the AI fix request, the Action job summary and its output descriptions,
