@@ -26,6 +26,16 @@ export interface KwcagPageRate {
  */
 export type PagesByRule = ReadonlyMap<string, ReadonlySet<string>>;
 
+/**
+ * 준수한 페이지의 비율(%, 소수 첫째 자리). 합격 기준 95%에 못 미치는 값이 반올림으로 95가 되지 않게
+ * 그 사이의 값은 94.9로 내린다.
+ */
+export function pagePassRate(pageCount: number, violatedPages: number): number {
+  const passed = Math.max(0, pageCount - violatedPages);
+  const rate = Math.round((passed / pageCount) * 1000) / 10;
+  return rate >= 95 && passed * 100 < pageCount * 95 ? 94.9 : rate;
+}
+
 export function kwcagPageRates(
   kwcagMatrix: KwcagMatrixRow[],
   pagesByRule: PagesByRule,
@@ -42,8 +52,7 @@ export function kwcagPageRates(
     // 사이트 수준 검사에서 난 위반(제목이 모두 같음 등)은 어느 한 페이지에 붙지 않고 검사한 모든
     // 페이지에 걸린다. 페이지에 붙은 위반만 세면 판정은 위반인데 비율은 100이 된다.
     const violatedPages = siteLevel ? donePageCount : violated.size;
-    const rate =
-      donePageCount > 0 ? Math.round(((donePageCount - violatedPages) / donePageCount) * 1000) / 10 : null;
+    const rate = donePageCount > 0 ? pagePassRate(donePageCount, violatedPages) : null;
     out.set(row.itemId, { violatedPages, rate });
   }
   return out;
@@ -69,10 +78,10 @@ export function pagesByRuleOf(pages: PageScanResult[]): Map<string, Set<string>>
 }
 
 /**
- * 비율을 보여도 되는 판정인지 — 자동으로 판정한 항목(통과·위반·확인 필요)만 해당한다.
- * 자동 규칙이 없는 항목(manual)과 해당 없는 항목은 위반 페이지가 0이라 계산하면 100이 나오는데,
+ * 비율을 보여도 되는 판정인지 — 자동으로 판정이 난 항목(통과·위반)만 해당한다.
+ * 확인 필요, 자동 규칙이 없는 항목(manual), 해당 없는 항목은 위반 페이지가 0이라 계산하면 100이 나오는데,
  * 그 100은 지켰다는 뜻이 아니다.
  */
 export function kwcagRateApplicable(status: KwcagStatus): boolean {
-  return status === "pass" || status === "fail" || status === "review";
+  return status === "pass" || status === "fail";
 }

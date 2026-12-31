@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kwcagPageRates, kwcagRateApplicable, pagesByRuleOf } from "../src/report/kwcagPageRate";
+import { kwcagPageRates, kwcagRateApplicable, pagePassRate, pagesByRuleOf } from "../src/report/kwcagPageRate";
 import type { Finding, KwcagMatrixRow, PageScanResult } from "../src/types";
 
 const row = (itemId: string, ruleIds: string[], status: KwcagMatrixRow["status"] = "fail"): KwcagMatrixRow => ({
@@ -35,6 +35,12 @@ describe("kwcagPageRates — 항목별 페이지 준수율", () => {
   it("소수 첫째 자리까지 반올림한다", () => {
     const rates = kwcagPageRates([row("alternative-text", ["image-alt"])], pages({ "image-alt": ["/a"] }), 3);
     expect(rates.get("alternative-text")?.rate).toBe(66.7);
+  });
+
+  it("95%에 못 미치는 값을 95로 반올림하지 않는다", () => {
+    expect(pagePassRate(1999, 100)).toBe(94.9); // 94.997…%
+    expect(pagePassRate(20, 1)).toBe(95);
+    expect(pagePassRate(4, 9)).toBe(0);
   });
 
   it("검사를 마친 페이지가 없으면 비율을 내지 않는다", () => {
@@ -104,13 +110,13 @@ describe("pagesByRuleOf — 검사 결과에서 규칙별 위반 페이지를 �
 });
 
 describe("kwcagRateApplicable — 비율을 보여도 되는 판정", () => {
-  it("자동으로 판정한 항목(통과·위반·확인 필요)만 비율을 보인다", () => {
+  it("자동으로 판정이 난 항목(통과·위반)만 비율을 보인다", () => {
     expect(kwcagRateApplicable("pass")).toBe(true);
     expect(kwcagRateApplicable("fail")).toBe(true);
-    expect(kwcagRateApplicable("review")).toBe(true);
   });
 
-  it("자동 규칙이 없거나 해당 없는 항목은 비율을 보이지 않는다", () => {
+  it("확인이 필요하거나 자동 규칙이 없거나 해당 없는 항목은 비율을 보이지 않는다", () => {
+    expect(kwcagRateApplicable("review")).toBe(false);
     expect(kwcagRateApplicable("manual")).toBe(false);
     expect(kwcagRateApplicable("not-applicable")).toBe(false);
   });

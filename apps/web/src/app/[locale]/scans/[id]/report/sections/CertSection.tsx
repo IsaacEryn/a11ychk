@@ -16,12 +16,12 @@ export async function CertSection({ locale, cert }: { locale: string; cert: Cert
           className={`rounded-full border-[1.5px] px-3 py-1 text-sm font-bold ${
             cert.band === "pass"
               ? "border-[var(--color-seal)] bg-[var(--color-seal-tint)] text-[var(--color-pass)]"
-              : cert.band === "second"
+              : cert.band !== "below"
                 ? "border-[var(--color-line)] bg-[var(--color-warn-tint)] text-[var(--color-ink)]"
                 : "border-[var(--color-crit)] bg-[var(--color-crit-tint)] text-[var(--color-crit)]"
           }`}
         >
-          {t(`cert.band.${cert.band}`)}
+          {t(`cert.band.${cert.band}`, { count: cert.unevaluatedCount })}
         </span>
       </div>
       <div className="mt-3 flex items-end gap-3">

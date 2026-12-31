@@ -42,6 +42,7 @@ const BEFORE: [DiagnosisId, Record<string, string | number>, string][] = [
   ["pageTitleSame", { count: 3, title: "홈" }, '표본 3개 페이지의 제목이 모두 "홈"로 동일합니다.'],
   ["navOrderDiffers", {}, "페이지마다 주 내비게이션의 링크 순서가 다릅니다. 의도된 것인지 직접 확인하세요."],
   ["multipleWaysMissing", {}, "내비게이션 외에 검색 기능이나 사이트맵을 찾지 못했습니다. 페이지를 찾는 방법을 2가지 이상 제공하세요."],
+  ["reviewerConfirmed", {}, "점검자가 확인 필요 항목을 위반으로 확정했습니다. 요소 위치는 기록되지 않았습니다."],
 ];
 
 describe("진단문 틀 — 한국어 출력 고정", () => {
@@ -222,6 +223,7 @@ const CORE_BEFORE: [CoreMessageId, Record<string, string | number>, string][] = 
   ["tooManyRedirects", { count: 10, url: "https://e.x/a" }, "리다이렉트가 10번을 넘었습니다: https://e.x/a"],
   ["redirectBadScheme", { scheme: "ftp:" }, "http(s)가 아닌 주소로 리다이렉트합니다: ftp:"],
   ["redirectUnparsable", { url: "http://[" }, "다시 해석되지 않는 주소로 리다이렉트합니다: http://["],
+  ["httpError", { status: 503 }, "페이지가 오류 응답(HTTP 503)을 돌려줘 검사하지 않았습니다."],
 ];
 
 describe("core 오류 문장 틀", () => {

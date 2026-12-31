@@ -62,8 +62,10 @@ export function siteLevelOptions(
   };
 }
 
-export function computeSiteChecks(signatures: PageSignature[]): SiteCheckOutcome[] {
+export function computeSiteChecks(pageSignatures: PageSignature[]): SiteCheckOutcome[] {
   const out: SiteCheckOutcome[] = [];
+  // 여러 주소가 한 화면(로그인 등)으로 옮겨 가면 같은 페이지를 저와 견주게 된다 — 도착한 주소마다 하나만 본다
+  const signatures = [...new Map(pageSignatures.map((s) => [s.url, s])).values()];
   if (signatures.length < 2) return out; // 사이트 수준 검사는 표본 2페이지 이상일 때만
 
   // ── 2.4.2 제목 유일성 ──

@@ -824,6 +824,8 @@
         "timeout": "The page did not finish loading within the time limit. This can happen with slow or heavy sites.",
         "unreachable": "The page could not be reached. The address may have changed or the connection was temporarily unstable.",
         "blocked": "The page could not be audited due to site policy (e.g. robots rules) or because it resolved to a private/internal address.",
+        "refused": "The site refused access to the audit bot, so this page was not audited. Use the bot access check to find the cause, or audit the page with the Chrome extension.",
+        "httpError": "The page returned an error response. Check that the address is right and that the page opens normally.",
         "temporary": "A temporary error occurred during the audit. Re-running usually resolves it.",
         "engine": "The audit engine hit a temporary problem. Please try again.",
         "unknown": "This page could not be audited for an unknown reason. Please try again."
@@ -938,7 +940,9 @@
     "cert": {
       "title": "Certification readiness",
       "band": {
-        "pass": "Meets pass threshold (approx.)",
+        "pass": "Every checkpoint evaluated and at 95% or higher",
+        "partial": "Evaluated checkpoints all at 95% or higher, {count} not evaluated",
+        "short": "Some checkpoints under 95% (average 95% or higher)",
         "second": "Second-review range (85–95%)",
         "below": "Below threshold (<85%)"
       },

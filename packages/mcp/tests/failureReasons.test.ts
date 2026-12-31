@@ -67,6 +67,7 @@ describe("검사하지 못한 페이지 사유 — Action 요약", () => {
     byImpact: { critical: 0, serious: 0, moderate: 0, minor: 0 },
     siteFailures: [],
     advisory: [],
+    needsReview: [],
     failedUrls: FAILED,
     axeVersion: "4.12.1",
   };

@@ -195,7 +195,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "scope-attr-valid",
-    wcag: ["1.3.1"],
+    wcag: [],
     kwcag: ["table-structure"],
     level: "BP",
     title: { ko: "scope 속성 값이 올바르지 않습니다", en: "scope attribute must be used correctly" },
@@ -206,7 +206,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "empty-table-header",
-    wcag: ["1.3.1"],
+    wcag: [],
     kwcag: ["table-structure"],
     level: "BP",
     title: { ko: "표의 제목 셀이 비어 있습니다", en: "Table header cells should not be empty" },
@@ -318,7 +318,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "tabindex",
-    wcag: ["2.4.3"],
+    wcag: [],
     kwcag: ["focus-order-and-visibility"],
     level: "BP",
     title: { ko: "tabindex에 양수 값을 사용하고 있습니다", en: "Avoid positive tabindex values" },
@@ -329,7 +329,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "accesskeys",
-    wcag: ["2.1.4"],
+    wcag: [],
     kwcag: ["character-key-shortcuts"],
     level: "BP",
     title: { ko: "accesskey 값이 중복되었습니다", en: "accesskey values must be unique" },
@@ -388,7 +388,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "skip-link",
-    wcag: ["2.4.1"],
+    wcag: [],
     kwcag: ["skip-repeated-blocks"],
     level: "BP",
     title: { ko: "건너뛰기 링크의 대상이 존재하지 않습니다", en: "Skip link target must exist and be focusable" },
@@ -423,7 +423,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "frame-title-unique",
     wcag: ["4.1.2"],
     kwcag: ["page-frame-and-content-titles"],
-    level: "BP",
+    level: "A",
     title: { ko: "iframe title이 중복됩니다", en: "Frame titles should be unique" },
     guide: {
       ko: "한 페이지에 같은 title의 iframe이 여러 개면 구별할 수 없습니다. 각 프레임의 내용을 반영한 고유한 title을 지정하세요.",
@@ -465,7 +465,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "empty-heading",
-    wcag: ["1.3.1"],
+    wcag: [],
     kwcag: ["page-frame-and-content-titles"],
     level: "BP",
     title: { ko: "제목 요소가 비어 있습니다", en: "Headings should not be empty" },
@@ -594,7 +594,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "form-field-multiple-labels",
     wcag: ["3.3.2"],
     kwcag: ["labels-for-inputs"],
-    level: "BP",
+    level: "A",
     title: { ko: "하나의 입력에 여러 label이 연결되었습니다", en: "Form fields should not have multiple labels" },
     guide: {
       ko: "여러 label이 연결되면 보조기기마다 읽는 내용이 달라집니다. label은 하나만 연결하고 부가 설명은 `aria-describedby`로 제공하세요.",
@@ -844,7 +844,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "aria-dialog-name",
-    wcag: ["4.1.2"],
+    wcag: [],
     kwcag: ["aria-accessibility"],
     level: "BP",
     title: { ko: "다이얼로그에 접근 가능한 이름이 없습니다", en: "ARIA dialog nodes must have an accessible name" },
@@ -855,7 +855,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "aria-text",
-    wcag: ["4.1.2"],
+    wcag: [],
     kwcag: ["aria-accessibility"],
     level: "BP",
     title: { ko: "role=text 안에 초점 가능한 요소가 있습니다", en: "role=text must not contain focusable descendants" },
@@ -863,7 +863,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "aria-treeitem-name",
-    wcag: ["4.1.2"],
+    wcag: [],
     kwcag: ["aria-accessibility"],
     level: "BP",
     title: { ko: "트리 항목에 접근 가능한 이름이 없습니다", en: "ARIA treeitem nodes must have an accessible name" },
@@ -881,7 +881,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     ruleId: "aria-deprecated-role",
     wcag: ["4.1.2"],
     kwcag: ["aria-accessibility"],
-    level: "BP",
+    level: "A",
     title: { ko: "폐기된 ARIA role을 사용하고 있습니다", en: "Deprecated ARIA roles must not be used" },
     guide: { ko: "`directory` 등 폐기된 role은 최신 명세의 대체 role로 교체하세요.", en: "Replace an obsolete role such as `directory` with the substitute role in the current specification." },
   },
@@ -903,7 +903,7 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
   },
   {
     ruleId: "presentation-role-conflict",
-    wcag: ["4.1.2"],
+    wcag: [],
     kwcag: ["aria-accessibility"],
     level: "BP",
     title: { ko: "presentation role이 다른 속성과 충돌합니다", en: "presentation role conflicts with other attributes" },
@@ -1213,6 +1213,33 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
     },
   },
 ];
+
+/**
+ * 카탈로그에는 있지만 검사에서 돌지 않는 axe 규칙 — axe가 기본으로 꺼 두었거나 실험·폐기로 분류했거나 지금
+ * 버전에 없다. 예전 결과와 안내에 쓰는 설명이라 남기되 규칙 수에는 넣지 않는다. axe를 올리면 시험이 어긋남을 알린다.
+ */
+export const RULES_NOT_RUN: ReadonlySet<string> = new Set([
+  "audio-caption",
+  "color-contrast-enhanced",
+  "css-orientation-lock",
+  "duplicate-banner",
+  "duplicate-id-active",
+  "identical-links-same-purpose",
+  "label-content-name-mismatch",
+  "p-as-heading",
+  "target-size",
+]);
+
+/** 돌기는 하지만 위반으로 확정하지 않고 확인 필요로만 알리는 자체 규칙 — "자동 검출 가능"으로 세지 않는다 */
+export const REVIEW_ONLY_RULES: ReadonlySet<string> = new Set([
+  "a11ychk:captions-track",
+  "a11ychk:consistent-navigation",
+  "a11ychk:focus-visible",
+  "a11ychk:link-text",
+  "a11ychk:new-window",
+  "a11ychk:skip-link",
+  "a11ychk:target-size",
+]);
 
 export const RULE_BY_ID: ReadonlyMap<string, RuleCatalogEntry> = new Map(RULE_CATALOG.map((r) => [r.ruleId, r]));
 

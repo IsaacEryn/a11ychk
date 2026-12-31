@@ -65,6 +65,8 @@ export interface SummaryData {
   siteFailures: { ruleId: string; entry: SummaryEntry; failureSummary: string | null }[];
   /** 모범 사례 권고 규칙 */
   advisory: SummaryRule[];
+  /** 자동으로 가리지 못해 사람이 확인해야 하는 규칙 */
+  needsReview: { ruleId: string; entry: SummaryEntry }[];
   failedUrls: { url: string; reason: string }[];
   axeVersion: string;
 }
@@ -171,6 +173,19 @@ export function renderSummaryMarkdown(data: SummaryData, lang: Lang): string {
     md.push("|---|---:|");
     for (const r of advisory) md.push(`| ${pickLocale(r.entry.title, lang)} (\`${r.ruleId}\`) | ${r.nodes} |`);
   }
+  if (data.needsReview.length > 0) {
+    md.push("");
+    md.push(L("### 확인 필요", "### Needs review"));
+    md.push("");
+    md.push(
+      L(
+        "자동으로 위반인지 가리지 못한 항목입니다. 위반 수와 준수율, 실패 판정에 들어 있지 않으니 사람이 확인해야 합니다.",
+        "The scan could not tell whether these are violations. They are not in the violation count, the pass rate or the failure gate, so a person must check them.",
+      ),
+    );
+    md.push("");
+    for (const r of data.needsReview) md.push(`- ${pickLocale(r.entry.title, lang)} (\`${r.ruleId}\`)`);
+  }
   if (failedUrls.length > 0) {
     md.push("");
     md.push(L("### 검사하지 못한 페이지", "### Pages that could not be scanned"));
@@ -206,6 +221,12 @@ export function actionMessages(lang: Lang) {
       L(
         "::error::모든 URL을 검사하지 못했습니다. 위 ✗ 줄에서 URL별 사유를 확인하세요.",
         "::error::None of the URLs could be scanned. Check the ✗ lines above for the reason for each URL.",
+      ),
+    someFailed: (failed: number, total: number, warnOnly: boolean) =>
+      (warnOnly ? "::warning::" : "::error::") +
+      L(
+        `URL ${total}개 가운데 ${failed}개를 검사하지 못했습니다. 위 ✗ 줄에서 사유를 확인하세요.`,
+        `${failed} of ${total} URLs could not be scanned. Check the ✗ lines above for the reasons.`,
       ),
     gateExceeded: (failOn: string, gate: number) =>
       L(

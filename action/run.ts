@@ -13,6 +13,7 @@ import {
   automatedComplianceRate,
   browserLocaleFor,
   getRuleEntry,
+  needsReviewRules,
   localizeCoreMessage,
   partitionAdvisory,
   scanUrls,
@@ -129,6 +130,7 @@ async function main() {
         failureSummary: c.nodes[0]?.failureSummary ?? null,
       })),
       advisory,
+      needsReview: needsReviewRules(summary, { wcag22Only: lang === "en" }).map((ruleId) => ({ ruleId, entry: getRuleEntry(ruleId) })),
       failedUrls,
       axeVersion: AXE_VERSION,
     },
@@ -143,7 +145,7 @@ async function main() {
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `compliance-rate=${complianceRate}\nviolation-nodes=${violationNodes}\nviolation-rules=${rules.length}\nadvisory-rules=${advisory.length}\n`,
+      `compliance-rate=${complianceRate}\nviolation-nodes=${violationNodes}\nviolation-rules=${rules.length}\nadvisory-rules=${advisory.length}\nfailed-urls=${failedUrls.length}\n`,
     );
   }
 
@@ -156,10 +158,10 @@ async function main() {
         : failOn === "critical"
           ? byImpact.critical
           : byImpact.critical + byImpact.serious;
-  if (gate > 0) {
-    console.error(msg.gateExceeded(failOn, gate));
-    process.exit(1);
-  }
+  if (gate > 0) console.error(msg.gateExceeded(failOn, gate));
+  // 보지 못한 페이지에 위반이 있을 수 있으므로 통과로 끝내지 않는다. none은 알리기만 하는 설정이라 경고로 남긴다
+  if (failedUrls.length > 0) console.error(msg.someFailed(failedUrls.length, pages.length + failedUrls.length, failOn === "none"));
+  if (gate > 0 || (failedUrls.length > 0 && failOn !== "none")) process.exit(1);
 }
 
 main().catch((e) => {

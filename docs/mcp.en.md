@@ -172,6 +172,8 @@ reported only as advisories. A page with no audio or video (including embedded v
 YouTube) counts 1.2.x as not applicable (met). When you scan more than one page, site-level checks
 (duplicate titles, multiple ways to find pages, consistent navigation) are included in the rate.
 Site-level checks that fail are listed separately in `siteCheckFailures` in the result.
+Rules the scan could not decide on are in `needsReview`; they are not part of the violation count or the
+pass rate. A URL that returns an error response (HTTP 400 or above) is not scanned, and the reason is in `failedUrls`.
 
 ### Scanning local files (`scan_dir`, `file://` in `scan_page`)
 

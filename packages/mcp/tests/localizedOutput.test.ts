@@ -303,6 +303,18 @@ describe("로컬 경로 오류 — 요청한 언어로", () => {
   };
 
   // 경로는 사용자 값이다. 시험은 ASCII 임시 폴더를 써서 영어 문장 자체만 검사한다
+  it("collectHtmlFiles는 폴더를 끝까지 보지 못했으면 알린다", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "a11ychk-dir-"));
+    for (const n of ["a", "b", "c"]) writeFileSync(path.join(dir, `${n}.html`), "<p>");
+    expect(collectHtmlFiles(dir, 3)).toMatchObject({ incomplete: true });
+    expect(collectHtmlFiles(dir, 4)).toMatchObject({ incomplete: false });
+    // 항목이 2,000개를 넘으면 뒤쪽 파일은 보지 못한다
+    for (let i = 0; i < 2000; i++) writeFileSync(path.join(dir, `n${i}.txt`), "");
+    const r = collectHtmlFiles(dir, 10);
+    expect(r.urls).toHaveLength(3);
+    expect(r.incomplete).toBe(true);
+    rmSync(dir, { recursive: true });
+  });
   it("collectHtmlFiles·resolveTargets", () => {
     const dir = tmp();
     const missing = path.join(dir, "missing");

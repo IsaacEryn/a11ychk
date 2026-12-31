@@ -28,7 +28,7 @@ fix-request documents for AI coding tools.
 Most automated checkers stop at listing violations. A11y Check turns
 diagnosis into **artifacts that drive remediation**:
 
-- 🇰🇷 **KWCAG 2.2 rule catalog** — 111 rules in [`packages/core/src/catalog`](packages/core/src/catalog),
+- 🇰🇷 **KWCAG 2.2 rule catalog** — 104 active rules in [`packages/core/src/catalog`](packages/core/src/catalog),
   each dual-mapped to WCAG 2.2 success criteria **and** all 33 checkpoints of KWCAG 2.2
   (Korea's national accessibility guideline), with remediation guidance per rule in English and Korean.
   English users can view results by WCAG 2.2 success criteria alone; KWCAG mapping stays available when needed.

@@ -14,17 +14,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RULE_CATALOG } from "../src/catalog/rules";
 import { WCAG_CRITERIA } from "../src/catalog/wcag";
 import { KWCAG_ITEMS } from "../src/catalog/kwcag";
-import { getCatalogStats, isCustomRule } from "../src/catalog/stats";
+import { DETECTING_RULES, getCatalogStats, isCustomRule } from "../src/catalog/stats";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 // ── 규칙 → 기준 매핑 집계 ──
 const byWcag = new Map<string, { axe: string[]; custom: string[] }>();
 const byKwcag = new Map<string, { axe: string[]; custom: string[] }>();
-for (const rule of RULE_CATALOG) {
+for (const rule of DETECTING_RULES) {
   const bucket = isCustomRule(rule.ruleId) ? "custom" : "axe";
   for (const sc of rule.wcag) {
     const cur = byWcag.get(sc) ?? { axe: [], custom: [] };
@@ -119,6 +118,7 @@ M.push("");
 M.push("`npm run coverage -w @a11ychk/core`가 규칙 카탈로그에서 생성한다. 카탈로그가 바뀌면 재생성할 것.");
 M.push("");
 M.push('**"자동 검출 가능" = 해당 기준의 위반을 검출하는 자동 규칙이 1개 이상 존재.**');
+M.push("위반으로 확정하지 않고 확인 필요로만 알리는 규칙과 axe가 꺼 둔 규칙은 세지 않는다.");
 M.push("자동 통과가 기준 전체 준수를 보장한다는 뜻이 아니다 — 자동화의 한계를 정직하게 표시하기 위한 지표다.");
 M.push("");
 M.push("## 요약");

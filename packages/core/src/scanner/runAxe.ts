@@ -15,7 +15,7 @@ import {
   type AxeRunResults,
 } from "./normalize";
 import { runCustomChecks } from "./customChecks";
-import { checkHtmlValidity } from "./htmlValidity";
+import { DUPLICATE_ID_RULE, MARKUP_VALIDITY_RULE, checkHtmlValidity } from "./htmlValidity";
 import { settleAnimations } from "./settleAnimations";
 import { coreMessage } from "../catalog/diagnostics";
 
@@ -567,6 +567,9 @@ export async function runAxeOnPage(page: Page, options?: RunAxeOptions): Promise
     } catch {
       // 유효성 검사 실패는 무시
     }
+  } else if (options?.rawHtml === null) {
+    // 원본을 얻지 못해 보지 못한 검사를 통과나 해당 없음으로 세지 않는다
+    normalized.incomplete.push(MARKUP_VALIDITY_RULE, DUPLICATE_ID_RULE);
   }
 
   return normalized;

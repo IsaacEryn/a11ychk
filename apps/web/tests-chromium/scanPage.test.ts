@@ -80,6 +80,7 @@ beforeAll(async () => {
           </script>`),
       );
     }
+    if (url.searchParams.has("status")) res.statusCode = Number(url.searchParams.get("status"));
     const sections = Number(url.searchParams.get("n"));
     res.end(doc(Array.from({ length: sections }, (_, i) => `<h2>${i}</h2><p>본문</p><img src="/${i}.png">`).join("")));
   });
@@ -126,4 +127,10 @@ it("내부 주소로 옮겨 가는 페이지는 검사하지 않는다", async (
 it("페이지 안에서 낸 어떤 연결도 내부 주소에 닿지 않는다", async () => {
   await scanPageInOwnBrowser(`${base}/embeds`, "ko-KR");
   expect(reached).toEqual([]);
+});
+
+it("오류 응답을 돌려준 페이지는 화면이 있어도 검사하지 않는다", async () => {
+  for (const status of [403, 404, 500]) {
+    await expect(scanPageInOwnBrowser(`${base}/?n=1&status=${status}`, "ko-KR")).rejects.toThrow(`HTTP ${status}`);
+  }
 });

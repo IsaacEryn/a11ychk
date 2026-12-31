@@ -6,7 +6,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { getCatalogStats } from "../src/catalog/stats";
+import axe from "axe-core";
+import { RULE_CATALOG, RULES_NOT_RUN } from "../src/catalog/rules";
+import { getCatalogStats, isCustomRule } from "../src/catalog/stats";
+import { AXE_RUN_TAGS } from "../src/scanner/normalize";
 
 const coverage = JSON.parse(
   fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../docs/coverage.json"), "utf8"),
@@ -27,4 +30,15 @@ describe("getCatalogStats — 생성 문서와 같은 정의", () => {
     expect(s.wcagAutomated).toBe(coverage.summary.wcag.automated);
     expect(s.wcagAutomatedPct).toBe(coverage.summary.wcag.automatedPct);
   });
+});
+
+it("돌지 않는다고 적은 axe 규칙이 실제로 돌지 않는 규칙과 같다", () => {
+  const all = (axe as unknown as { _audit: { rules: { id: string; enabled: boolean; tags: string[] }[] } })._audit.rules;
+  const runs = new Set(
+    all
+      .filter((r) => r.enabled !== false && !r.tags.some((t) => t === "experimental" || t === "deprecated") && r.tags.some((t) => AXE_RUN_TAGS.includes(t)))
+      .map((r) => r.id),
+  );
+  const idle = RULE_CATALOG.map((r) => r.ruleId).filter((id) => !isCustomRule(id) && !runs.has(id));
+  expect(idle.sort()).toEqual([...RULES_NOT_RUN].sort());
 });

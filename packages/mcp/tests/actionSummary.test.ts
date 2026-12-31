@@ -50,6 +50,7 @@ const full: SummaryData = {
     },
   ],
   advisory: [rule("region", "minor", 2, entry("모든 콘텐츠가 랜드마크에 들어 있어야 합니다", "All content must be contained by landmarks", [], []))],
+  needsReview: [{ ruleId: "video-caption", entry: entry("동영상 자막을 확인하세요", "Check the video captions", ["1.2.2"], []) }],
   failedUrls: [{ url: "https://example.com/missing", reason: "page.goto: net::ERR_CONNECTION_REFUSED" }],
   axeVersion: "4.12.1",
 };
@@ -59,6 +60,7 @@ const siteOnly: SummaryData = {
   rules: [],
   byImpact: { critical: 0, serious: 0, moderate: 0, minor: 0 },
   advisory: [],
+  needsReview: [],
   failedUrls: [],
 };
 const clean: SummaryData = { ...siteOnly, siteFailures: [], complianceRate: 100 };
@@ -92,6 +94,12 @@ const KO_FULL = [
     "| 규칙 | 요소 수 |",
     "|---|---:|",
     "| 모든 콘텐츠가 랜드마크에 들어 있어야 합니다 (`region`) | 2 |",
+    "",
+    "### 확인 필요",
+    "",
+    "자동으로 위반인지 가리지 못한 항목입니다. 위반 수와 준수율, 실패 판정에 들어 있지 않으니 사람이 확인해야 합니다.",
+    "",
+    "- 동영상 자막을 확인하세요 (`video-caption`)",
     "",
     "### 검사하지 못한 페이지",
     "- https://example.com/missing — page.goto: net::ERR_CONNECTION_REFUSED",

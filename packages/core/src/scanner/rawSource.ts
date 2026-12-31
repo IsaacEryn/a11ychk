@@ -18,6 +18,21 @@ import type { Response } from "playwright-core";
 export const RAW_SOURCE_MAX_BYTES = 3 * 1024 * 1024;
 
 /**
+ * HTML 바이트를 글로 푼다. 인코딩은 BOM, 응답 머리글, 앞 1024바이트의 meta 순으로 찾고 없으면 UTF-8이다.
+ * EUC-KR 문서를 UTF-8로 읽으면 서로 다른 한글 id가 같은 깨진 글자가 되어 id 중복으로 잡힌다.
+ */
+export function decodeHtml(bytes: Uint8Array, contentType = ""): string {
+  const head = new TextDecoder("latin1").decode(bytes.subarray(0, 1024));
+  const bom = head.startsWith("\u00ef\u00bb\u00bf") ? "utf-8" : head.startsWith("\u00ff\u00fe") ? "utf-16le" : head.startsWith("\u00fe\u00ff") ? "utf-16be" : null;
+  const label = bom ?? /charset\s*=\s*["']?([\w-]+)/i.exec(contentType)?.[1] ?? /<meta[^>]{0,200}?charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1];
+  try {
+    return new TextDecoder(label ?? "utf-8").decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes); // 모르는 인코딩 이름
+  }
+}
+
+/**
  * 페이지의 원본 HTML 소스를 반환한다. 확보 불가·비HTML·초과 크기면 null.
  * @param url 페이지 최종 URL (page.url())
  * @param response page.goto가 반환한 메인 응답 (null 가능 — file:// 등)
@@ -25,8 +40,8 @@ export const RAW_SOURCE_MAX_BYTES = 3 * 1024 * 1024;
 export async function getRawSource(url: string, response: Response | null): Promise<string | null> {
   try {
     if (url.startsWith("file:")) {
-      const text = await readFile(fileURLToPath(url), "utf-8");
-      return text.length <= RAW_SOURCE_MAX_BYTES ? text : null;
+      const bytes = await readFile(fileURLToPath(url));
+      return bytes.byteLength <= RAW_SOURCE_MAX_BYTES ? decodeHtml(bytes) : null;
     }
     if (!response) return null;
     const contentType = (await response.headerValue("content-type")) ?? "";
@@ -34,7 +49,7 @@ export async function getRawSource(url: string, response: Response | null): Prom
     if (contentType && !contentType.includes("html")) return null;
     const body = await response.body();
     if (body.byteLength > RAW_SOURCE_MAX_BYTES) return null;
-    return body.toString("utf-8");
+    return decodeHtml(body, contentType);
   } catch {
     return null; // 응답 본문 소실(리다이렉트 체인·캐시) 등 — 검사 생략
   }

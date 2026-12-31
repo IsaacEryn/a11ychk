@@ -18,6 +18,7 @@ import {
   kwcagItemsOf,
   kwcagNoListLabel,
   localizeDiagnosis,
+  needsReviewRules,
   partitionAdvisory,
   pickLocale,
   scanUrls,
@@ -58,6 +59,8 @@ export interface ScanToolResult {
     advisory: { ruleId: string; title: string; totalNodes: number }[];
     /** 여러 페이지를 견주어 실패로 판정한 사이트 수준 검사 — 준수율에 들어간다(scan_pages·scan_dir에서만 나온다) */
     siteCheckFailures: { ruleId: string; title: string; wcag: string[] }[];
+    /** 자동으로 위반인지 가리지 못해 사람이 확인해야 하는 규칙 — 위반 수와 준수율에 들어 있지 않다 */
+    needsReview: { ruleId: string; title: string }[];
   };
   text: string;
 }
@@ -154,6 +157,10 @@ export function buildScanResult(raw: ScanRaw, lang: "ko" | "en", rootUrl?: strin
         const entry = getRuleEntry(c.ruleId);
         return { ruleId: c.ruleId, title: pickLocale(entry.title, lang), wcag: wcagOf(entry) };
       }),
+    needsReview: needsReviewRules(summary, { wcag22Only: lang === "en" }).map((ruleId) => ({
+      ruleId,
+      title: pickLocale(getRuleEntry(ruleId).title, lang),
+    })),
   };
 
   return { structuredContent, text: renderText(structuredContent, lang, rootUrl) };
@@ -202,6 +209,16 @@ export function renderText(r: ScanToolResult["structuredContent"], lang: "ko" | 
       ),
     );
     for (const c of r.siteCheckFailures) lines.push(`- ${c.title} (\`${c.ruleId}\`, WCAG ${c.wcag.join(", ")})`);
+  }
+  if (r.needsReview.length > 0) {
+    lines.push("");
+    lines.push(
+      L(
+        "확인 필요(자동으로 가리지 못함, 위반 수와 준수율에 미반영 — 직접 확인하세요):",
+        "Needs review (the scan could not decide; not in the violation count or the pass rate — check these by hand):",
+      ),
+    );
+    for (const n of r.needsReview) lines.push(`- ${n.title} (\`${n.ruleId}\`)`);
   }
   if (r.advisory.length > 0) {
     lines.push("");

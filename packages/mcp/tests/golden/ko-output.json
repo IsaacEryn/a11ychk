@@ -118,7 +118,8 @@
             "2.4.2"
           ]
         }
-      ]
+      ],
+      "needsReview": []
     },
     "text": "검사 페이지: 2 / 자동 검사 준수율: 66.7%\n위반: 4종의 규칙, 요소 4개 (모범 사례 권고: 1)\n\n- 이미지에 대체 텍스트가 없습니다 (`image-alt`, critical, WCAG 1.1.1 · KWCAG 검사항목 1) — 1곳\n  예: https://example.com/홈 → `img.로고`\n\n- 클릭은 되지만 키보드로 조작할 수 없는 요소가 있습니다 (`a11ychk:keyboard-clickable`, serious, WCAG 2.1.1 · KWCAG 검사항목 10) — 1곳\n  예: https://example.com/홈 → `div.버튼`\n\n- 대체 텍스트가 파일명이거나 의미 없는 값입니다 (`a11ychk:alt-quality`, serious, WCAG 1.1.1 · KWCAG 검사항목 1) — 1곳\n  예: https://example.com/홈 → `img.로고`\n\n- 문서 안에서 id가 중복됩니다 (`a11ychk:duplicate-id`, moderate, WCAG 4.1.1 · KWCAG 검사항목 32) — 1곳\n  예: https://example.com/홈 → `#메뉴`\n\n사이트 수준 검사(여러 페이지 비교, 준수율에 반영):\n- 여러 페이지의 제목이 모두 동일합니다 (`a11ychk:page-title-unique`, WCAG 2.4.2)\n\n모범 사례 권고(준수율 미반영): region(1)\n\n검사하지 못한 페이지:\n- https://example.com/없는페이지 — page.goto: net::ERR_CONNECTION_REFUSED\n\n각 위반의 guide 필드에 한국어 수정 방법이 있습니다. 수정 후 같은 도구로 재검사해 확인하세요.\n\n사이트 단위 검사·수동 판정 워크플로·인증 준비 보고서: https://www.a11ychk.com/ko?url=https%3A%2F%2Fexample.com%2F&utm_source=mcp&utm_medium=tool-result&utm_campaign=scan"
   },

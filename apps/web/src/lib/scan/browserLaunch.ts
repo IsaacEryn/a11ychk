@@ -162,5 +162,8 @@ export function allPagesFailedMessage(errors: Error[]): string {
   if (errors.length > 0 && errors.every((e) => e.name === "BrowserLaunchError")) {
     return `${BROWSER_LAUNCH_FAILED}. 대상 사이트의 문제가 아닙니다. 잠시 후 다시 검사해 주세요.`;
   }
+  // 모두 같은 오류 응답이면 그 사유가 가장 쓸모 있다
+  const first = errors[0];
+  if (first?.name === "HttpStatusError" && errors.every((e) => e.message === first.message)) return first.message;
   return "모든 페이지 검사에 실패했습니다. 일시적인 자원 부족일 수 있으니 잠시 후 다시 검사해 주세요. 계속 실패하면 '봇 차단 검증' 메뉴로 사이트의 봇 차단 여부를 진단하고, 차단된 사이트는 크롬 확장으로 검사하세요.";
 }
