@@ -68,7 +68,9 @@ it.each([
 ])("caches a finished scan without changing the current page $nextUrl", async ({ tabId, nextUrl }) => {
   vi.mocked(getSession).mockResolvedValue(null);
   vi.mocked(getAnonUsage).mockResolvedValue(0);
+  // axe 주입 → 한글 레이블 보정 → axe 실행
   executeScript.mockResolvedValue([])
+    .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
     .mockImplementationOnce(async () => {
       state.currentTabId = tabId;

@@ -5,8 +5,8 @@
  *
  * 재현 방식: newTarget(세 번째 인자)을 무시하는 Reflect.construct 폴리필. axe의 VirtualNode는
  * 상속 클래스라 Reflect.construct(부모, 인자, VirtualNode)로 만들어지는데, newTarget이 버려지면
- * 부모(AbstractVirtualNode) 인스턴스가 되어 axe.run이 매번
- * `VirtualNode class must have a "props" object ...` 오류를 낸다. 실제 사이트에서 본 오류와 같다.
+ * 부모(AbstractVirtualNode) 인스턴스가 되어 axe.run이 매번 오류를 낸다. 실제 사이트에서 본 것과 같은 원인이다.
+ * 오류 문구는 axe 버전마다 다르므로 보지 않는다.
  */
 import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -37,6 +37,9 @@ const PAGES: Record<string, string> = {
   "/broken-child": BROKEN_CHILD_DOC,
   "/main-with-broken-child": MAIN_WITH_BROKEN_CHILD,
 };
+
+/** 엔진 오류로 실패했다는 문장과 그 뒤의 사유 */
+const ENGINE_FAILURE = /검사 엔진\(axe-core\) 실행 오류로 페이지를 검사하지 못했습니다: \S/;
 
 let server: Server;
 let origin: string;
@@ -76,7 +79,7 @@ describe("axe 실행 실패 E2E", () => {
   it("최상위 문서에서 axe가 실패하면 위반 0이 아니라 AxeRunError를 던진다", async () => {
     const err = await scan("/broken-main").catch((e) => e);
     expect(err).toBeInstanceOf(AxeRunError);
-    expect(err.message).toContain('VirtualNode class must have a "props" object');
+    expect(err.message).toMatch(ENGINE_FAILURE);
   });
 
   it("scanUrls는 그 페이지를 실패 목록(failedUrls)에 사유와 함께 올린다(웹·Action·MCP 공통 경로)", async () => {
@@ -90,7 +93,7 @@ describe("axe 실행 실패 E2E", () => {
     expect(failedUrls).toHaveLength(1);
     expect(failedUrls[0]!.url).toBe(`${origin}/broken-main`);
     expect(failedUrls[0]!.reason).toContain("axe-core");
-    expect(failedUrls[0]!.reason).toContain("VirtualNode");
+    expect(failedUrls[0]!.reason).toMatch(ENGINE_FAILURE);
   });
 
   it("하위 iframe 하나에서만 실패하면 그 프레임만 건너뛰고 최상위 문서 결과는 그대로 낸다", async () => {

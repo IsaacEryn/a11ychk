@@ -1215,8 +1215,8 @@ export const RULE_CATALOG: RuleCatalogEntry[] = [
 ];
 
 /**
- * 카탈로그에는 있지만 검사에서 돌지 않는 axe 규칙 — axe가 기본으로 꺼 두었거나 실험·폐기로 분류했거나 지금
- * 버전에 없다. 예전 결과와 안내에 쓰는 설명이라 남기되 규칙 수에는 넣지 않는다. axe를 올리면 시험이 어긋남을 알린다.
+ * 카탈로그에는 있지만 검사에서 돌지 않는 axe 규칙 — 우리가 고르는 태그(AXE_RUN_TAGS)가 없거나, 실험·폐기로
+ * 분류됐거나, 지금 버전에 없다. axe는 태그로 고르면 기본으로 꺼 둔 규칙(target-size)도 돌린다. 예전 결과와 안내에 쓰는 설명이라 남기되 규칙 수에는 넣지 않는다. axe를 올리면 시험이 어긋남을 알린다.
  */
 export const RULES_NOT_RUN: ReadonlySet<string> = new Set([
   "audio-caption",
@@ -1225,9 +1225,7 @@ export const RULES_NOT_RUN: ReadonlySet<string> = new Set([
   "duplicate-banner",
   "duplicate-id-active",
   "identical-links-same-purpose",
-  "label-content-name-mismatch",
   "p-as-heading",
-  "target-size",
 ]);
 
 /** 돌기는 하지만 위반으로 확정하지 않고 확인 필요로만 알리는 자체 규칙 — "자동 검출 가능"으로 세지 않는다 */

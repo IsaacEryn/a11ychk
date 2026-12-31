@@ -71,6 +71,14 @@ export function sameBrowserLocale(prev: { scope?: unknown } | null | undefined, 
   return scopeBrowserLocale((prev?.scope ?? null) as object | null) === scopeBrowserLocale((cur.scope ?? null) as object | null);
 }
 
+/**
+ * 두 검사를 같은 버전의 검사 엔진이 했는가 — axe를 올리면 규칙이 늘고 판정이 바뀌어, 사이트가 그대로여도
+ * 준수율이 떨어지거나 처음 보는 위반 규칙이 생긴다.
+ */
+export function sameEngine(prev: ScanSummary, cur: ScanSummary): boolean {
+  return prev.engine?.axeVersion === cur.engine?.axeVersion;
+}
+
 /** 표본의 모든 페이지를 끝까지 검사했는가 — 시간 초과로 일부만 끝난 검사와 비교하면 가짜 "새 위반"이 나온다 */
 export function isCompleteScan(summary: ScanSummary | null | undefined): boolean {
   return !!summary && summary.scannedPageCount >= summary.pageCount;
@@ -119,6 +127,8 @@ export async function sendAutoAlertIfNeeded(admin: SupabaseClient, scanId: strin
   if (!prevSummary) return; // 첫 검사 — 비교 대상 없음
   // 정기 검사의 언어가 바뀐 첫 회차(사용자가 다른 언어로 검사한 뒤)는 비교하지 않는다 — 다음 회차부터 같은 언어끼리 견준다
   if (!sameBrowserLocale(prev, cur)) return;
+  // 검사 엔진이 바뀐 첫 회차도 같은 까닭으로 건너뛴다
+  if (!sameEngine(prevSummary, curSummary)) return;
 
   const { regressed, prevRate, newRate, newRuleIds, rateCompared } = detectRegression(prevSummary, curSummary, {
     sameSample:

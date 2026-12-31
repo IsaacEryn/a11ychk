@@ -26,3 +26,5 @@ export * from "./scanner/pageChecks";
 export * from "./scanner/collectSignals";
 export * from "./scanner/collectSignature";
 export * from "./scanner/browserLocale";
+export * from "./scanner/axeKoLocale";
+export * from "./scanner/hangulLabel";

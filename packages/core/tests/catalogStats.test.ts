@@ -33,10 +33,11 @@ describe("getCatalogStats — 생성 문서와 같은 정의", () => {
 });
 
 it("돌지 않는다고 적은 axe 규칙이 실제로 돌지 않는 규칙과 같다", () => {
-  const all = (axe as unknown as { _audit: { rules: { id: string; enabled: boolean; tags: string[] }[] } })._audit.rules;
+  const all = (axe as unknown as { _audit: { rules: { id: string; tags: string[] }[] } })._audit.rules;
+  // 태그로 고를 때 axe는 enabled를 보지 않는다(matchTags) — enabled: false인 target-size도 돈다
   const runs = new Set(
     all
-      .filter((r) => r.enabled !== false && !r.tags.some((t) => t === "experimental" || t === "deprecated") && r.tags.some((t) => AXE_RUN_TAGS.includes(t)))
+      .filter((r) => !r.tags.some((t) => t === "experimental" || t === "deprecated") && r.tags.some((t) => AXE_RUN_TAGS.includes(t)))
       .map((r) => r.id),
   );
   const idle = RULE_CATALOG.map((r) => r.ruleId).filter((id) => !isCustomRule(id) && !runs.has(id));

@@ -2,27 +2,27 @@
   "summary": {
     "generatedFrom": "packages/core/src/catalog (RULE_CATALOG, WCAG_CRITERIA, KWCAG_ITEMS)",
     "rules": {
-      "total": 104,
-      "axe": 89,
+      "total": 106,
+      "axe": 91,
       "custom": 15
     },
     "wcag": {
       "totalCriteria": 55,
-      "automated": 21,
-      "manualOnly": 34,
-      "automatedPct": 38.2,
+      "automated": 23,
+      "manualOnly": 32,
+      "automatedPct": 41.8,
       "byLevel": [
         {
           "level": "A",
           "total": 31,
-          "automated": 14,
-          "automatedPct": 45.2
+          "automated": 15,
+          "automatedPct": 48.4
         },
         {
           "level": "AA",
           "total": 24,
-          "automated": 7,
-          "automatedPct": 29.2
+          "automated": 8,
+          "automatedPct": 33.3
         }
       ],
       "byPrinciple": [
@@ -35,8 +35,8 @@
         {
           "principle": "operable",
           "total": 20,
-          "automated": 7,
-          "automatedPct": 35
+          "automated": 9,
+          "automatedPct": 45
         },
         {
           "principle": "understandable",
@@ -390,9 +390,9 @@
       "name": "레이블과 네임",
       "level": "A",
       "principle": "operable",
-      "axeRules": 0,
+      "axeRules": 1,
       "customRules": 0,
-      "coverage": "manual-only"
+      "coverage": "automated"
     },
     {
       "id": "2.5.4",
@@ -417,9 +417,9 @@
       "name": "대상 크기(최소)",
       "level": "AA",
       "principle": "operable",
-      "axeRules": 0,
+      "axeRules": 1,
       "customRules": 0,
-      "coverage": "manual-only"
+      "coverage": "automated"
     },
     {
       "id": "3.1.1",
@@ -675,7 +675,7 @@
       "name": "조작 가능",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 0,
+      "axeRules": 1,
       "customRules": 0
     },
     {
@@ -785,7 +785,7 @@
       "name": "레이블과 네임",
       "principle": "operable",
       "autoCoverage": "partial",
-      "axeRules": 1,
+      "axeRules": 2,
       "customRules": 0
     },
     {
