@@ -70,6 +70,12 @@ export function TeaserScanForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (status === "loading") return;
+    // 버튼을 꺼 두지 않고, 보안 확인이 아직이면 글로 알린다
+    if (CAPTCHA_ENABLED && !token) {
+      setErrorCode("captchaPending");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setErrorCode("");
     setResult(null);
@@ -101,7 +107,7 @@ export function TeaserScanForm() {
 
   if (signedIn) return null;
 
-  const errorKeys = ["invalidUrl", "captcha", "ipLimit", "globalCap", "robots", "scanFailed", "unavailable", "network"];
+  const errorKeys = ["invalidUrl", "captcha", "captchaPending", "ipLimit", "globalCap", "robots", "scanFailed", "unavailable", "network"];
   const errorKey = errorKeys.includes(errorCode) ? errorCode : "scanFailed";
 
   return (
@@ -128,8 +134,7 @@ export function TeaserScanForm() {
             />
             <button
               type="submit"
-              disabled={status === "loading" || (CAPTCHA_ENABLED && !token)}
-              className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-6 py-3 text-base font-bold text-[var(--color-paper)] shadow-[4px_4px_0_0_var(--color-line)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+              className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-6 py-3 text-base font-bold text-[var(--color-paper)] shadow-[4px_4px_0_0_var(--color-line)] hover:bg-[var(--color-seal-deep)]"
             >
               {status === "loading" ? t("loading") : t("submit")}
             </button>
@@ -138,9 +143,10 @@ export function TeaserScanForm() {
           <p className="mt-2 text-xs text-[var(--color-ink-faint)]">{t("notSaved")}</p>
         </form>
 
-        {/* 진행·오류 안내 (SR 포함) */}
+        {/* 진행·완료·오류 안내 — 결과는 아래에 따로 나타나므로 끝났다는 사실과 요약을 여기서 알린다 */}
         <p role="status" aria-live="polite" className="mt-3 text-sm font-semibold">
           {status === "loading" && t("loadingNote")}
+          {status === "done" && result && t("doneNote", { rate: result.rate, count: result.ruleCount })}
           {status === "error" && <span className="text-[var(--color-crit)]">{t(`errors.${errorKey}`)}</span>}
           {(errorCode === "ipLimit" || errorCode === "globalCap") && (
             <Link href="/login" className="ml-2 font-bold text-[var(--color-seal)] underline underline-offset-4">

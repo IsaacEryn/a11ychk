@@ -56,6 +56,7 @@ export default async function MfaSetupPage({
             preparing: t("preparing"),
             redirecting: t("redirecting"),
             errInvalidCode: t("errInvalidCode"),
+            errCodeLength: t("errCodeLength"),
             errGeneric: t("errGeneric"),
           }}
         />

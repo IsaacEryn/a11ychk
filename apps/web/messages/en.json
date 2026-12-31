@@ -2,6 +2,8 @@
   "common": {
     "appName": "A11y Check",
     "skipToMain": "Skip to main content",
+    "mainMenu": "Main menu",
+    "captcha": "Security check",
     "nav": {
       "about": "About",
       "audit": "Audit",
@@ -107,6 +109,7 @@
       "submit": "Check it free",
       "loading": "Checking…",
       "loadingNote": "Analysing the page — this takes about 10–30 seconds.",
+      "doneNote": "Check complete. Pass rate {rate}%, {count} rules with violations. The results are right below.",
       "notSaved": "The result screen is not saved and cannot be viewed again. Only the checked domain and summary figures are collected for service statistics.",
       "cachedNote": "This page was checked recently, so we showed the result instantly.",
       "rateLabel": "Automated pass rate",
@@ -127,6 +130,7 @@
       "errors": {
         "invalidUrl": "This address can't be checked. Enter a public web page URL including https://.",
         "captcha": "Bot check failed. Please try again shortly.",
+        "captchaPending": "The security check isn't finished yet. Complete it, then try again.",
         "ipLimit": "You've used today's 2 free checks.",
         "globalCap": "Today's free checks are all used up.",
         "robots": "This site disallows automated checks via robots.txt.",
@@ -217,6 +221,7 @@
     "privacy": "We only collect your profile (name, email) to manage your audit history.",
     "privacyLink": "View privacy policy",
     "or": "or with email",
+    "modeGroup": "Sign in or sign up",
     "emailLabel": "Email",
     "emailPlaceholder": "you@example.com",
     "sendLink": "Send sign-in link",
@@ -261,6 +266,7 @@
       "redirecting": "Verified — redirecting…",
       "reissue": "Code expired? Try again",
       "errInvalidCode": "Invalid code. Try again with the latest code from your app.",
+      "errCodeLength": "Enter the 6 digits shown in your authenticator app.",
       "errGeneric": "Something went wrong. Refresh and try again."
     },
     "metaDescription": "Sign in to A11y Check with Google, GitHub, or email.",
@@ -291,6 +297,7 @@
       "loadLabel": "Load a saved preset",
       "loadPlaceholder": "Select a preset…",
       "namePlaceholder": "Preset name (e.g. Company site)",
+      "nameRequired": "Enter a name for the preset.",
       "save": "Save current options",
       "delete": "Delete",
       "saved": "Saved",
@@ -339,7 +346,7 @@
     "autoPagesLabel": "Pages to audit automatically",
     "autoPagesMax": "Max pages per audit: {max}",
     "viewRunning": "View running scan",
-    "manualEmptyHint": "Enter one page URL per line to enable the start button."
+    "manualEmptyHint": "Enter the page URLs to check, one per line."
   },
   "accessCheck": {
     "title": "Bot-block checker",
@@ -347,6 +354,7 @@
     "urlLabel": "Site URL to check",
     "check": "Diagnose",
     "checking": "Diagnosing…",
+    "done": "Diagnosis complete. {verdict}",
     "failed": "Diagnosis failed. Please try again shortly.",
     "verdict": {
       "ok": {
@@ -537,6 +545,8 @@
       "rulesHint": "Exclude rules you consider false positives from this domain's automated scans. Applies from the next scan; reports state that rules were excluded.",
       "rulesSelectLabel": "Select a rule to exclude",
       "rulesAdd": "Add",
+      "rulesSelectFirst": "Select a rule to exclude first.",
+      "rulesLimit": "You can exclude up to {max} rules.",
       "rulesRemove": "Remove",
       "rulesRemoveAria": "Stop excluding {rule}",
       "rulesNote": "Use exclusions carefully — hiding real violations makes the pass rate diverge from reality. Up to 20 rules.",
@@ -625,7 +635,7 @@
     },
     "scores": {
       "combined": "Combined pass rate",
-      "combinedDesc": "Final rate integrating automated checks and reviewer judgments.",
+      "combinedDesc": "Combines the automated checks and reviewer judgments.",
       "automated": "Automated",
       "automatedDesc": "Automatically determined by axe, custom rules, and site-level checks.",
       "manual": "Manual review",
@@ -954,6 +964,7 @@
     "savePublic": "Save as public view",
     "savePublicHint": "Applies the current display mode to visitors via the share link and badge.",
     "savedPublic": "✓ Saved as public view",
+    "savePublicFailed": "Couldn't save. Please try again shortly.",
     "blind": {
       "label": "Blind review mode",
       "hint": "Enter judgments with automated results hidden (for research/audit). Screen-only — does not affect saving, sharing, or PDF.",

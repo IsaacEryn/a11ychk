@@ -13,6 +13,7 @@ export interface MfaChallengeLabels {
   redirecting: string;
   reissue: string;
   errInvalidCode: string;
+  errCodeLength: string;
   errGeneric: string;
 }
 
@@ -66,7 +67,9 @@ export function MfaChallengeForm({ next, labels }: { next: string; labels: MfaCh
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!factorId || !challengeId || busy) return;
+    if (phase !== "ready") return;
+    if (code.length !== 6) return setError(labels.errCodeLength);
+    if (!factorId || !challengeId) return setError(labels.errGeneric);
     setPhase("verifying");
     setError(null);
     const supabase = createClient();
@@ -106,7 +109,7 @@ export function MfaChallengeForm({ next, labels }: { next: string; labels: MfaCh
     phase === "preparing" ? labels.preparing : phase === "verifying" ? labels.working : phase === "redirecting" ? labels.redirecting : null;
 
   return (
-    <form onSubmit={onSubmit} className="mt-5">
+    <form onSubmit={onSubmit} noValidate className="mt-5">
       <label htmlFor="mfa-code" className="mb-1 block text-sm font-semibold">
         {labels.codeLabel}
       </label>
@@ -119,21 +122,21 @@ export function MfaChallengeForm({ next, labels }: { next: string; labels: MfaCh
         maxLength={6}
         required
         autoFocus
-        disabled={busy}
+        readOnly={busy}
+        aria-describedby={error ? "mfa-error" : undefined}
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-        className="w-full rounded border-[1.5px] border-[var(--color-ink)] bg-[var(--color-paper)] px-3 py-2.5 text-center text-2xl font-bold tracking-[0.4em] disabled:opacity-60"
+        className="w-full rounded border-[1.5px] border-[var(--color-ink)] bg-[var(--color-paper)] px-3 py-2.5 text-center text-2xl font-bold tracking-[0.4em] read-only:opacity-60"
       />
       <button
         type="submit"
-        disabled={phase !== "ready" || code.length !== 6 || !challengeId}
-        className="mt-4 w-full rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-4 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+        className="mt-4 w-full rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-4 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)]"
       >
         {phase === "verifying" ? labels.working : phase === "redirecting" ? labels.redirecting : labels.verify}
       </button>
       <PendingStatus message={statusMessage} />
       {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-[var(--color-crit)]">
+        <p id="mfa-error" role="alert" className="mt-2 text-sm font-medium text-[var(--color-crit)]">
           {error}
         </p>
       )}

@@ -113,10 +113,8 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
                     <span className="mr-2 tabular-nums text-[var(--color-ink-faint)]">{c.scId}</span>{" "}
                     {pick(c.name, locale)}
                   </h3>
-                  <span
-                    aria-label={`${t("levelAria")} ${c.level}`}
-                    className="rounded-full border-[1.5px] border-[var(--color-ink)] px-2.5 py-0.5 text-xs font-bold"
-                  >
+                  <span className="rounded-full border-[1.5px] border-[var(--color-ink)] px-2.5 py-0.5 text-xs font-bold">
+                    <span className="sr-only">{t("levelAria")} </span>
                     {c.level}
                   </span>
                   <span

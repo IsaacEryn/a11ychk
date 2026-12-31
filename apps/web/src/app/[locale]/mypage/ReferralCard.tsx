@@ -131,9 +131,9 @@ export function MissionCard({
           })}
         </p>
         <ul className="mt-3 space-y-1.5 text-sm">
-          <MissionStep done={mission1Done} label={t("step.plus1", { goal })} />
-          <MissionStep done={domainVerified} label={t("step.domain")} />
-          <MissionStep done={reportPublished} label={t("step.report")} />
+          <MissionStep done={mission1Done} label={t("step.plus1", { goal })} state={t(mission1Done ? "badgeDone" : "badgeInProgress")} />
+          <MissionStep done={domainVerified} label={t("step.domain")} state={t(domainVerified ? "badgeDone" : "badgeInProgress")} />
+          <MissionStep done={reportPublished} label={t("step.report")} state={t(reportPublished ? "badgeDone" : "badgeInProgress")} />
         </ul>
       </div>
 
@@ -179,19 +179,22 @@ export function MissionCard({
   );
 }
 
-/** 미션 하위 단계 — 체크 상태를 기호+텍스트로 전달(색 단독 의존 회피) */
-function MissionStep({ done, label }: { done: boolean; label: string }) {
+/** 미션 하위 단계 — 완료 여부를 기호로 보이고, 화면 낭독에는 숨긴 글(state)로 전한다 */
+function MissionStep({ done, label, state }: { done: boolean; label: string; state: string }) {
   return (
     <li className="flex items-center gap-2">
       <span
         aria-hidden="true"
         className={`inline-flex h-5 w-5 flex-none items-center justify-center rounded-full text-xs font-bold ${
-          done ? "bg-[var(--color-seal)] text-white" : "border-[1.5px] border-[var(--color-line)] text-[var(--color-ink-faint)]"
+          done ? "bg-[var(--color-seal)] text-[var(--color-paper)]" : "border-[1.5px] border-[var(--color-line)] text-[var(--color-ink-faint)]"
         }`}
       >
         {done ? "✓" : "○"}
       </span>
-      <span className={done ? "text-[var(--color-ink)]" : "text-[var(--color-ink-soft)]"}>{label}</span>
+      <span className={done ? "text-[var(--color-ink)]" : "text-[var(--color-ink-soft)]"}>
+        {label}
+        <span className="sr-only"> ({state})</span>
+      </span>
     </li>
   );
 }

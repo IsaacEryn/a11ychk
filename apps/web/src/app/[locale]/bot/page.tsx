@@ -137,7 +137,7 @@ export default async function BotPage({ params }: { params: Promise<{ locale: st
             </p>
           ))}
           {s.code && (
-            <pre className="mt-3 overflow-x-auto rounded border-[1.5px] border-[var(--color-line)] bg-[var(--color-paper-warm)] p-3 text-sm">
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded border-[1.5px] border-[var(--color-line)] bg-[var(--color-paper-warm)] p-3 text-sm">
               <code>{s.code}</code>
             </pre>
           )}

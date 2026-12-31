@@ -14,7 +14,7 @@ const ERROR_CODES = ["off", "notConfigured", "failed"] as const;
  * MoR 지금 대사 — 결제 크론의 판매 대행(Polar) 단계만 돌리고 결과 개수를 보여 준다(RunCycleForm과 같은 모양).
  * 결제를 일으키지 않아 live에서도 확인 체크가 없다. 실패·확인 필요·중단이 있으면 성공 표시(✓)로 덮지 않는다.
  */
-export function RunMorCycleForm({ disabled, describedBy }: { disabled: boolean; describedBy: string }) {
+export function RunMorCycleForm({ describedBy }: { describedBy: string }) {
   const t = useTranslations("admin.billing.tools");
   const [state, formAction, pending] = useAdminAction<CycleState, FormData>(runMorReconcileNow, {});
   const errors = Object.fromEntries(ERROR_CODES.map((c) => [c, t(`morErrors.${c}`)])) as Record<string, string>;
@@ -26,7 +26,7 @@ export function RunMorCycleForm({ disabled, describedBy }: { disabled: boolean; 
   return (
     <form action={formAction} className="mt-3 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending || disabled} aria-describedby={describedBy} className={BTN_PRIMARY}>
+        <button type="submit" disabled={pending} aria-describedby={describedBy} className={BTN_PRIMARY}>
           {pending ? t("running") : t("morRun")}
         </button>
         {hasIssues ? (

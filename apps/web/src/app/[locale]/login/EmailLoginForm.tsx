@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { appFetch } from "@/lib/serviceStatus";
 import { CAPTCHA_ENABLED, Turnstile, resetTurnstile } from "@/components/Turnstile";
 
 export interface EmailAuthLabels {
+  modeGroup: string;
   tabSignIn: string;
   tabSignUp: string;
   emailLabel: string;
@@ -46,6 +47,15 @@ export function EmailLoginForm({
   next?: string;
 }) {
   const [mode, setMode] = useState<Mode>("signin");
+  // 비밀번호 찾기로 오가면 누른 버튼이 사라져 초점을 잃는다 — 새 화면의 제목과 원래 버튼으로 옮긴다
+  const forgotHeading = useRef<HTMLHeadingElement>(null);
+  const forgotButton = useRef<HTMLButtonElement>(null);
+  const cameFrom = useRef<Mode>("signin");
+  useEffect(() => {
+    if (mode === "forgot") forgotHeading.current?.focus();
+    else if (cameFrom.current === "forgot") forgotButton.current?.focus();
+    cameFrom.current = mode;
+  }, [mode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -133,6 +143,7 @@ export function EmailLoginForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     // 보안 확인(CAPTCHA)이 켜져 있으면 토큰 필수
     if (CAPTCHA_ENABLED && !captchaToken) {
       setMsg({ kind: "err", text: labels.errCaptcha });
@@ -162,7 +173,7 @@ export function EmailLoginForm({
   if (mode === "forgot") {
     return (
       <form onSubmit={onSubmit} className="mt-3">
-        <h2 className="text-sm font-bold">{labels.forgotTitle}</h2>
+        <h2 ref={forgotHeading} tabIndex={-1} className="text-sm font-bold">{labels.forgotTitle}</h2>
         <p className="mb-2 mt-0.5 text-xs text-[var(--color-ink-soft)]">{labels.forgotDesc}</p>
         <label htmlFor="fp-email" className="mb-1 block text-sm font-semibold">
           {labels.emailLabel}
@@ -180,8 +191,7 @@ export function EmailLoginForm({
         <Turnstile onVerify={setCaptchaToken} onExpire={() => setCaptchaToken("")} />
         <button
           type="submit"
-          disabled={busy}
-          className="mt-3 w-full rounded border-[1.5px] border-[var(--color-ink)] px-4 py-2.5 font-semibold hover:bg-[var(--color-paper-warm)] disabled:opacity-60"
+          className="mt-3 w-full rounded border-[1.5px] border-[var(--color-ink)] px-4 py-2.5 font-semibold hover:bg-[var(--color-paper-warm)]"
         >
           {busy ? labels.working : labels.sendReset}
         </button>
@@ -199,13 +209,12 @@ export function EmailLoginForm({
 
   return (
     <div className="mt-3">
-      <div role="tablist" aria-label={labels.tabSignIn} className="mb-3 flex gap-1 border-b-[1.5px] border-[var(--color-line)]">
+      <div role="group" aria-label={labels.modeGroup} className="mb-3 flex gap-1 border-b-[1.5px] border-[var(--color-line)]">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
-            role="tab"
             type="button"
-            aria-selected={mode === m}
+            aria-pressed={mode === m}
             onClick={() => { setMode(m); setMsg(null); }}
             className={`border-b-[3px] px-3 py-2 text-sm font-bold ${
               mode === m
@@ -272,8 +281,7 @@ export function EmailLoginForm({
 
         <button
           type="submit"
-          disabled={busy}
-          className="w-full rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-4 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+          className="w-full rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-4 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)]"
         >
           {busy ? labels.working : mode === "signin" ? labels.signIn : labels.signUp}
         </button>
@@ -283,6 +291,7 @@ export function EmailLoginForm({
 
       {mode === "signin" && (
         <button
+          ref={forgotButton}
           type="button"
           onClick={() => { setMode("forgot"); setMsg(null); }}
           className="mt-3 text-sm font-semibold text-[var(--color-seal)] underline underline-offset-2"

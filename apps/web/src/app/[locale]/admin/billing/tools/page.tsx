@@ -96,7 +96,7 @@ export default async function AdminBillingToolsPage({ params }: { params: Promis
         >
           {t(`billing.tools.cycleHint.${mode}`)}
         </p>
-        <RunCycleForm requireConfirm={mode === "live"} disabled={mode === "off"} describedBy="admin-billing-tools-cycle-hint" />
+        <RunCycleForm requireConfirm={mode === "live"} describedBy="admin-billing-tools-cycle-hint" />
       </section>
 
       <section aria-labelledby="admin-billing-tools-mor-heading" className="mt-8 border-[1.5px] border-dashed border-[var(--color-line)] p-4">
@@ -111,7 +111,7 @@ export default async function AdminBillingToolsPage({ params }: { params: Promis
         >
           {mode === "off" ? t("billing.tools.morHint.off") : hasPolarKeys ? t("billing.tools.morHint.on") : t("billing.tools.morHint.noKeys")}
         </p>
-        <RunMorCycleForm disabled={mode === "off" || !hasPolarKeys} describedBy="admin-billing-tools-mor-hint" />
+        <RunMorCycleForm describedBy="admin-billing-tools-mor-hint" />
       </section>
 
       <section aria-labelledby="admin-billing-tools-mor-sync-heading" className="mt-8 border-[1.5px] border-dashed border-[var(--color-line)] p-4">
@@ -126,7 +126,7 @@ export default async function AdminBillingToolsPage({ params }: { params: Promis
         >
           {mode === "off" ? t("billing.tools.morHint.off") : hasPolarKeys ? t("billing.tools.morSync.intro") : t("billing.tools.morHint.noKeys")}
         </p>
-        <MorSyncForm requireConfirm={mode === "live"} disabled={mode === "off" || !hasPolarKeys} describedBy="admin-billing-tools-mor-sync-intro" />
+        <MorSyncForm requireConfirm={mode === "live"} describedBy="admin-billing-tools-mor-sync-intro" />
       </section>
 
       <section aria-labelledby="admin-billing-tools-subs-heading" className="mt-8">

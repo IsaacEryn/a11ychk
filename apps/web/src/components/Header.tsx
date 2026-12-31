@@ -44,7 +44,7 @@ export async function Header() {
           <span className="font-display text-xl font-bold tracking-tight">{t("appName")}</span>
         </Link>
 
-        <nav aria-label="주 메뉴" className="hidden flex-1 flex-wrap items-center gap-x-1 gap-y-1 md:flex">
+        <nav aria-label={t("mainMenu")} className="hidden flex-1 flex-wrap items-center gap-x-1 gap-y-1 md:flex">
           <Link href="/about" className={linkCls}>
             {t("nav.about")}
           </Link>

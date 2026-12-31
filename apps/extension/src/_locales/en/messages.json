@@ -254,6 +254,14 @@
   "highlight": {
     "message": "Highlight"
   },
+  "noteAria": {
+    "message": "Notes for $1",
+    "placeholders": {
+      "item": {
+        "content": "$1"
+      }
+    }
+  },
   "highlightAria": {
     "message": "Highlight elements for $1",
     "placeholders": {

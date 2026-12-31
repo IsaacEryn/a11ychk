@@ -29,7 +29,6 @@ export function ShareLinkButton({ scanId, initialToken }: { scanId: string; init
         <button
           type="submit"
           disabled={pending}
-          aria-pressed={!!token}
           className={
             token
               ? "rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal-tint)] px-4 py-2 font-semibold text-[var(--color-seal)] disabled:opacity-60"

@@ -37,6 +37,7 @@ export async function scan() {
     err.className = "err";
     err.textContent = msg("errUnscannable");
     target.appendChild(err);
+    announce(err.textContent);
     return;
   }
   state.currentTabId = tab.id;
@@ -184,6 +185,7 @@ export async function scan() {
     const needsActivation = /access|permission|cannot be scripted|host permission/i.test(em);
     err.textContent = needsActivation ? msg("errNeedActivation") : msg("errScanFailed", [em]);
     target.appendChild(err);
+    announce(err.textContent);
   } finally {
     $("scanStatus").hidden = true;
     scanBtn.disabled = false;

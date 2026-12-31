@@ -2,6 +2,8 @@
   "common": {
     "appName": "A11y Check",
     "skipToMain": "본문 바로가기",
+    "mainMenu": "주 메뉴",
+    "captcha": "보안 확인",
     "nav": {
       "about": "서비스 소개",
       "audit": "검사",
@@ -107,6 +109,7 @@
       "submit": "무료로 검사하기",
       "loading": "검사 중…",
       "loadingNote": "페이지를 분석하고 있어요. 10~30초 정도 걸립니다.",
+      "doneNote": "검사를 마쳤습니다. 준수율 {rate}%, 위반 규칙 {count}개입니다. 결과는 바로 아래에 있습니다.",
       "notSaved": "결과 화면은 저장되지 않아 다시 볼 수 없습니다. 서비스 운영 통계를 위해 검사 도메인과 요약 수치만 수집합니다.",
       "cachedNote": "최근에 검사된 페이지라 저장된 결과 없이 즉시 표시했어요.",
       "rateLabel": "자동 검사 준수율",
@@ -127,6 +130,7 @@
       "errors": {
         "invalidUrl": "검사할 수 없는 주소입니다. https:// 를 포함한 공개 웹 페이지 주소를 입력해 주세요.",
         "captcha": "봇 방지 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+        "captchaPending": "보안 확인이 아직 끝나지 않았습니다. 확인을 마친 뒤 다시 눌러 주세요.",
         "ipLimit": "오늘의 무료 검사 2회를 모두 사용했어요.",
         "globalCap": "오늘의 무료 검사가 모두 마감되었어요.",
         "robots": "이 사이트는 robots.txt로 자동 검사를 허용하지 않아 검사할 수 없습니다.",
@@ -217,6 +221,7 @@
     "privacy": "로그인 시 프로필(이름, 이메일)만 수집하며 검사 이력 관리에만 사용합니다.",
     "privacyLink": "개인정보 처리방침 보기",
     "or": "또는 이메일로",
+    "modeGroup": "로그인 또는 회원가입",
     "emailLabel": "이메일",
     "emailPlaceholder": "you@example.com",
     "sendLink": "인증 링크 받기",
@@ -261,6 +266,7 @@
       "redirecting": "인증 완료 — 이동 중…",
       "reissue": "코드가 만료됐나요? 다시 시도",
       "errInvalidCode": "코드가 올바르지 않습니다. 앱의 최신 코드로 다시 시도해 주세요.",
+      "errCodeLength": "인증 앱에 표시된 숫자 6자리를 입력해 주세요.",
       "errGeneric": "처리 중 오류가 발생했습니다. 새로고침 후 다시 시도해 주세요."
     },
     "metaDescription": "A11y Check 로그인 — Google·GitHub·이메일로 시작하세요.",
@@ -291,6 +297,7 @@
       "loadLabel": "저장된 프리셋 불러오기",
       "loadPlaceholder": "프리셋 선택…",
       "namePlaceholder": "프리셋 이름 (예: 우리 회사 홈)",
+      "nameRequired": "프리셋 이름을 입력해 주세요.",
       "save": "현재 옵션 저장",
       "delete": "삭제",
       "saved": "저장했습니다",
@@ -339,7 +346,7 @@
     "autoPagesLabel": "자동 점검할 페이지 수",
     "autoPagesMax": "한번에 점검 가능한 페이지 수: {max}",
     "viewRunning": "진행 중인 검사 보기",
-    "manualEmptyHint": "검사할 페이지 주소를 한 줄에 하나씩 입력하면 시작 버튼이 활성화됩니다."
+    "manualEmptyHint": "검사할 페이지 주소를 한 줄에 하나씩 입력해 주세요."
   },
   "accessCheck": {
     "title": "봇 차단 검증",
@@ -347,6 +354,7 @@
     "urlLabel": "확인할 사이트 주소",
     "check": "진단하기",
     "checking": "진단 중…",
+    "done": "진단을 마쳤습니다. {verdict}",
     "failed": "진단에 실패했습니다. 잠시 후 다시 시도해 주세요.",
     "verdict": {
       "ok": {
@@ -460,7 +468,7 @@
       "verifyFailed": "확인에 실패했습니다. 설정 반영까지 몇 분 걸릴 수 있습니다.",
       "verifySuccess": "도메인 소유가 확인되었습니다!",
       "badgeTitle": "접근성 배지 (최신 검사 준수율)",
-      "badgeAlt": "A11y Check 접근성 점검 준수율",
+      "badgeAlt": "A11y Check 자동 검사 준수율",
       "autoScanOn": "정기 검사 켜짐",
       "autoScanEnable": "정기 검사 켜기",
       "autoScanDisable": "정기 검사 끄기",
@@ -537,6 +545,8 @@
       "rulesHint": "잘못 검출된다고 판단한 규칙을 이 도메인의 자동 검사에서 제외합니다. 다음 검사부터 적용되며, 보고서에 제외 사실이 함께 표기됩니다.",
       "rulesSelectLabel": "제외할 규칙 선택",
       "rulesAdd": "추가",
+      "rulesSelectFirst": "제외할 규칙을 먼저 골라 주세요.",
+      "rulesLimit": "규칙은 {max}개까지 제외할 수 있습니다.",
       "rulesRemove": "제거",
       "rulesRemoveAria": "{rule} 규칙 제외 해제",
       "rulesNote": "규칙 제외는 신중하게 사용하세요 — 실제 위반을 숨기면 준수율이 실태와 달라집니다. 최대 20개.",
@@ -625,7 +635,7 @@
     },
     "scores": {
       "combined": "통합 준수율",
-      "combinedDesc": "자동 검사와 점검자 판정을 통합한 최종 준수율입니다.",
+      "combinedDesc": "자동 검사와 점검자 판정을 통합한 준수율입니다.",
       "automated": "자동 검사",
       "automatedDesc": "axe·자체 규칙·사이트 수준 검사로 자동 판정한 결과입니다.",
       "manual": "수동 검사",
@@ -954,6 +964,7 @@
     "savePublic": "이 표시로 공개 저장",
     "savePublicHint": "공유 링크·배지로 보는 사람에게 현재 표시 모드가 적용됩니다.",
     "savedPublic": "✓ 공개 보기로 저장됨",
+    "savePublicFailed": "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "blind": {
       "label": "블라인드 판정 모드",
       "hint": "자동 검사 결과를 가린 채 판정을 기입합니다(연구·심사용). 화면에서만 적용되고 저장·공유·PDF에는 영향이 없습니다.",
@@ -1015,7 +1026,7 @@
       "colDate": "일시",
       "colStatus": "상태",
       "colResult": "결과",
-      "complianceShort": "준수율 {rate}%"
+      "complianceShort": "자동 검사 준수율 {rate}%"
     },
     "referral": {
       "title": "등급 올리기",
@@ -2157,7 +2168,7 @@
     "desc": "A11y Check로 접근성을 점검하고 공개 등재에 동의한 사이트 목록입니다. 각 항목의 보고서를 누구나 열람할 수 있습니다.",
     "disclaimer": "표시된 준수율은 자동 점검(axe + 자체 규칙) 기반 결과이며, 공식 웹 접근성 품질인증이 아닙니다. 사이트 소유자가 소유 확인 후 직접 공개 등재한 경우에만 노출됩니다.",
     "empty": "아직 공개 등재된 사이트가 없습니다.",
-    "rate": "준수율 {rate}%",
+    "rate": "자동 검사 준수율 {rate}%",
     "lastScanned": "최근 점검 {date}",
     "viewReport": "보고서 보기",
     "cta": "내 사이트도 점검하고 배지를 발행하려면",

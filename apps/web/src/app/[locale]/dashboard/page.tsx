@@ -320,7 +320,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                         <input type="hidden" name="enabled" value={String(d.notify !== false)} />
                         <button
                           type="submit"
-                          aria-pressed={d.notify !== false}
                           className="rounded border-[1.5px] border-[var(--color-line)] px-3 py-1.5 text-sm font-semibold text-[var(--color-ink-soft)] hover:border-[var(--color-seal)] hover:text-[var(--color-seal)]"
                         >
                           {d.notify !== false ? t("domains.notifyDisable") : t("domains.notifyEnable")}

@@ -70,6 +70,7 @@ export default async function LoginPage({
           locale={locale}
           next={next}
           labels={{
+            modeGroup: t("modeGroup"),
             tabSignIn: t("tabSignIn"),
             tabSignUp: t("tabSignUp"),
             emailLabel: t("emailLabel"),

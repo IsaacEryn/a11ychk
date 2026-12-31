@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { createInquiry, type SaveState } from "@/lib/actions";
 import { Notice } from "@/components/Notice";
@@ -11,6 +11,16 @@ export function InquiryForm() {
   const t = useTranslations("inquiries.new");
   const [state, formAction, pending] = useActionState<SaveState, FormData>(createInquiry, {});
   const formRef = useRef<HTMLFormElement>(null);
+  const [, startTransition] = useTransition();
+
+  // React는 <form action> 제출이 끝나면 실패했을 때도 입력을 비운다 — 쓰던 글이 사라지지 않게 직접 제출한다.
+  // action은 스크립트를 불러오기 전의 제출을 위해 남긴다.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (pending) return;
+    const formData = new FormData(e.currentTarget);
+    startTransition(() => formAction(formData));
+  };
 
   // 성공 시 입력 초기화. state는 제출마다 새 객체라 같은 성공이 반복돼도 매번 실행된다.
   useEffect(() => {
@@ -22,7 +32,7 @@ export function InquiryForm() {
   const msgId = error || state.ok ? "inq-result" : undefined;
 
   return (
-    <form ref={formRef} action={formAction} aria-busy={pending} className="doc-card mt-8 p-6">
+    <form ref={formRef} action={formAction} onSubmit={onSubmit} aria-busy={pending} className="doc-card mt-8 p-6">
       <fieldset>
         <legend className="font-display text-xl font-bold">{t("legend")}</legend>
 
@@ -73,8 +83,7 @@ export function InquiryForm() {
 
         <button
           type="submit"
-          disabled={pending}
-          className="mt-4 rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-5 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+          className="mt-4 rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-5 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)]"
         >
           {pending ? t("submitting") : t("submit")}
         </button>

@@ -54,6 +54,7 @@ export default async function MfaChallengePage({
             redirecting: t("redirecting"),
             reissue: t("reissue"),
             errInvalidCode: t("errInvalidCode"),
+            errCodeLength: t("errCodeLength"),
             errGeneric: t("errGeneric"),
           }}
         />

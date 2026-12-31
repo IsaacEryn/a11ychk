@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { appFetch } from "@/lib/serviceStatus";
@@ -48,6 +48,7 @@ export interface ScanFormLabels {
   presetHint: string;
   /** 프리셋 저장 에러 코드 → 문구 (invalid/limit/failed) */
   presetErrors: Record<string, string>;
+  presetNameRequired: string;
   /** 서버 에러 코드 → 번역 템플릿 ({limit} {count} {url} 플레이스홀더) */
   errors: Record<string, string>;
   /** concurrent 오류 옆 "진행 중인 검사 보기" */
@@ -93,6 +94,10 @@ export function ScanForm({
   // concurrent 오류일 때 진행 중 검사 id — "진행 중인 검사 보기" 링크용
   const [errorScanId, setErrorScanId] = useState<string | null>(null);
   const [presetName, setPresetName] = useState("");
+  const [presetNameMissing, setPresetNameMissing] = useState(false);
+  // 직접 입력 목록의 문제 — 쓰는 동안에는 글로만 보이고, 검사를 시작하려 할 때 알린다
+  const [pagesError, setPagesError] = useState<string | null>(null);
+  const pagesRef = useRef<HTMLTextAreaElement>(null);
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [saveState, saveAction] = useActionState<SaveState, FormData>(savePreset, {});
 
@@ -183,8 +188,26 @@ export function ScanForm({
     setPresetName(p.name);
   }
 
+  const overLimit = mode === "manual" && manualPages.length > maxPages;
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
+    const problem =
+      mode !== "manual"
+        ? null
+        : manualPages.length === 0
+          ? labels.manualEmptyHint
+          : invalidLines.length > 0
+            ? fill(labels.manualHostMismatch, { host: rootHost ?? "" })
+            : overLimit
+              ? fill(labels.manualOverLimit, { max: maxPages })
+              : null;
+    setPagesError(problem);
+    if (problem) {
+      pagesRef.current?.focus();
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -228,8 +251,6 @@ export function ScanForm({
       setSubmitting(false);
     }
   }
-
-  const overLimit = mode === "manual" && manualPages.length > maxPages;
 
   return (
     <>
@@ -276,7 +297,15 @@ export function ScanForm({
             </form>
           )}
         </div>
-        <form action={saveAction} className="mt-2 flex flex-wrap items-center gap-2">
+        <form
+          action={saveAction}
+          onSubmit={(e) => {
+            const missing = !presetName.trim();
+            setPresetNameMissing(missing);
+            if (missing) e.preventDefault();
+          }}
+          className="mt-2 flex flex-wrap items-center gap-2"
+        >
           <label htmlFor="preset-name" className="sr-only">
             {labels.presetNamePlaceholder}
           </label>
@@ -286,19 +315,29 @@ export function ScanForm({
             type="text"
             maxLength={60}
             value={presetName}
-            onChange={(e) => setPresetName(e.target.value)}
+            onChange={(e) => {
+              setPresetName(e.target.value);
+              setPresetNameMissing(false);
+            }}
+            aria-invalid={presetNameMissing || undefined}
+            aria-describedby={presetNameMissing ? "preset-name-error" : undefined}
             placeholder={labels.presetNamePlaceholder}
             className="min-w-40 flex-1 rounded border-[1.5px] border-[var(--color-ink)] bg-[var(--color-paper)] px-3 py-2 text-sm"
           />
           <input type="hidden" name="options" value={JSON.stringify(currentOptions)} />
           <button
             type="submit"
-            disabled={!presetName.trim()}
-            className="rounded border-[1.5px] border-[var(--color-seal)] px-3 py-2 text-sm font-semibold text-[var(--color-seal)] hover:bg-[var(--color-seal-tint)] disabled:opacity-60"
+            className="rounded border-[1.5px] border-[var(--color-seal)] px-3 py-2 text-sm font-semibold text-[var(--color-seal)] hover:bg-[var(--color-seal-tint)]"
           >
             {labels.presetSave}
           </button>
-          <FormFeedback state={saveState} okLabel={labels.presetSaved} errors={labels.presetErrors} fallback={labels.presetErrors.failed} />
+          {presetNameMissing ? (
+            <span id="preset-name-error" role="alert" className="text-xs font-bold text-[var(--color-crit)]">
+              {labels.presetNameRequired}
+            </span>
+          ) : (
+            <FormFeedback state={saveState} okLabel={labels.presetSaved} errors={labels.presetErrors} fallback={labels.presetErrors.failed} />
+          )}
         </form>
         <p className="mt-2 text-xs text-[var(--color-ink-faint)]">{labels.presetHint}</p>
       </details>
@@ -329,8 +368,7 @@ export function ScanForm({
         )}
         <button
           type="submit"
-          disabled={submitting || (mode === "manual" && (manualPages.length === 0 || overLimit || invalidLines.length > 0))}
-          className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-5 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+          className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-5 py-2.5 font-bold text-[var(--color-paper)] hover:bg-[var(--color-seal-deep)]"
         >
           {submitting ? labels.submitting : labels.submit}
         </button>
@@ -446,11 +484,16 @@ export function ScanForm({
           </div>
           <textarea
             id="manual-pages"
+            ref={pagesRef}
             value={pagesText}
-            onChange={(e) => setPagesText(e.target.value)}
+            onChange={(e) => {
+              setPagesText(e.target.value);
+              setPagesError(null);
+            }}
+            aria-invalid={overLimit || invalidLines.length > 0 || pagesError !== null || undefined}
             rows={6}
             placeholder={labels.manualPlaceholder}
-            aria-describedby={`manual-pages-hint${invalidLines.length > 0 ? " manual-pages-host-error" : ""}`}
+            aria-describedby={`manual-pages-hint${invalidLines.length > 0 ? " manual-pages-host-error" : ""}${overLimit ? " manual-pages-limit-error" : ""}`}
             className={`w-full rounded border-[1.5px] bg-[var(--color-paper)] px-3 py-2 font-mono text-sm ${
               overLimit || invalidLines.length > 0 ? "border-[var(--color-crit)]" : "border-[var(--color-ink)]"
             }`}
@@ -458,15 +501,16 @@ export function ScanForm({
           <p id="manual-pages-hint" className="mt-1 text-xs text-[var(--color-ink-faint)]">
             {labels.manualOriginHint}
           </p>
-          {/* 비어 있으면 시작 버튼이 왜 눌리지 않는지 설명 (침묵 비활성 방지) */}
+          <p role="alert" className="sr-only">
+            {pagesError}
+          </p>
+          {/* 비어 있으면 무엇을 넣어야 하는지 미리 알린다 */}
           {manualPages.length === 0 && (
             <p className="mt-1.5 text-xs font-semibold text-[var(--color-ink-soft)]">{labels.manualEmptyHint}</p>
           )}
           {invalidLines.length > 0 && (
             <div
               id="manual-pages-host-error"
-              role="alert"
-              aria-live="polite"
               className="mt-1.5 text-xs font-semibold text-[var(--color-crit)]"
             >
               <p>{fill(labels.manualHostMismatch, { host: rootHost ?? "" })}</p>
@@ -480,7 +524,7 @@ export function ScanForm({
             </div>
           )}
           {overLimit && (
-            <p role="alert" className="mt-1.5 text-xs font-semibold text-[var(--color-crit)]">
+            <p id="manual-pages-limit-error" className="mt-1.5 text-xs font-semibold text-[var(--color-crit)]">
               {fill(labels.manualOverLimit, { max: maxPages })}
               {maxPages < verifiedSize && ` ${fill(labels.manualVerifyHint, { verified: verifiedSize })}`}
             </p>

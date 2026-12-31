@@ -74,7 +74,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
           <section
             key={id}
             aria-labelledby={`tier-${id}`}
-            className={`doc-card flex flex-col p-6 ${free || purchasable ? "" : "opacity-90"}`}
+            className="doc-card flex flex-col p-6"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 id={`tier-${id}`} className="font-display text-xl font-bold">
