@@ -23,9 +23,16 @@ vi.mock("@/lib/billing/flows/renew", async (importOriginal) => ({
 
 import { endContract } from "../src/lib/actions/adminBilling";
 import { createPrice, deactivatePrice } from "../src/lib/actions/adminBillingPrices";
-import { pullDueDate, runBillingCycleNow, runMorReconcileNow, syncMorSubscriptionNow } from "../src/lib/actions/adminBillingTools";
+import {
+  pullDueDate,
+  resolveOverdueSubscription,
+  runBillingCycleNow,
+  runMorReconcileNow,
+  syncMorSubscriptionNow,
+  syncTossRefundsNow,
+} from "../src/lib/actions/adminBillingTools";
 import { PolarError } from "../src/lib/billing/polar";
-import { createFakePolar, createMemoryStore, makeMorDeps, polarSubscription, priceRow, subscriptionRow as memorySubscriptionRow } from "./billingFakes";
+import { createFakePolar, createMemoryStore, makeDeps, makeMorDeps, polarSubscription, priceRow, subscriptionRow as memorySubscriptionRow } from "./billingFakes";
 import { decideRenewalAction } from "../src/lib/billing/flows/renew";
 import type { SubscriptionRow } from "../src/lib/billing/types";
 
@@ -636,5 +643,45 @@ describe("endContract — 관리자 즉시 종료는 기관 계약만", () => {
       expect(lookup.calls.some(([name]) => name === "update"), provider).toBe(false);
       expect(m.logAdminAction, provider).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("resolveOverdueSubscription·syncTossRefundsNow", () => {
+  const late = () =>
+    memorySubscriptionRow({ id: SUB_ID, user_id: "u-1", current_period_start: "2026-10-20T00:00:00Z", current_period_end: "2026-11-20T00:00:00Z" });
+  const useStore = (sub: SubscriptionRow) => {
+    const store = createMemoryStore({ subscriptions: [sub] }, { now: () => NOW });
+    m.createBillingDeps.mockReturnValue(makeDeps({ store, now: () => NOW }));
+    return store;
+  };
+  const form = (over: Record<string, string> = {}) => fd({ subscriptionId: SUB_ID, decision: "end", confirm: "on", ...over });
+
+  it("모드가 off이거나 방법·확인이 빠지면 흐름을 부르지 않는다", async () => {
+    vi.stubEnv("BILLING_MODE", "off");
+    expect(await resolveOverdueSubscription({}, form())).toEqual({ error: "off" });
+    expect(await syncTossRefundsNow({}, form())).toEqual({ error: "off" });
+    vi.stubEnv("BILLING_MODE", "test");
+    expect(await resolveOverdueSubscription({}, form({ decision: "" }))).toEqual({ error: "invalid" });
+    expect(await resolveOverdueSubscription({}, form({ confirm: "" }))).toEqual({ error: "confirm" });
+    expect(await syncTossRefundsNow({}, form({ subscriptionId: "x" }))).toEqual({ error: "invalid" });
+    expect(m.createBillingDeps).not.toHaveBeenCalled();
+    expect(m.logAdminAction).not.toHaveBeenCalled();
+  });
+
+  it("처리한 결과를 돌려주고 감사에 남긴다. 다른 모드의 구독은 찾지 못한 것으로 본다", async () => {
+    vi.stubEnv("BILLING_MODE", "test");
+    const store = useStore(late());
+    expect(await resolveOverdueSubscription({}, form())).toEqual({ ok: true, done: "ended" });
+    expect(store.rows.subscriptions[0]).toMatchObject({ status: "ended", ended_reason: "admin" });
+    expect(m.logAdminAction).toHaveBeenCalledWith(
+      m.admin,
+      "admin-1",
+      "billing.overdue_resolve",
+      undefined,
+      expect.objectContaining({ subscriptionId: SUB_ID, decision: "end", ok: true, result: "ended" }),
+    );
+    useStore({ ...late(), livemode: true });
+    expect(await resolveOverdueSubscription({}, form())).toEqual({ error: "notFound" });
+    expect(await syncTossRefundsNow({}, form())).toEqual({ error: "notFound" });
   });
 });

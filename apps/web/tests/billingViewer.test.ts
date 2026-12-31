@@ -29,9 +29,17 @@ afterEach(() => vi.unstubAllEnvs());
 describe("loadViewer — 결제 공개 범위의 시청자 판정", () => {
   it("관리자·테스터를 판정한다", async () => {
     vi.stubEnv("BILLING_TEST_USER_IDS", USER);
-    expect(await loadViewer(db({ data: { role: "admin" }, error: null }), USER)).toEqual({ isAdmin: true, isTester: true });
-    expect(await loadViewer(db({ data: null, error: null }), USER)).toEqual({ isAdmin: false, isTester: true });
+    expect(await loadViewer(db({ data: { role: "admin" }, error: null }), USER)).toEqual({ isAdmin: true, isTester: true, blocked: false });
+    expect(await loadViewer(db({ data: null, error: null }), USER)).toEqual({ isAdmin: false, isTester: true, blocked: false });
     expect(m.logAppError).not.toHaveBeenCalled();
+  });
+
+  it("차단된 계정은 결제가 열려 있어도(관리자·테스터여도) 결제할 수 없다", async () => {
+    vi.stubEnv("BILLING_TEST_USER_IDS", USER);
+    const viewer = await loadViewer(db({ data: { role: "admin", blocked: true }, error: null }), USER);
+    expect(viewer.blocked).toBe(true);
+    expect(canCheckout("live", { showPrices: true, checkoutOpen: true }, viewer)).toBe(false);
+    expect(canCheckout("test", { showPrices: true, checkoutOpen: true }, viewer)).toBe(false);
   });
 
   it("조회 오류면 닫힌다(관리자도 테스터도 아님 — 결제 불가)·오류 코드만 기록한다", async () => {

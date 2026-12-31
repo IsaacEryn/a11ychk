@@ -1624,7 +1624,7 @@
         "amountMor": "Subscription amount (taxes excluded)",
         "endedReason": "End reason",
         "createdAt": "Created",
-        "nonManual": "Managing card and international subscriptions (canceling and so on) is on the way. For now you can only view their payments.",
+        "nonManual": "Users cancel card subscriptions themselves on their billing page. Here you can view payments, bring in refunds made at Toss, and settle subscriptions the billing cron left uncharged.",
         "morNote": "Cancel or refund international (Polar) subscriptions in the Polar dashboard. Webhooks and the billing cron reconcile bring the result to this page. Admin refunds are coming later."
       },
       "endedReason": {
@@ -1674,6 +1674,38 @@
           "migrationMissing": "Apply migration 0041, then try again.",
           "userNotFound": "User not found.",
           "failed": "Couldn't save. Please try again shortly."
+        }
+      },
+      "overdue": {
+        "title": {
+          "overdue": "Settle a late renewal",
+          "blocked": "Subscription of a blocked account"
+        },
+        "hint": {
+          "overdue": "This renewal is more than 48 hours late, so it was not charged automatically. Access has lapsed in the meantime. Decide what to do.",
+          "blocked": "Renewals are not charged while the account is blocked. If you unblock it, the next billing cron charges again."
+        },
+        "legend": "What to do",
+        "choice": {
+          "restart": "Continue with a new period from today: the late period is not charged, and the next billing cron charges the saved card. Let the user know first.",
+          "end": "End without charging: the subscription ends now and the user gets an email."
+        },
+        "confirm": "I have checked this choice",
+        "submit": "Apply",
+        "done": {
+          "restarted": "Continued with a new period from today. The next billing cron will charge it.",
+          "ended": "Ended the subscription without charging."
+        },
+        "errors": {
+          "off": "Billing mode is off.",
+          "invalid": "Choose what to do.",
+          "confirm": "Please tick the confirmation.",
+          "notConfigured": "The Toss keys or the encryption key are not set.",
+          "notFound": "No card subscription found in this mode.",
+          "notOverdue": "This subscription does not need settling. Reload the page to see its current state.",
+          "pending": "A payment is still being confirmed. Try again after the billing cron settles it.",
+          "changed": "The subscription changed in the meantime. Reload the page to see its current state.",
+          "failed": "Something went wrong. Check the error log."
         }
       },
       "subnav": {
@@ -1820,6 +1852,8 @@
           "retry_refunded": "Retries auto-canceled (no period to grant)",
           "retry_review": "Retries needing review",
           "halt_skipped": "Charges deferred by a halt",
+          "overdue_review": "Renewals over 48 hours late, not charged, needs review",
+          "blocked_review": "Not charged because the account is blocked, needs review",
           "end_canceled": "Ended after scheduled cancellation",
           "end_unpaid": "Ended for non-payment",
           "held": "Ending held (unresolved payment)",
@@ -1927,8 +1961,22 @@
         "orderId": "Polar order id",
         "newWindow": "(opens in a new window)",
         "noReceipt": "No receipt",
-        "refundNote": "Refunds are handled in the Toss merchant dashboard (an admin refund feature is on the way).",
-        "refundNoteMor": "Refunds are handled in the Polar dashboard (admin refunds are coming later). Refunded amounts include tax."
+        "refundNote": "Refund in the Toss merchant dashboard, then bring it in with the button below. If the fully refunded payment covers the current period, the subscription also ends and is no longer charged. Partial refunds only update the amount.",
+        "refundNoteMor": "Refunds are handled in the Polar dashboard (admin refunds are coming later). Refunded amounts include tax.",
+        "sync": {
+          "submit": "Bring in Toss refunds",
+          "found": "Recorded {refunded} full and {partial} partial refunds.",
+          "none": "No new refunds in the last {checked} payments.",
+          "ended": "The subscription has also ended.",
+          "incomplete": "{failed} payments could not be looked up at Toss. Try again in a moment.",
+          "errors": {
+            "off": "Billing mode is off.",
+            "invalid": "The subscription id is not valid.",
+            "notConfigured": "The Toss keys or the encryption key are not set.",
+            "notFound": "No card subscription found in this mode.",
+            "failed": "Something went wrong. Check the error log."
+          }
+        }
       }
     },
     "pager": {
@@ -2384,6 +2432,7 @@
         "pastDueBodyMor": "Polar will retry the payment. To update your card, use Manage billing (Polar) below.",
         "endingSoon": "The grace period is over, so this subscription will end soon. To keep using the plan, subscribe again after it ends.",
         "statusActiveUntil": "Active · until {date}",
+        "statusOverdue": "Checking the renewal · automatic payment is paused",
         "readOnly": "This subscription cannot be changed here right now.",
         "utcDate": "{date} (UTC)"
       },

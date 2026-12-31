@@ -13,6 +13,8 @@ export interface BillingFlags {
 export interface Viewer {
   isAdmin: boolean;
   isTester: boolean;
+  /** 이용이 차단된 계정 — 서비스를 쓸 수 없으니 결제도 받지 않는다 */
+  blocked?: boolean;
 }
 
 export const ANONYMOUS_VIEWER: Viewer = { isAdmin: false, isTester: false };
@@ -27,7 +29,7 @@ export function canSeePrices(mode: BillingMode, flags: BillingFlags, viewer: Vie
 }
 
 export function canCheckout(mode: BillingMode, flags: BillingFlags, viewer: Viewer): boolean {
-  if (mode === "off") return false;
+  if (mode === "off" || viewer.blocked) return false;
   if (mode === "test") return viewer.isAdmin || viewer.isTester;
   return flags.checkoutOpen || viewer.isAdmin;
 }

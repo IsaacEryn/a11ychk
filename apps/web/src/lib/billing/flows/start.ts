@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { hasBlockingSubscription } from "@/lib/billing/flows/expiredContract";
 import {
   CHECKOUT_TTL_MS,
   DISCLOSURE_VERSION,
@@ -101,7 +102,7 @@ export async function startSubscribeCheckout(
   if (!price || !price.active || price.provider !== "toss" || price.currency !== "KRW" || price.livemode !== input.livemode) {
     return { ok: false, error: "priceInactive" };
   }
-  if (await store.getLiveSubscription(input.userId, input.livemode)) return { ok: false, error: "hasActive" };
+  if (await hasBlockingSubscription(store, input.userId, input.livemode, deps.now())) return { ok: false, error: "hasActive" };
 
   // 스냅샷은 확인 화면에 보여 준 그대로(이 시각 기준)다. 콜백이 KST 자정을 넘기면 실제 기간이 하루 늦을 수 있는데, 이는 사용자에게 유리한 방향이다
   const now = deps.now();
