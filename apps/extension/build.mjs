@@ -114,7 +114,7 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 
 // TypeScript 엔트리 번들 (사이드 패널 · 콘텐츠 스크립트 · 서비스 워커)
-// target chrome114: Side Panel API 요구 버전
+// target chrome116: sidePanel.open() 요구 버전
 await build({
   entryPoints: {
     sidepanel: join(src, "sidepanel.ts"),
@@ -123,7 +123,7 @@ await build({
   },
   bundle: true,
   format: "iife",
-  target: "chrome114",
+  target: "chrome116",
   outdir: dist,
   define: {
     "process.env.A11YCHK_SITE_ORIGIN": JSON.stringify(SITE_ORIGIN),

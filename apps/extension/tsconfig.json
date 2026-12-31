@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["chrome"]
   },
-  "include": ["src", "build.mjs"]
+  "include": ["src", "build.mjs", "tests", "vitest.config.ts"]
 }

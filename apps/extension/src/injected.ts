@@ -236,36 +236,41 @@ export function overlayStructureInPage(kind: "headings" | "landmarks" | "focus",
 }
 
 /** 장애 시뮬레이션 CSS 필터 적용 (none이면 해제) */
-export function applySimulationInPage(mode: string): void {
-  document.getElementById("a11ychk-sim-style")?.remove();
-  document.getElementById("a11ychk-sim-svg")?.remove();
-  if (mode === "none") return;
+export function applySimulationInPage(mode: string): true | undefined {
   const MATRIX: Record<string, string> = {
     protanopia: "0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0",
     deuteranopia: "0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0",
     tritanopia: "0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0",
   };
+  if (mode !== "none" && mode !== "blur" && mode !== "grayscale" && !Object.hasOwn(MATRIX, mode)) {
+    return undefined;
+  }
+  document.getElementById("a11ychk-sim-style")?.remove();
+  document.getElementById("a11ychk-sim-svg")?.remove();
+  if (mode === "none") return true;
+
   let filterValue: string;
   if (mode === "blur") filterValue = "blur(2.5px)";
   else if (mode === "grayscale") filterValue = "grayscale(1)";
-  else if (MATRIX[mode]) {
+  else {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.id = "a11ychk-sim-svg";
     svg.setAttribute("style", "position:absolute;width:0;height:0;");
     svg.innerHTML = `<defs><filter id="a11ychk-cb"><feColorMatrix type="matrix" values="${MATRIX[mode]}"/></filter></defs>`;
     document.body.appendChild(svg);
     filterValue = "url(#a11ychk-cb)";
-  } else return;
+  }
   const style = document.createElement("style");
   style.id = "a11ychk-sim-style";
   style.textContent = `html{filter:${filterValue} !important;}`;
   document.documentElement.appendChild(style);
+  return true;
 }
 
 /** CSS 선형화 — DOM 읽기 순서 그대로 표시 (해제 시 스타일 제거) */
-export function linearizeInPage(on: boolean): void {
+export function linearizeInPage(on: boolean): true {
   document.getElementById("a11ychk-linearize")?.remove();
-  if (!on) return;
+  if (!on) return true;
   const style = document.createElement("style");
   style.id = "a11ychk-linearize";
   style.textContent =
@@ -273,6 +278,7 @@ export function linearizeInPage(on: boolean): void {
     "display:block !important;width:auto !important;max-width:100% !important;margin-left:0 !important;" +
     "margin-right:0 !important;left:auto !important;right:auto !important;transform:none !important;}";
   document.documentElement.appendChild(style);
+  return true;
 }
 
 /** 클릭·터치 대상 크기 오버레이 — 각 타깃에 px 크기 표시, 24×24 미만은 빨간색 (WCAG 2.5.8) */

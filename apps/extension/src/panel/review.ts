@@ -11,7 +11,7 @@ import { normalizeUrlKey } from "../scan-cache";
 import { buildGuidedSteps } from "../guided";
 import { announce } from "../ui";
 import { isEnglish, msg, pick } from "../i18n";
-import { $ } from "./state";
+import { $, state } from "./state";
 import { toggleManualHighlight } from "./tools";
 
 export type Verdict = "passed" | "failed" | "cannotTell";
@@ -123,35 +123,47 @@ async function applyVerdict(
   scope: HTMLElement,
   value: Verdict | undefined,
 ) {
+  const seq = renderSeq;
   if (value) await setReview(url, entry.id, { outcome: value });
   else {
     const cur = await getReviewState(url);
     delete cur[entry.id];
     await chrome.storage.local.set({ [reviewKey(url)]: cur });
   }
+  if (seq !== renderSeq || url !== state.currentUrl) return;
   scope.querySelectorAll(".verdict").forEach((b) => b.setAttribute("aria-pressed", "false"));
   if (value) {
     scope.querySelectorAll(`.verdict.v-${value}`).forEach((b) => b.setAttribute("aria-pressed", "true"));
   }
   announce(value ? msg("srVerdictSaved", [entry.label]) : msg("srVerdictCleared", [entry.label]));
-  await updateManualProgress(url);
+  const reviews = await getReviewState(url);
+  if (seq === renderSeq && url === state.currentUrl) updateManualProgress(buildChecklist(), reviews);
 }
 
+let renderSeq = 0;
+
 /** 판정 진행률 표시 갱신 — 목록 재렌더 없이 텍스트·진행 바만 (메모 입력 포커스 보존) */
-async function updateManualProgress(url: string) {
-  const entries = buildChecklist();
-  const reviews = await getReviewState(url);
+function updateManualProgress(entries: ChecklistEntry[], reviews: ReviewMap) {
   const done = entries.filter((e) => reviews[e.id]?.outcome).length;
   $("manualProgress").textContent = msg("manualProgress", [done, entries.length]);
   $("manualProgressBar").style.width = entries.length ? `${Math.round((done / entries.length) * 100)}%` : "0";
 }
 
-export async function renderManual(url: string) {
+export async function renderManual(url?: string) {
+  const seq = ++renderSeq;
+  const list = $("manual");
+  if (!url) {
+    list.textContent = "";
+    $("manualProgress").textContent = "";
+    $("manualProgressBar").style.width = "0";
+    return;
+  }
+
   const entries = buildChecklist();
   const reviews = await getReviewState(url);
-  const list = $("manual");
-  list.innerHTML = "";
-  await updateManualProgress(url);
+  if (seq !== renderSeq) return;
+  updateManualProgress(entries, reviews);
+  list.textContent = "";
 
   let lastGroup = "";
   for (const entry of entries) {
