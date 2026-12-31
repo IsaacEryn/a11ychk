@@ -141,6 +141,9 @@ describe("위반 목록 CSV 행", () => {
     expect(esc('a,"b"\n')).toBe('"a,""b""\n"');
     expect(esc(null)).toBe("");
     expect(esc(3)).toBe("3");
+    expect(esc(-3)).toBe("-3");
+    expect(esc('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
+    for (const c of ["+", "-", "@"]) expect(esc(`${c}1`)).toBe(`'${c}1`);
   });
 });
 

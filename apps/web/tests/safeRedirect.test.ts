@@ -13,6 +13,12 @@ describe("sanitizeNextPath — open redirect 가드 (auth callback/confirm)", ()
     expect(sanitizeNextPath("/\\evil.com")).toBe("/ko/dashboard");
   });
 
+  it("브라우저가 다른 사이트로 읽는 모양은 앞 글자와 상관없이 차단", () => {
+    for (const bad of ["/\t/evil.com", "/\n/evil.com", "/\r\\evil.com", "/ko\u0000", "/\u007f"]) {
+      expect(sanitizeNextPath(bad)).toBe("/ko/dashboard");
+    }
+  });
+
   it("절대 URL·스킴·빈 값은 fallback", () => {
     expect(sanitizeNextPath("https://evil.com")).toBe("/ko/dashboard");
     expect(sanitizeNextPath("javascript:alert(1)")).toBe("/ko/dashboard");

@@ -32,7 +32,7 @@ const MESSAGES = {
   },
   rescanFailed: { ko: "페이지 재검사에 실패했습니다.", en: "Failed to re-scan the page." },
   rateLimited: {
-    ko: "진단 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+    ko: "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
     en: "Too many requests. Please try again later.",
   },
   checkFailed: {
@@ -49,6 +49,10 @@ const MESSAGES = {
   extQuotaExceeded: {
     ko: "오늘의 확장 검사 한도({limit}회)를 모두 사용했습니다.",
     en: "You've used all {limit} extension scans for today.",
+  },
+  extReportRunning: {
+    ko: "선택한 보고서는 아직 검사 중입니다. 검사가 끝난 뒤 저장해 주세요.",
+    en: "The selected report is still being scanned. Please save after it finishes.",
   },
   extReportNotFound: { ko: "선택한 보고서를 찾을 수 없습니다.", en: "Selected report not found." },
   // ── 검사 생성(api/scans) — SSRF 가드(UrlGuardError.code → url_*)·표본 검증 ──
