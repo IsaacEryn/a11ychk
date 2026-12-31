@@ -1,0 +1,21 @@
+# 의존성 갱신을 한 주에 한 번 묶어서 올린다. 보안 권고가 나온 것은 이 일정과 상관없이 바로 올라온다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/action"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # 큰 버전은 손으로 옮긴다
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

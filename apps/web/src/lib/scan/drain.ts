@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAppError } from "@/lib/logs";
+import { reclaimStaleRunning } from "./staleRunning";
 
 /**
  * 전역 동시 실행 상한 — 동시에 running인 검사 수의 상한. 초과분은 queued로 대기한다.
@@ -30,11 +31,13 @@ function internalBaseUrl(): string | null {
  * 각각 실행한다. 실행은 내부 HTTP(run-scan 엔드포인트)로 분리 인보케이션에 태워 메모리 격리를 노리고,
  * 베이스 URL/시크릿이 없으면 인프로세스로 폴백한다.
  *
- * 트리거: 검사 생성 후, 각 검사 완료 후(run-scan 엔드포인트), 좀비 회수 후(reclaimStale), 일일 크론(백스톱).
+ * 트리거: 검사 생성 후, 각 검사 완료 후(run-scan 엔드포인트), 좀비 회수 후(reclaimStale), 대기 중인 검사의 진행 화면을 열 때, 일일 크론(백스톱).
  * 여러 곳에서 동시에 불려도 claim_scans의 advisory lock이 전역 running ≤ MAX를 보장한다.
  */
 export async function drainQueue(): Promise<void> {
   const admin = createAdminClient();
+  // 멈춘 검사가 실행 수를 차지하고 있으면 대기 중인 검사가 시작하지 못한다 — 세기 전에 치운다
+  await reclaimStaleRunning(admin);
   const ids = await claim(admin);
   if (ids.length === 0) return;
 

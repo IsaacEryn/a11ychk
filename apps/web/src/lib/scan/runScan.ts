@@ -47,11 +47,12 @@ const PAGE_LOAD_TIMEOUT_MS = 20_000;
  * 넘기면 함수가 강제 종료되어 검사가 running에 갇히므로(좀비), 그 전에 루프를 멈추고
  * '부분 결과'로 완료한다.
  *
- * 예산 검사는 배치 시작 전에만 하므로 최악의 경우 마지막 배치가 예산 직전에 시작해
- * PAGE_SCAN_TIMEOUT_MS(55s)만큼 더 돈다. 210 + 55 + 집계·정리 여유가 300s 안에 들어간다.
+ * 예산 검사는 배치 시작 전에만 하므로 최악의 경우 마지막 배치가 예산 직전에 시작한다. 그 배치는
+ * SCAN_DEADLINE_MS까지만 돌고, 남는 25초에 브라우저를 닫고 집계해 300s 안에 끝낸다.
  * 수집 단계를 예산 밖에 두면 이 산술이 COLLECT_BUDGET_MS만큼 초과한다.
  */
 const SCAN_BUDGET_MS = 210_000;
+const SCAN_DEADLINE_MS = 275_000;
 
 /**
  * 한 검사에서 동시에 여는 페이지 수. 페이지마다 브라우저를 따로 띄우므로(scanPageInOwnBrowser)
@@ -68,6 +69,10 @@ type ScanPageRow = { id: string; url: string; sample_type: string | null };
  * 페이지 하나가 전체 예산을 삼키지 않도록 캡을 둔다.
  */
 const PAGE_SCAN_TIMEOUT_MS = 55_000;
+/** 브라우저 실행까지 더한 한 페이지의 상한. 실행은 대개 몇 초지만, 한 번 실패해 다시 띄우면 60초까지 걸린다 */
+const PAGE_TOTAL_TIMEOUT_MS = 80_000;
+/** 브라우저를 닫느라 기다리는 상한 — 응답하지 않는 브라우저가 검사를 붙잡지 않게 */
+const BROWSER_CLOSE_WAIT_MS = 5_000;
 
 /**
  * 페이지 수집(buildSample) 하드 타임아웃. sitemap·내부 링크 크롤이 느리거나 매달리는
@@ -169,19 +174,26 @@ export async function scanSinglePage(browser: Browser, url: string, locale: Brow
  *
  * 한 브라우저에 두 페이지를 함께 열면 안 된다. 서버리스 크로미엄 138은 모든 페이지가 프로세스 하나를 나눠 써서,
  * 두 컨텍스트를 동시에 돌리면 멈추거나 끊겼다. 페이지마다 따로 띄우면 한 페이지가 죽어도 다른 페이지가 남는다.
+ *
+ * @param totalMs 브라우저 실행까지 더한 시간 제한
  */
-export async function scanPageInOwnBrowser(url: string, locale: BrowserLocale): Promise<SinglePageOutcome> {
+export async function scanPageInOwnBrowser(
+  url: string,
+  locale: BrowserLocale,
+  totalMs = PAGE_TOTAL_TIMEOUT_MS,
+): Promise<SinglePageOutcome> {
   await assertPublicHttpUrl(url);
-  const browser = await launchGuardedBrowser();
+  const limited = <T>(job: Promise<T>, ms: number) =>
+    withTimeout(job, ms, `페이지 검사 시간 초과 (${Math.round(ms / 1000)}초)`);
+  const launching = launchGuardedBrowser();
   try {
     // 페이지별 하드 타임아웃 — 한 페이지가 예산을 통째로 삼키지 않게 캡
-    return await withTimeout(
-      scanSinglePage(browser, url, locale),
-      PAGE_SCAN_TIMEOUT_MS,
-      `페이지 검사 시간 초과 (${Math.round(PAGE_SCAN_TIMEOUT_MS / 1000)}초)`,
-    );
+    const scanning = launching.then((browser) => limited(scanSinglePage(browser, url, locale), PAGE_SCAN_TIMEOUT_MS));
+    return await limited(scanning, totalMs);
   } finally {
-    await disposeBrowser(browser);
+    // 시간이 넘은 뒤에 뜬 브라우저도 닫는다. 닫기를 끝까지 기다리지는 않는다
+    const closed = launching.then(disposeBrowser, () => undefined);
+    await withTimeout(closed, BROWSER_CLOSE_WAIT_MS, "close-timeout").catch(() => undefined);
   }
 }
 
@@ -448,13 +460,14 @@ export async function runScan(scanId: string): Promise<void> {
     // 시간 예산 — 초과 시 남은 페이지는 두고 부분 결과로 완료한다(강제 종료·좀비 방지)
     let budgetExceeded = false;
     const overBudget = () => Date.now() - runStarted > SCAN_BUDGET_MS;
+    const pageLimitMs = () => Math.min(PAGE_TOTAL_TIMEOUT_MS, runStarted + SCAN_DEADLINE_MS - Date.now());
 
     const pages = pageRows as ScanPageRow[];
 
     // 한 페이지 스캔. 성공 시 결과 반영(done 기록), 실패 시(브라우저 실행 실패 포함) Error 반환.
     const scanRow = async (row: ScanPageRow): Promise<Error | null> => {
       try {
-        const { result, signature } = await scanPageInOwnBrowser(row.url, browserLocale);
+        const { result, signature } = await scanPageInOwnBrowser(row.url, browserLocale, pageLimitMs());
         applyDisabledRules(result, disabledRules);
         await persistPageResult(db, row.id, result, signature);
         results.push(result);
@@ -542,11 +555,19 @@ export async function runScan(scanId: string): Promise<void> {
     });
     // 제외 규칙이 적용됐으면 보고서에 투명하게 고지할 수 있도록 기록
     if (disabledRules.size > 0) summary.excludedRules = [...disabledRules].sort();
-    await db
-      .from("scans")
-      // error: null — 자동 재시도(reclaimStale의 auto-retry 마커) 후 성공하면 마커를 지운다
-      .update({ status: "done", summary, error: null, finished_at: new Date().toISOString() })
-      .eq("id", scanId);
+    // 저장에 실패했는데 넘어가면 다 끝낸 검사가 running으로 남아 다른 검사의 시작까지 막는다. 한 번 더 써 보고,
+    // 그래도 안 되면 아래 catch가 실패로 적는다
+    const saveDone = () =>
+      db
+        .from("scans")
+        // error: null — 자동 재시도(reclaimStale의 auto-retry 마커) 후 성공하면 마커를 지운다
+        .update({ status: "done", summary, error: null, finished_at: new Date().toISOString() })
+        .eq("id", scanId);
+    const { error: firstError } = await saveDone();
+    if (firstError) {
+      const { error: saveError } = await saveDone();
+      if (saveError) throw new Error(`검사 결과 저장 실패: ${saveError.message}`);
+    }
   } catch (error) {
     await db
       .from("scans")

@@ -160,7 +160,8 @@ export function serializeScan(
   const truncated = findings.length > MAX_VIOLATIONS_PER_RESPONSE;
   return {
     ...base,
-    startedAt: scan.started_at,
+    // 자동 재시도로 대기열에 되돌아온 검사는 started_at에 되돌린 시각이 있다(staleRunning.ts)
+    startedAt: scan.status === "queued" ? null : scan.started_at,
     finishedAt: scan.finished_at,
     reportUrl: opts.reportUrl,
     summary: serializeSummary(summary),

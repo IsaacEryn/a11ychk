@@ -45,6 +45,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ hostname
     .eq("hostname", hostname)
     .eq("verified", true)
     .eq("public_listed", true)
+    // 여러 계정이 공개했으면 먼저 등록한 쪽 (디렉터리와 같은 기준)
+    .order("created_at")
+    .limit(1)
     .maybeSingle()
     .then((r) => r, () => ({ data: null }));
 

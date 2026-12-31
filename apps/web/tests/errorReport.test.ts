@@ -224,6 +224,14 @@ describe("reportRequestError — 기록과 알림", () => {
     expect(backend.emails).toHaveLength(0);
   });
 
+  it("기록하지 못하면 알리지 않는다 — 남은 기록이 없어 요청마다 메일이 나가게 된다", async () => {
+    const backend = fakeBackend({ insertStatus: 500 });
+    for (let i = 0; i < 3; i++) {
+      await reportRequestError(new Error("boom"), request("/ko/scan"), context, { fetch: backend.fetchImpl, env: ENV });
+    }
+    expect(backend.emails).toHaveLength(0);
+  });
+
   it("중복은 최근 24시간 안에서만 본다", async () => {
     const urls: string[] = [];
     const backend = fakeBackend();

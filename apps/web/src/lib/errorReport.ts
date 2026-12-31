@@ -142,16 +142,18 @@ function appErrors(deps: ReportDeps, supabaseUrl: string, serviceKey: string) {
         return false;
       }
     },
-    async insert(row: Record<string, string | null>): Promise<void> {
+    /** 기록했으면 true */
+    async insert(row: Record<string, string | null>): Promise<boolean> {
       try {
-        await deps.fetch(`${supabaseUrl}/rest/v1/app_errors`, {
+        const res = await deps.fetch(`${supabaseUrl}/rest/v1/app_errors`, {
           method: "POST",
           headers: { ...headers, "content-type": "application/json", prefer: "return=minimal" },
           body: JSON.stringify(row),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
+        return res.ok;
       } catch {
-        // 기록 실패 — 남길 곳이 없다
+        return false; // 기록 실패 — 남길 곳이 없다
       }
     },
   };
@@ -219,31 +221,28 @@ export async function reportRequestError(
     const store = appErrors(deps, supabaseUrl, serviceKey);
     const isFirst = await store.isFirstIn24h(message);
     const siteUrl = deps.env.NEXT_PUBLIC_SITE_URL ?? "https://www.a11ychk.com";
-    // 기록과 메일은 서로 기다릴 이유가 없다 — Next가 이 훅을 기다리므로 함께 보내 오류 응답이 덜 늦어지게 한다
-    const [, failure] = await Promise.all([
-      store.insert({
-        digest: err?.digest ?? null,
-        message,
-        stack: err?.stack ? hideAdminSlug(String(err.stack)).slice(0, 8000) : null,
-        path: path.slice(0, 500),
-        method: request.method,
-      }),
-      isFirst
-        ? sendAlert(deps, {
-            message,
-            method: request.method,
-            path,
-            logsUrl: `${siteUrl}${adminBasePath("ko")}/logs`,
-            routePath: context?.routePath,
-            routeType: context?.routeType,
-            renderSource: context?.renderSource,
-            userAgent: firstHeader(request.headers["user-agent"]),
-            digest: err?.digest,
-            commit: deps.env.VERCEL_GIT_COMMIT_SHA,
-            deployEnv: deps.env.VERCEL_ENV,
-          })
-        : null,
-    ]);
+    const saved = await store.insert({
+      digest: err?.digest ?? null,
+      message,
+      stack: err?.stack ? hideAdminSlug(String(err.stack)).slice(0, 8000) : null,
+      path: path.slice(0, 500),
+      method: request.method,
+    });
+    // 기록하지 못했으면 메일도 보내지 않는다 — 다음에도 처음 보는 오류로 판정돼 요청마다 메일이 나간다
+    if (!isFirst || !saved) return;
+    const failure = await sendAlert(deps, {
+      message,
+      method: request.method,
+      path,
+      logsUrl: `${siteUrl}${adminBasePath("ko")}/logs`,
+      routePath: context?.routePath,
+      routeType: context?.routeType,
+      renderSource: context?.renderSource,
+      userAgent: firstHeader(request.headers["user-agent"]),
+      digest: err?.digest,
+      commit: deps.env.VERCEL_GIT_COMMIT_SHA,
+      deployEnv: deps.env.VERCEL_ENV,
+    });
     // 알림이 나가지 못한 것은 조용히 묻히면 안 된다 — 메일 없이 기록만 남긴다(lib/logs.ts의 logAppError와 같은 모양).
     // 다시 보내지는 않는다: 위에서 기록한 행 때문에 같은 오류는 24시간 동안 중복으로 판정된다. 알림이 실제로
     // 나갔는지를 따로 적어 두어야(alerted_at 같은 컬럼) 다음 발생 때 다시 시도할 수 있다.
