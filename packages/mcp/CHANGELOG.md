@@ -2,6 +2,29 @@
 
 npm 패키지 자체 버전을 따른다 (루트 CHANGELOG.md는 GitHub Action의 버전 축).
 
+## 0.5.0
+
+실제 페이지를 보지 못했거나 판단하지 못한 것을 통과로 세지 않게 한 릴리스입니다. 같은 페이지라도 0.4.0과 준수율이
+다르게 나올 수 있으니, `score`로 여러 번 재어 견주는 중이라면 한 버전으로 다시 재세요.
+
+HTTP 400 이상으로 응답한 페이지는 검사하지 않고 사유와 함께 검사하지 못한 페이지로 돌려줍니다. 404나 접근 차단
+화면은 짧아서 위반이 거의 없어, 예전에는 높은 준수율이 나왔습니다.
+
+axe가 모범 사례로 분류한 규칙 10개(`scope-attr-valid`, `empty-table-header`, `tabindex`, `accesskeys`, `skip-link`,
+`empty-heading`, `aria-dialog-name`, `aria-text`, `aria-treeitem-name`, `presentation-role-conflict`)를 위반이 아니라
+권고로 셉니다. EUC-KR 문서와 `<template>` 안의 id를 중복으로 잡던 오탐도 고쳤습니다.
+
+`scan_*` 결과에 `needsReview`가 더해졌습니다. 자동으로 위반인지 가리지 못해 사람이 확인해야 하는 규칙 목록이고,
+위반 수와 준수율에는 들어가지 않습니다. 텍스트에서는 「확인 필요」로 나옵니다.
+
+`scan_dir`과 `score_dir`은 폴더에 파일이 많아 일부만 검사했을 때 그 사실을 알립니다. `scan_dir`은 텍스트 맨 앞에
+안내를 두고 `truncated`를 `true`로 돌려줍니다.
+
+`kwcag_checkpoint`의 검사 방법을 다시 썼습니다. 자동 규칙이 없는 9개 항목은 무엇을 어떻게 조작해 확인하고 언제
+통과·실패·예외인지까지 적었고, 영어 설명은 33개 모두 한국어와 같은 내용으로 맞췄습니다.
+
+의존성 `playwright-core`와 `undici`를 보안 수정이 든 판으로 올렸습니다.
+
 ## 0.4.0
 
 영어 사용자도 결과를 영어로만 읽을 수 있게 한 릴리스입니다.
