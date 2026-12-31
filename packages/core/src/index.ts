@@ -10,6 +10,8 @@ export * from "./crawler/urlTemplate";
 export * from "./crawler/stratifiedSample";
 export * from "./crawler/localFetch";
 export * from "./util/locale";
+export * from "./util/htmlTags";
+export * from "./util/bodyText";
 export * from "./crawler/buildSample";
 export * from "./access/checkAccess";
 export * from "./scanner/runAxe";

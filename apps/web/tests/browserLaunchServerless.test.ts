@@ -56,12 +56,22 @@ describe("launchBrowser — 서버리스", () => {
     expect(existsSync(path.join(dir, "chromium"))).toBe(false);
   });
 
-  it("DNS 고정 규칙은 다시 띄울 때도 그대로 넘긴다", async () => {
+  it("프록시 인자는 다시 띄울 때도 그대로 넘긴다", async () => {
     launch.mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce(fakeBrowser());
-    await launchBrowser("MAP example.com 93.184.216.34");
-    for (const [options] of launch.mock.calls) {
-      expect(options.args).toContain("--host-resolver-rules=MAP example.com 93.184.216.34");
-    }
+    await launchBrowser("http://127.0.0.1:4321");
     expect(launch).toHaveBeenCalledTimes(2);
+    for (const [options] of launch.mock.calls) {
+      expect(options.args).toEqual(expect.arrayContaining(["--proxy-server=http://127.0.0.1:4321", "--proxy-bypass-list=<-loopback>"]));
+    }
+  });
+
+  it("서버의 비밀값은 브라우저에 넘기지 않는다", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "secret");
+    vi.stubEnv("LD_LIBRARY_PATH", "/tmp/al2023/lib");
+    launch.mockResolvedValueOnce(fakeBrowser());
+    await launchBrowser();
+    const { env } = launch.mock.calls[0]![0];
+    expect(env).toMatchObject({ LD_LIBRARY_PATH: "/tmp/al2023/lib", TMPDIR: dir });
+    expect(Object.keys(env).filter((k) => /KEY|SECRET|TOKEN|SUPABASE/i.test(k))).toEqual([]);
   });
 });

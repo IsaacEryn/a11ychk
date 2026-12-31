@@ -9,12 +9,16 @@
 import { guardedFetch, SCANNER_USER_AGENT } from "../security/urlGuard";
 import { fetchRobots, isPathAllowed } from "../security/robots";
 import { normalizeUrl } from "../crawler/collectPages";
+import { readBodyText } from "../util/bodyText";
 import type { AccessCheckResult, AccessVerdict } from "../types";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 const BLOCKED_STATUSES = new Set([401, 403, 406, 429, 503]);
+
+/** 봇 방어 화면인지 볼 때 읽는 양의 상한 — sniffChallenge가 보는 앞 20만 자를 덮는다 */
+const CHALLENGE_MAX_BYTES = 800_000;
 
 /** 응답 본문·헤더에서 봇 방어 챌린지 흔적을 감지 */
 export function sniffChallenge(body: string, headers: Headers): string | undefined {
@@ -46,7 +50,7 @@ interface ProbeResult {
 async function probe(url: string, userAgent: string): Promise<ProbeResult> {
   try {
     const res = await guardedFetch(url, { headers: { "user-agent": userAgent } });
-    const body = res.ok || BLOCKED_STATUSES.has(res.status) ? await res.text() : "";
+    const body = res.ok || BLOCKED_STATUSES.has(res.status) ? await readBodyText(res, CHALLENGE_MAX_BYTES) : "";
     return { status: res.status, challengeVendor: sniffChallenge(body, res.headers), failed: false };
   } catch {
     return { failed: true };

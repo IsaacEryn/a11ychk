@@ -14,6 +14,7 @@ import { fetchRobots, isPathAllowed } from "../security/robots";
 import { collectCandidateEntries, normalizeUrl, resolveCanonicalRoot } from "./collectPages";
 import { categorizePage, stratifiedSample } from "./stratifiedSample";
 import { hashString } from "../util/hash";
+import { readStartTags } from "../util/htmlTags";
 import { coreMessage } from "../catalog/diagnostics";
 
 /** 후보 풀 상한 — 반복 콘텐츠 클러스터 크기를 정확히 가늠하기 위해 넉넉히 확보(CPU만 소모). */
@@ -23,7 +24,11 @@ const CANDIDATE_POOL_LIMIT = 5000;
 export function detectTechnologies(html: string): string[] {
   const tech = new Set<string>(["HTML"]);
   const h = html.toLowerCase();
-  if (/<link[^>]+stylesheet|<style[\s>]/.test(h)) tech.add("CSS");
+  const hasStylesheet = () => {
+    for (const { raw } of readStartTags(h, ["link"])) if (raw.includes("stylesheet")) return true;
+    return false;
+  };
+  if (/<style[\s>]/.test(h) || hasStylesheet()) tech.add("CSS");
   if (/<script[\s>]/.test(h)) tech.add("JavaScript");
   if (/\brole\s*=|\baria-[a-z]+\s*=/.test(h)) tech.add("WAI-ARIA");
   if (/<svg[\s>]|\.svg\b/.test(h)) tech.add("SVG");

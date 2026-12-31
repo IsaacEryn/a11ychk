@@ -61,7 +61,7 @@ function err(code: string, status: number): NextResponse {
  * 비로그인 맛보기 검사 — 입력 URL 1페이지만 즉석 검사해 트리밍된 결과를 반환한다.
  * DB에 검사 기록을 만들지 않는다(어뷰즈 카운터만). 방어 순서:
  * 캐시 → Turnstile(서버 검증, fail-closed) → IP 한도(2/일) → 전역 캡(100/일)
- * → robots.txt 존중 → SSRF 가드(공개 URL + DNS 핀 브라우저) → 45s 타임아웃.
+ * → robots.txt 존중 → SSRF 가드(공개 URL + 검사용 프록시) → 45s 타임아웃.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
   // 검사 실행 — 저장 없음(persistPageResult 미호출)
   let browser = null;
   try {
-    browser = await launchGuardedBrowser(url.toString());
+    browser = await launchGuardedBrowser();
     // 요청 언어를 따른다(ko·미지정은 ko-KR) — 맛보기도 정식 검사와 같은 규칙
     const browserLocale = browserLocaleFor(locale);
     const { result: page, signature } = await withTimeout(

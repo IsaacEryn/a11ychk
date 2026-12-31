@@ -1,12 +1,9 @@
 import "server-only";
-import net from "node:net";
-import { lookup } from "node:dns/promises";
 import type { Browser } from "playwright-core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   AXE_VERSION,
   aggregateScan,
-  assertPublicHost,
   assertPublicHttpUrl,
   buildSample,
   categorizePage,
@@ -16,9 +13,10 @@ import {
   fetchRobots,
   getRawSource,
   guardedFetch,
-  isPrivateAddress,
   normalizeReviewRows,
   normalizeUrl,
+  readBodyText,
+  ROOT_HTML_MAX_BYTES,
   runAxeOnPage,
   siteLevelOptions,
   type BrowserLocale,
@@ -36,6 +34,7 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { allPagesFailedMessage, condenseBrowserError } from "@/lib/scan/browserLaunch";
 import { fetchAllRows } from "@/lib/scan/fetchAll";
+import { startGuardProxy } from "@/lib/scan/guardProxy";
 import { filterPagesByRobots } from "@/lib/scan/manualRobots";
 import { crawlerInitFor, scopeBrowserLocale } from "@/lib/scan/scanLocale";
 
@@ -85,52 +84,18 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-/**
- * 서브리소스 요청의 내부망 접근 차단 (SSRF 심층 방어).
- * 리터럴 IP는 즉시 판정하고, 호스트네임은 DNS로 해석해 사설 대역이면 차단한다.
- * (호스트네임이 사설 IP로 해석되는 rebinding·내부 참조를 막는다)
- * 결과는 스캔 컨텍스트별 캐시로 재조회를 줄인다.
- */
-async function isBlockedHost(hostname: string, cache: Map<string, boolean>): Promise<boolean> {
-  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  const cached = cache.get(host);
-  if (cached !== undefined) return cached;
-
-  let blocked: boolean;
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-    blocked = true;
-  } else if (net.isIP(host) !== 0) {
-    blocked = isPrivateAddress(host);
-  } else {
-    try {
-      const addrs = await lookup(host, { all: true, verbatim: true });
-      blocked = addrs.length === 0 || addrs.some((a) => isPrivateAddress(a.address));
-    } catch {
-      blocked = true; // 해석 실패 → 안전하게 차단
-    }
+/** 검사용 프록시(guardProxy)를 띄우고, 그 프록시로만 연결하는 브라우저를 실행한다. 브라우저가 끝나면 프록시도 닫는다. */
+export async function launchGuardedBrowser(): Promise<Browser> {
+  const { launchBrowser } = await import("./browser");
+  const proxy = await startGuardProxy();
+  try {
+    const browser = await launchBrowser(proxy.url);
+    browser.once("disconnected", proxy.close);
+    return browser;
+  } catch (e) {
+    proxy.close();
+    throw e;
   }
-  cache.set(host, blocked);
-  return blocked;
-}
-
-/** 대상 URL을 검증하고, 검증된 공개 IP를 브라우저 DNS 핀 규칙으로 굳혀 실행 */
-export async function launchGuardedBrowser(targetUrl?: string): Promise<Browser> {
-  const { launchBrowser, buildHostResolverRule } = await import("./browser");
-  let rule: string | undefined;
-  if (targetUrl) {
-    try {
-      const url = new URL(targetUrl);
-      const host = url.hostname.replace(/^\[|\]$/g, "");
-      // 리터럴 IP는 rebinding 대상이 아니므로 규칙 불필요
-      if (net.isIP(host) === 0) {
-        const vetted = await assertPublicHost(url);
-        if (vetted[0]) rule = buildHostResolverRule(host, vetted[0].address);
-      }
-    } catch {
-      // 검증 실패는 이후 assertPublicHttpUrl에서 처리 — 여기선 규칙 없이 진행
-    }
-  }
-  return launchBrowser(rule);
 }
 
 /** 브라우저를 확실히 폐기 (크래시 상태여도 예외 없이) */
@@ -154,8 +119,8 @@ interface SinglePageOutcome {
  * (core browserLocaleFor), 옛 검사·언어를 모르는 호출은 ko-KR이다. 호출자가 반드시 정해 넘기게 필수로 둔다.
  */
 export async function scanSinglePage(browser: Browser, url: string, locale: BrowserLocale): Promise<SinglePageOutcome> {
-  // 이 함수는 core scanUrls(Action·MCP)와 페이지를 여는 방식이 다르다: 서브리소스 SSRF 차단
-  // route 훅, 이미지·미디어 차단, load 대기 상한 8초 + 웹폰트 대기 3초, settle 없음. 정적인
+  // 이 함수는 core scanUrls(Action·MCP)와 페이지를 여는 방식이 다르다: 검사용 프록시(guardProxy),
+  // 이미지·미디어 차단, load 대기 상한 8초 + 웹폰트 대기 3초, settle 없음. 정적인
   // 페이지에서는 결과가 같았고, iframe이 늦게 붙는 동적 페이지에서만 iframe 관련 규칙이 갈릴 수 있다.
   //
   // reducedMotion을 켜지 않는 점은 scanUrls와 같다. 감속 화면이 아니라 대부분의 사용자가 보는
@@ -168,22 +133,14 @@ export async function scanSinglePage(browser: Browser, url: string, locale: Brow
     locale,
     userAgent: "Mozilla/5.0 (compatible; a11ychk-bot/0.1; +https://a11ychk.com/bot)",
   });
-  const hostCache = new Map<string, boolean>();
   try {
     const page = await context.newPage();
     await page.route("**/*", async (route) => {
-      const req = route.request();
       // 메모리 절약: axe는 DOM·CSS 기반이므로 무거운 리소스(이미지·미디어)는
       // 내려받지 않는다. 웹폰트는 허용 — 폴백 폰트로 측정하면 글자 크기·두께가
       // 달라져 명도 대비의 대형 텍스트 임계(3:1 vs 4.5:1) 판정이 왜곡된다.
-      const type = req.resourceType();
+      const type = route.request().resourceType();
       if (type === "image" || type === "media") return route.abort();
-      // 서브리소스의 내부망 접근 차단 (SSRF 심층 방어 — 호스트네임 해석 포함)
-      try {
-        if (await isBlockedHost(new URL(req.url()).hostname, hostCache)) return route.abort();
-      } catch {
-        return route.abort();
-      }
       return route.continue();
     });
     const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_LOAD_TIMEOUT_MS });
@@ -205,14 +162,14 @@ export async function scanSinglePage(browser: Browser, url: string, locale: Brow
 }
 
 /**
- * 브라우저를 새로 띄워 한 페이지만 검사하고 닫는다. 주소 검증·IP 핀·시간 제한을 함께 건다.
+ * 브라우저를 새로 띄워 한 페이지만 검사하고 닫는다. 주소 검증과 시간 제한을 함께 건다.
  *
- * 한 브라우저에 두 페이지를 함께 열면 안 된다. 서버리스 크로미엄은 --single-process로 떠서 모든 페이지가
- * 프로세스 하나를 나눠 쓰고, 두 컨텍스트를 동시에 돌리면 멈추거나 끊긴다(tests-chromium에서 확인).
+ * 한 브라우저에 두 페이지를 함께 열면 안 된다. 서버리스 크로미엄 138은 모든 페이지가 프로세스 하나를 나눠 써서,
+ * 두 컨텍스트를 동시에 돌리면 멈추거나 끊겼다. 페이지마다 따로 띄우면 한 페이지가 죽어도 다른 페이지가 남는다.
  */
 export async function scanPageInOwnBrowser(url: string, locale: BrowserLocale): Promise<SinglePageOutcome> {
   await assertPublicHttpUrl(url);
-  const browser = await launchGuardedBrowser(url);
+  const browser = await launchGuardedBrowser();
   try {
     // 페이지별 하드 타임아웃 — 한 페이지가 예산을 통째로 삼키지 않게 캡
     return await withTimeout(
@@ -359,7 +316,7 @@ export async function buildScanSample(
     let technologies = ["HTML"];
     try {
       const res = await guardedFetch(rootUrl, crawlerInitFor(locale));
-      if (res.ok) technologies = detectTechnologies((await res.text()).slice(0, 3_000_000));
+      if (res.ok) technologies = detectTechnologies(await readBodyText(res, ROOT_HTML_MAX_BYTES));
     } catch {
       // 기술 감지 실패해도 검사는 진행
     }
