@@ -32,7 +32,15 @@ export function ExportMenu({ scanId, locale }: { scanId: string; locale: string 
     };
   }, [open]);
 
+  // 영어 메뉴는 WCAG 매트릭스 CSV를 맨 앞에 둔다(영어 독자는 WCAG 2.2만으로 읽는다). 한국어 메뉴는
+  // 예전과 같은 항목·순서 — 한국어 사용자는 ?type=wcag 주소로 받을 수 있다.
+  const wcagCsv = {
+    href: `/api/scans/${scanId}/csv?type=wcag&lang=${locale}`,
+    label: t("export.csvWcag"),
+    desc: t("export.descCsvWcag"),
+  };
   const items = [
+    ...(locale === "en" ? [wcagCsv] : []),
     { href: `/api/scans/${scanId}/csv?type=findings&lang=${locale}`, label: t("export.csvFindings"), desc: t("export.descCsvFindings") },
     { href: `/api/scans/${scanId}/csv?type=kwcag&lang=${locale}`, label: t("export.csvKwcag"), desc: t("export.descCsvKwcag") },
     { href: `/api/scans/${scanId}/ai-fix?lang=${locale}`, label: t("downloadAiFix"), desc: t("export.descAiFix") },

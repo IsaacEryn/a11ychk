@@ -21,9 +21,21 @@
   --color-warn-tint: #f7efd8;
   --color-pass: #0b5d54;
 
-  /* Hahmlet은 next/font 자체 호스팅 — 해시된 패밀리명이 --font-hahmlet 변수로 주입된다 */
-  --font-display: var(--font-hahmlet, "Hahmlet"), "Pretendard Variable", serif;
+  /* Hahmlet은 패키지 CSS(@fontsource/hahmlet)로 자체 서빙 — LocaleDocument.tsx에서 굵기 500·700·800을 싣는다.
+     "Hahmlet Fallback"은 글꼴이 오기 전 줄 높이와 폭을 맞추는 대체 글꼴이다(아래 @font-face). */
+  --font-display: "Hahmlet", "Hahmlet Fallback", "Pretendard Variable", serif;
   --font-body: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+}
+
+/* Hahmlet이 실리기 전에 보이는 대체 글꼴. next/font가 만들어 주던 값을 그대로 옮겼다 —
+   글꼴이 바뀌는 순간 제목의 줄 높이와 폭이 튀지 않게 한다(레이아웃 이동 방지). */
+@font-face {
+  font-family: "Hahmlet Fallback";
+  src: local("Times New Roman");
+  ascent-override: 94.82%;
+  descent-override: 23.54%;
+  line-gap-override: 0%;
+  size-adjust: 122.34%;
 }
 
 :root {
@@ -212,6 +224,15 @@ a[data-btn] {
   color: #1c2422;
 }
 
+/* ── 로그인 상태별 표시 ──
+   레이아웃이 정적이라 HTML에 로그인·비로그인 화면이 함께 들어 있다. <html data-auth>는 첫 페인트 전에
+   boot 스크립트가, 이후에는 AuthSync가 정한다(lib/authHint.ts). 값이 없으면(스크립트 미실행) 비로그인 쪽이
+   보인다. display:none이라 숨은 쪽은 접근성 트리·탭 순서에서도 빠진다. */
+:root[data-auth="in"] .auth-out,
+:root:not([data-auth="in"]) .auth-in {
+  display: none !important;
+}
+
 /* ── 스킵 링크 ── */
 .skip-link {
   position: absolute;
@@ -237,6 +258,19 @@ a[data-btn] {
 /* 형광펜 하이라이트 (검사 마커 모티프) */
 .marker {
   background: linear-gradient(transparent 55%, var(--color-mark) 55%, var(--color-mark) 92%, transparent 92%);
+}
+/* 본문이 밝은 테마(다크·고대비): 띠 대신 칸 전체를 채우고 글자는 mark 위 글자색으로 둔다.
+   띠만 깔면 밝은 글자 아랫부분이 띠와 겹쳐 그 부분의 대비가 다크 2.88:1, 고대비 1.27:1로 떨어진다. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .marker {
+    background: var(--color-mark);
+    color: var(--color-ink-on-mark);
+  }
+}
+:root[data-theme="dark"] .marker,
+:root[data-theme="contrast"] .marker {
+  background: var(--color-mark);
+  color: var(--color-ink-on-mark);
 }
 
 /* 점검 문서 카드 — 오프셋 그림자 (스탬프 느낌) */

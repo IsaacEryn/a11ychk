@@ -1,16 +1,28 @@
 import { getTranslations } from "next-intl/server";
-import type { EvaluationScope, ScanSummary } from "@a11ychk/core/catalog";
+import {
+  DEFAULT_BROWSER_LOCALE,
+  localizeBaseline,
+  localizeSampleSummaryMethod,
+  type EvaluationScope,
+  type ScanSummary,
+} from "@a11ychk/core/catalog";
+import { scopeBrowserLocale } from "@/lib/scan/scanLocale";
 
 /** WCAG-EM 2.0 Step 1·2·3: 평가 범위 + 표본 */
 export async function ScopeSection({
   scope,
   sample,
+  locale,
 }: {
   scope: EvaluationScope | null;
   sample: ScanSummary["sample"];
+  locale: string;
 }) {
   if (!scope && !sample) return null;
   const t = await getTranslations("report");
+  // 검사 브라우저 언어(WCAG-EM 평가 환경 기록) — 기본값(ko-KR)이 아닐 때만 보인다.
+  // 한국어 검사와 옛 검사는 저장값이 없어 줄이 없고, 화면은 예전과 같다.
+  const browserLocale = scopeBrowserLocale(scope);
   return (
     <section aria-labelledby="scope-heading" className="print-avoid-break mt-8 grid gap-5 md:grid-cols-2">
       {scope && (
@@ -26,9 +38,15 @@ export async function ScopeSection({
             <div>
               <dt className="font-bold">{t("em.baseline")}</dt>
               <dd className="mt-1 text-[var(--color-ink-soft)]">
-                {scope.accessibilitySupportBaseline.join(" · ")}
+                {localizeBaseline(scope.accessibilitySupportBaseline, locale).join(" · ")}
               </dd>
             </div>
+            {browserLocale !== DEFAULT_BROWSER_LOCALE && (
+              <div className="flex gap-2">
+                <dt className="shrink-0 font-bold">{t("em.browserLocale")}</dt>
+                <dd>{browserLocale}</dd>
+              </div>
+            )}
             {scope.notes && (
               <div>
                 <dt className="font-bold">{t("em.notes")}</dt>
@@ -55,7 +73,7 @@ export async function ScopeSection({
             </div>
             <div>
               <dt className="font-bold">{t("em.method")}</dt>
-              <dd className="mt-1 text-[var(--color-ink-soft)]">{sample.method}</dd>
+              <dd className="mt-1 text-[var(--color-ink-soft)]">{localizeSampleSummaryMethod(sample, locale)}</dd>
             </div>
             {sample.repeatingClusters && sample.repeatingClusters.length > 0 && (
               <div>

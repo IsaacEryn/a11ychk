@@ -20,7 +20,8 @@ import { automatedComplianceRate, type ScanSummary } from "@a11ychk/core/catalog
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "mypage" });
-  return { title: t("title") };
+  // robots.txt로도 막지만, 막히기 전에 알려진 주소가 색인되지 않게 페이지에서도 거부한다
+  return { title: t("title"), robots: { index: false } };
 }
 
 export default async function MyPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -215,6 +216,19 @@ export default async function MyPage({ params }: { params: Promise<{ locale: str
           </dl>
         </section>
       </div>
+
+      {/* 외부 연동 키 — 관리 화면은 /mypage/integrations */}
+      <section aria-labelledby="integrations-heading" className="doc-card mt-6 p-6">
+        <h2 id="integrations-heading" className="font-display text-xl font-bold">
+          {t("integrations.title")}
+        </h2>
+        <p className="mt-2 text-sm text-[var(--color-ink-soft)]">{t("integrations.cardBody")}</p>
+        <p className="mt-3 text-sm">
+          <Link href="/mypage/integrations" className="font-semibold text-[var(--color-seal)] underline underline-offset-2">
+            {t("integrations.manageLink")}
+          </Link>
+        </p>
+      </section>
 
       {/* 등급 올리기 — 미션 진행 + 초대 (프로 등급 미만에게만 노출) */}
       {showMissions && (

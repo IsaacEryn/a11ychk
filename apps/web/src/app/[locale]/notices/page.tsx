@@ -1,22 +1,26 @@
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { connection } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAnnouncements } from "@/lib/appSettings";
-import { localeAlternates } from "@/lib/seo/alternates";
+import { publicMetadata } from "@/lib/seo/pageMetadata";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "notices" });
-  return {
-    alternates: localeAlternates(locale, "/notices"),
+  return publicMetadata({
+    locale,
+    path: "/notices",
     title: t("title"),
     description: t("metaDescription"),
-  };
+  });
 }
 
 /** 서비스 공지 — 약관의 "서비스 내 공지" 조항을 구현하는 공식 채널 (전체 이력 표시) */
 export default async function NoticesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // 요청마다 렌더한다 — 공지는 관리자가 올리는 즉시 보여야 하고, 정적으로 만들면 빌드 시점 목록에 머문다.
+  await connection();
   const t = await getTranslations("notices");
   const format = await getFormatter();
   const lang = locale === "en" ? "en" : "ko";

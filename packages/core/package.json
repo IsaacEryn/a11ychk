@@ -17,12 +17,12 @@
   "dependencies": {
     "axe-core": "^4.10.3",
     "parse5": "^8.0.1",
-    "undici": "^8.7.0"
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@types/node": "^22",
     "jsdom": "^29.1.1",
-    "playwright-core": "^1.53.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^5",
     "vitest": "^3.2.4"
   },

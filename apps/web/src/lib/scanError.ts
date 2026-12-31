@@ -7,12 +7,22 @@ export type ScanErrorReason =
   | "timeout"
   | "unreachable"
   | "blocked"
+  | "refused"
+  | "httpError"
   | "temporary"
   | "engine"
   | "unknown";
 
+/** 검사 서버의 브라우저가 뜨지 않은 실패의 머리말 — 만드는 쪽은 lib/scan/browserLaunch.ts */
+export const BROWSER_LAUNCH_FAILED = "검사 서버의 브라우저를 실행하지 못했습니다";
+
 export function classifyScanError(raw: string | null | undefined): ScanErrorReason {
   if (!raw) return "unknown";
+  // 뒤에 붙는 원문에 timeout·net:: 같은 말이 있어도 대상 사이트 탓이 아니므로 가장 먼저 가린다
+  if (raw.startsWith(BROWSER_LAUNCH_FAILED)) return "temporary";
+  // 사이트가 돌려준 오류 응답 (core HttpStatusError) — 접근을 막은 것과 페이지가 없거나 고장 난 것을 가른다
+  const status = /\(HTTP (\d{3})\)/.exec(raw)?.[1];
+  if (status) return ["401", "403", "406", "429", "503"].includes(status) ? "refused" : "httpError";
   const e = raw.toLowerCase();
 
   if (e.includes("timeout") || e.includes("timed out")) return "timeout";

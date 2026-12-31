@@ -1,14 +1,16 @@
 // 검사 실행(axe + 커스텀 검사) + 결과 세션 캐시 갱신
 import {
   AXE_RUN_TAGS,
+  MEDIA_EMBED_HOSTS,
   THIRD_PARTY_AD_EXCLUDE,
-  aggregateScan,
   automatedComplianceRate,
+  collectPageSignature,
   customFindingsFromSignals,
   mergePageSignals,
   normalizeAxeResults,
   type AxeRunResults,
   type PageCheckSignals,
+  type PageSignature,
 } from "@a11ychk/core/catalog";
 import { setCachedScan } from "../scan-cache";
 import { deriveIncompleteFindings } from "../incomplete";
@@ -18,7 +20,7 @@ import { isEnglish, msg } from "../i18n";
 import * as log from "../log";
 // axe 공식 한국어 로케일 — UI가 한국어일 때 진단 메시지를 한국어로
 import axeKoLocale from "axe-core/locales/ko.json";
-import { $, AXE_VERSION, SITE_ORIGIN, getActiveTab, state, withTimeout } from "./state";
+import { $, SITE_ORIGIN, getActiveTab, state, summarizePage, withTimeout } from "./state";
 import { ANON_WEEKLY_LIMIT, bumpAnonUsage, clearSession, getAnonUsage, getSession, renderAccount, setUsageNote } from "./session";
 import { renderResult } from "./render";
 
@@ -35,6 +37,7 @@ export async function scan() {
     err.className = "err";
     err.textContent = msg("errUnscannable");
     target.appendChild(err);
+    announce(err.textContent);
     return;
   }
   state.currentTabId = tab.id;
@@ -87,7 +90,7 @@ export async function scan() {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, allFrames: true },
       world: "MAIN",
-      files: ["vendor/axe.min.js"],
+      files: ["vendor/axe.js"],
     });
     if (!isEnglish()) {
       await chrome.scripting.executeScript({
@@ -139,7 +142,24 @@ export async function scan() {
       log.warn("custom checks failed; proceeding with axe results only", e);
     }
 
-    const summary = aggregateScan([page], AXE_VERSION);
+    // 4) 페이지 시그니처 — 웹·티저처럼 상위 문서에서만 수집한다. 동영상 임베드도 하위 프레임 안을 보지 않고
+    //    상위 문서의 iframe 속성(호스트·allow)으로 판정해 웹과 같은 답을 낸다(MEDIA_EMBED_HOSTS 주석 참고).
+    //    미디어가 없으면 1.2.1~1.2.5를 '해당 없음'으로 세는 근거라, 수집에 실패하면 판단을 보류(null)한다.
+    let signature: PageSignature | null = null;
+    try {
+      const [sigResult] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: collectPageSignature,
+        args: [MEDIA_EMBED_HOSTS],
+      });
+      const collected = sigResult?.result as Omit<PageSignature, "url"> | undefined;
+      if (collected) signature = { url: tab.url, ...collected };
+    } catch (e) {
+      log.warn("page signature failed; media not-applicable criteria withheld", e);
+    }
+
+    state.lastSignature = signature;
+    const summary = summarizePage(page, signature);
     renderResult(page, summary, tab.url);
     updateScanCache();
     // 완료 요약은 단일 라이브 리전으로 1회 고지 (결과 섹션 전체 낭독 방지)
@@ -165,6 +185,7 @@ export async function scan() {
     const needsActivation = /access|permission|cannot be scripted|host permission/i.test(em);
     err.textContent = needsActivation ? msg("errNeedActivation") : msg("errScanFailed", [em]);
     target.appendChild(err);
+    announce(err.textContent);
   } finally {
     $("scanStatus").hidden = true;
     scanBtn.disabled = false;
@@ -177,6 +198,7 @@ export function updateScanCache() {
   if (!state.lastPage) return;
   void setCachedScan(state.lastPage.url, {
     page: state.lastPage,
+    signature: state.lastSignature,
     incomplete: state.lastIncomplete,
     decisions: state.incompleteDecisions,
     scannedAt: state.lastScannedAt,

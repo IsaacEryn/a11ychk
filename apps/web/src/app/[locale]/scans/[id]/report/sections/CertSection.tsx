@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { KWCAG_BY_SLUG, kwcagLabel } from "@a11ychk/core/catalog";
 import type { CertReadiness } from "../certReadiness";
 
-/** 인증 준비 요약 — 전문가 심사 합격선(평균 95%) 근사 (KWCAG 인증 기준 귀속) */
+/** 인증 준비 요약 — 평가 항목의 페이지 준수율 평균·구간과 95% 미만 항목 (KWCAG 인증 기준 귀속) */
 export async function CertSection({ locale, cert }: { locale: string; cert: CertReadiness }) {
   if (cert.averageRate == null) return null;
   const t = await getTranslations("report");
@@ -16,12 +16,12 @@ export async function CertSection({ locale, cert }: { locale: string; cert: Cert
           className={`rounded-full border-[1.5px] px-3 py-1 text-sm font-bold ${
             cert.band === "pass"
               ? "border-[var(--color-seal)] bg-[var(--color-seal-tint)] text-[var(--color-pass)]"
-              : cert.band === "second"
+              : cert.band !== "below"
                 ? "border-[var(--color-line)] bg-[var(--color-warn-tint)] text-[var(--color-ink)]"
                 : "border-[var(--color-crit)] bg-[var(--color-crit-tint)] text-[var(--color-crit)]"
           }`}
         >
-          {t(`cert.band.${cert.band}`)}
+          {t(`cert.band.${cert.band}`, { count: cert.unevaluatedCount })}
         </span>
       </div>
       <div className="mt-3 flex items-end gap-3">

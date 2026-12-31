@@ -1,18 +1,20 @@
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { connection } from "next/server";
 import { unstable_cache } from "next/cache";
 import { Link } from "@/i18n/navigation";
 import { collectListedSites } from "@/lib/directory";
-import { localeAlternates } from "@/lib/seo/alternates";
+import { publicMetadata } from "@/lib/seo/pageMetadata";
 import { JsonLd } from "@/components/JsonLd";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "directory" });
-  return {
-    alternates: localeAlternates(locale, "/directory"),
+  return publicMetadata({
+    locale,
+    path: "/directory",
     title: t("title"),
     description: t("desc"),
-  };
+  });
 }
 
 /** 공개 등재 사이트 목록 — 60초 캐시 (등재·검사 변경이 곧 반영되도록 짧게, opt-in 도메인만) */
@@ -27,6 +29,9 @@ const GRADE_STYLE: Record<string, string> = {
 export default async function DirectoryPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // 요청마다 렌더한다 — DB를 읽어 ISR이 되면 런타임에 다시 만든 HTML에 CSP 해시가 없다(lib/security/cspPolicy.mjs).
+  // 목록 조회는 위 unstable_cache가 60초 단위로 캐시한다.
+  await connection();
   const t = await getTranslations("directory");
   const format = await getFormatter();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.a11ychk.com";

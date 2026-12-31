@@ -41,7 +41,7 @@ jobs:
           fail-on: serious
 
       # 준수율은 잡 요약에도 남지만, 워크플로 목록에서 바로 보이도록 한 줄 더 남긴다
-      - name: Report compliance rate
+      - name: Report automated pass rate
         if: always()
         env:
           RATE: ${{ steps.scan.outputs.compliance-rate }}

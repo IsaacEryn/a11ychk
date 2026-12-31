@@ -32,7 +32,7 @@ const MESSAGES = {
   },
   rescanFailed: { ko: "페이지 재검사에 실패했습니다.", en: "Failed to re-scan the page." },
   rateLimited: {
-    ko: "진단 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+    ko: "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
     en: "Too many requests. Please try again later.",
   },
   checkFailed: {
@@ -49,6 +49,10 @@ const MESSAGES = {
   extQuotaExceeded: {
     ko: "오늘의 확장 검사 한도({limit}회)를 모두 사용했습니다.",
     en: "You've used all {limit} extension scans for today.",
+  },
+  extReportRunning: {
+    ko: "선택한 보고서는 아직 검사 중입니다. 검사가 끝난 뒤 저장해 주세요.",
+    en: "The selected report is still being scanned. Please save after it finishes.",
   },
   extReportNotFound: { ko: "선택한 보고서를 찾을 수 없습니다.", en: "Selected report not found." },
   // ── 검사 생성(api/scans) — SSRF 가드(UrlGuardError.code → url_*)·표본 검증 ──
@@ -76,13 +80,75 @@ const MESSAGES = {
     en: "A page is on a different domain or invalid: {url}",
   },
   pagesEmpty: { ko: "검사할 페이지를 1개 이상 입력해 주세요.", en: "Enter at least one page to scan." },
+  // ── 검사 생성 정책(createScanForUser의 code) — 연동 API(/api/v1)가 로케일 번역에 쓴다 ──
+  blocked: { ko: "검사를 실행할 수 없는 계정입니다.", en: "This account cannot run scans." },
+  quota_daily: {
+    ko: "일간 검사 한도({limit}회)를 모두 사용했습니다.",
+    en: "You have used all of your daily scan quota ({limit}).",
+  },
+  quota_weekly: {
+    ko: "주간 검사 한도({limit}회)를 모두 사용했습니다.",
+    en: "You have used all of your weekly scan quota ({limit}).",
+  },
+  quota_monthly: {
+    ko: "월간 검사 한도({limit}회)를 모두 사용했습니다.",
+    en: "You have used all of your monthly scan quota ({limit}).",
+  },
+  concurrent: {
+    ko: "이미 진행 중인 검사가 있습니다. 완료 후 다시 시도해 주세요.",
+    en: "A scan is already in progress. Please try again after it finishes.",
+  },
+  manualOverLimit: {
+    ko: "직접 입력한 페이지가 {count}개인데, 이 도메인의 검사 한도는 {limit}페이지입니다.",
+    en: "You entered {count} pages, but this domain's limit is {limit} pages.",
+  },
+  manualOverLimitVerify: {
+    ko: "직접 입력한 페이지가 {count}개인데, 이 도메인의 검사 한도는 {limit}페이지입니다. 도메인 소유를 확인하면 더 많은 페이지를 검사할 수 있습니다.",
+    en: "You entered {count} pages, but this domain's limit is {limit} pages. Verify domain ownership to scan more pages.",
+  },
+  createFailed: {
+    ko: "검사 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    en: "Failed to create the scan. Please try again shortly.",
+  },
+  // ── 연동 키(/api/v1) ──
+  keyMissing: {
+    ko: "연동 키가 필요합니다. Authorization: Bearer a11y_... 헤더로 보내 주세요.",
+    en: "An integration key is required. Send it as Authorization: Bearer a11y_...",
+  },
+  keyInvalid: { ko: "연동 키가 올바르지 않습니다.", en: "The integration key is invalid." },
+  keyRevoked: { ko: "폐기된 연동 키입니다.", en: "The integration key has been revoked." },
+  serverError: {
+    ko: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    en: "Something went wrong. Please try again shortly.",
+  },
 } as const;
+
+/** 문자열 code가 사전에 있는지 — createScanForUser처럼 code를 string으로 돌려주는 쪽을 번역할 때 */
+export function isApiErrorCode(code: string): code is ApiErrorCode {
+  return Object.prototype.hasOwnProperty.call(MESSAGES, code);
+}
 
 /** 요청 로케일 해석 — ?lang= 명시가 우선(기존 csv/pdf/ai-fix 관례), 없으면 Accept-Language. negotiateLocale과 같은 규칙 */
 export const resolveApiLocale: (req: Request) => ApiLocale = negotiateLocale;
 
 function fill(template: string, params: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
+}
+
+/**
+ * 코드 없이 한국어 문구만 돌려주던 경로(createScanForUser 결과·UrlGuardError)의 error 문구를 요청 언어로.
+ * 한국어(그 밖의 로케일 포함)는 넘겨받은 문구를 그대로 쓰므로 기존 출력이 달라지지 않는다.
+ * 영어는 code가 사전에 있으면 영어 문구, 없으면 serverError — 영어 응답에 한국어를 싣지 않는다.
+ */
+export function localizedErrorMessage(
+  locale: ApiLocale,
+  code: string,
+  koMessage: string,
+  params?: Record<string, string | number>,
+): string {
+  if (locale !== "en") return koMessage;
+  const template = MESSAGES[isApiErrorCode(code) ? code : "serverError"].en;
+  return params ? fill(template, params) : template;
 }
 
 /** 코드 기반 에러 응답 — error는 로케일 번역, code/params는 클라이언트 번역용 */

@@ -4,7 +4,9 @@ import { requireAdmin } from "@/lib/adminGuard";
 import { adminBase } from "@/lib/adminSlug";
 import { UUID_RE } from "@/lib/billing/checkout";
 import { isMissingTable } from "@/lib/billing/dbErrors";
+import { billingMode, rowLivemode } from "@/lib/billing/config";
 import { httpUrl } from "@/lib/billing/httpUrl";
+import { isRenewalOverdue } from "@/lib/billing/period";
 import { amountInMajorUnits } from "@/lib/billing/price";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminLink } from "../../AdminLink";
@@ -12,6 +14,8 @@ import { TABLE, TH, TR, TR_HEAD } from "../../tableStyles";
 import { ContractEditForm } from "../ContractEditForm";
 import { ContractEndDateForm } from "../ContractEndDateForm";
 import { ContractEndForm } from "../ContractEndForm";
+import { OverdueForm } from "../OverdueForm";
+import { TossRefundForm } from "../TossRefundForm";
 import { displayStatus } from "../subscriptionStatus";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -49,7 +53,9 @@ interface ContractRow {
 
 /**
  * 구독 상세 — 요약 정보와, 기관 계약(manual)이면 상세 수정·종료일 변경·즉시 종료 폼.
- * 카드·해외 결제 구독은 결제 내역 표를 읽기 전용으로 보여 준다(환불은 토스 상점관리자에서, 해외 결제는 Polar 대시보드에서).
+ * 카드·해외 결제 구독은 결제 내역 표를 보여 준다(환불은 토스 상점관리자에서, 해외 결제는 Polar 대시보드에서). 카드 구독은 토스에서 한
+ * 환불을 읽어 오는 버튼과, 크론이 청구하지 않고 남긴 구독(48시간 넘게 밀린 갱신·차단된 계정)의 처리 폼이 있다. 둘 다 이 배포 모드의
+ * 구독에만 보인다.
  * 해외 결제(MoR) 구독은 Polar 구독·고객 id와 마지막으로 반영한 Polar 변경 시각을 보인다. 즉시 종료 같은 관리자 동작은 두지 않는다 —
  * 우리 행만 끝내면 Polar는 계속 청구하고, 끝낸 사유(admin)가 일시정지 표지를 겸해 다음 동기화가 되살린다. 해지·환불은 Polar
  * 대시보드에서 하고, 그 결과는 웹훅·크론 대사가 반영한다. 금액은 행의 통화 단위(USD는 cent)를 바꿔 보인다.
@@ -82,7 +88,7 @@ export default async function AdminBillingDetailPage({
   const userId = sub.user_id as string | null;
   const [profileRes, authRes] = userId
     ? await Promise.all([
-        admin.from("profiles").select("nickname").eq("id", userId).maybeSingle(),
+        admin.from("profiles").select("nickname, blocked").eq("id", userId).maybeSingle(),
         admin.auth.admin.getUserById(userId).catch(() => ({ data: null })),
       ])
     : [null, null];
@@ -99,6 +105,21 @@ export default async function AdminBillingDetailPage({
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
   const isManual = sub.provider === "manual";
   const isMor = sub.provider === "mor";
+  // 이 배포가 다루는 카드 구독 — 토스 키가 그 모드의 것뿐이다
+  const actionableToss = sub.provider === "toss" && sub.livemode === rowLivemode(billingMode());
+  const isLive = sub.status === "active" || sub.status === "past_due";
+  const heldReason = !actionableToss
+    ? null
+    : isRenewalOverdue({
+          provider: sub.provider as string,
+          status: sub.status as string,
+          cancel_at_period_end: sub.cancel_at_period_end as boolean,
+          current_period_end: periodEnd,
+        })
+      ? ("overdue" as const)
+      : isLive && profileRes?.data?.blocked === true
+        ? ("blocked" as const)
+        : null;
   const endedReason = sub.ended_reason as string | null;
   /** 행의 통화 단위(KRW는 원, USD는 cent)를 화면 단위로 바꿔 서식을 입힌다 */
   const moneyOf = (n: number, currency: string | null) => {
@@ -195,7 +216,7 @@ export default async function AdminBillingDetailPage({
       {/* 항상 마운트된 상태 안내 — 종료가 성공하면 refresh로 종료 폼이 사라져 폼 안의 성공 메시지가 읽히기 전에 없어진다.
           관리자 종료(ended_reason=admin)만 알린다: 결제 실패·환불 등으로 끝난 구독에 "계약을 종료했습니다"를 읽히지 않으려는 것 */}
       <p role="status" className="sr-only">
-        {sub.status === "ended" && sub.ended_reason === "admin" ? t("billing.contract.ended") : ""}
+        {isManual && sub.status === "ended" && sub.ended_reason === "admin" ? t("billing.contract.ended") : ""}
       </p>
 
       {isManual ? (
@@ -223,6 +244,8 @@ export default async function AdminBillingDetailPage({
           <p className="mt-6 border-[1.5px] border-dashed border-[var(--color-line)] p-4 text-sm text-[var(--color-ink-soft)]">
             {isMor ? t("billing.detail.morNote") : t("billing.detail.nonManual")}
           </p>
+
+          {actionableToss && <OverdueForm subscriptionId={sub.id as string} reason={heldReason} />}
 
           <section aria-labelledby="admin-billing-payments-heading" className="mt-6">
             <h3 id="admin-billing-payments-heading" className="font-display text-lg font-bold">
@@ -296,7 +319,10 @@ export default async function AdminBillingDetailPage({
                 </table>
               </div>
             )}
-            <p className="mt-3 text-xs text-[var(--color-ink-faint)]">{isMor ? t("billing.payments.refundNoteMor") : t("billing.payments.refundNote")}</p>
+            <p id="admin-billing-refund-note" className="mt-3 text-xs text-[var(--color-ink-faint)]">
+              {isMor ? t("billing.payments.refundNoteMor") : t("billing.payments.refundNote")}
+            </p>
+            {actionableToss && <TossRefundForm subscriptionId={sub.id as string} describedBy="admin-billing-refund-note" />}
           </section>
         </>
       )}

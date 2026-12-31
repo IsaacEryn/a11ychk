@@ -27,7 +27,8 @@ import { deriveDashboard, loadItemChanges, type TrendRow } from "./loadDashboard
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "dashboard" });
-  return { title: t("title") };
+  // robots.txt로도 막지만, 막히기 전에 알려진 주소가 색인되지 않게 페이지에서도 거부한다
+  return { title: t("title"), robots: { index: false } };
 }
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -319,7 +320,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                         <input type="hidden" name="enabled" value={String(d.notify !== false)} />
                         <button
                           type="submit"
-                          aria-pressed={d.notify !== false}
                           className="rounded border-[1.5px] border-[var(--color-line)] px-3 py-1.5 text-sm font-semibold text-[var(--color-ink-soft)] hover:border-[var(--color-seal)] hover:text-[var(--color-seal)]"
                         >
                           {d.notify !== false ? t("domains.notifyDisable") : t("domains.notifyEnable")}

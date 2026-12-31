@@ -13,7 +13,7 @@ import { highlightInPage } from "../injected";
 import { announce } from "../ui";
 import { isEnglish, msg, pick } from "../i18n";
 import * as log from "../log";
-import { $, AXE_VERSION, state, type PageResult } from "./state";
+import { $, state, summarizePage, type PageResult } from "./state";
 import { getSession } from "./session";
 import { updateScanCache } from "./scan";
 import { populateSaveTargets } from "./save";
@@ -308,13 +308,28 @@ function renderIncompleteSection() {
   }
 }
 
+/** 결정한 항목이 목록에서 빠지며 초점도 사라지므로 그 순서를 이어받은 항목으로, 남은 항목이 없으면 결과 제목으로 옮긴다 */
+function focusIncomplete(index: number) {
+  const items = $("incompleteList").querySelectorAll<HTMLElement>(":scope > li");
+  const next = items[Math.min(Math.max(index, 0), items.length - 1)]?.querySelector<HTMLElement>(".inc-actions button");
+  if (next) {
+    next.focus();
+    return;
+  }
+  const heading = $("violationsHeading");
+  heading.tabIndex = -1;
+  heading.focus();
+}
+
 /** 확인 필요 항목 심사 결정 반영 — 점수 재계산 + 재렌더(같은 URL이라 필터 유지) */
 async function decideIncomplete(ruleId: string, decision: IncompleteDecision) {
   if (!state.lastPage) return;
+  const index = state.lastPage.incomplete.indexOf(ruleId);
   applyIncompleteDecision(state.lastPage, state.lastIncomplete, ruleId, decision);
   state.incompleteDecisions[ruleId] = decision;
-  const summary = aggregateScan([state.lastPage], AXE_VERSION);
+  const summary = summarizePage(state.lastPage, state.lastSignature);
   renderResult(state.lastPage, summary, state.lastPage.url);
   updateScanCache();
+  focusIncomplete(index);
   announce(msg(decision === "failed" ? "srIncompleteFail" : "srIncompletePass"));
 }

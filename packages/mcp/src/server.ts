@@ -1,6 +1,7 @@
 /**
  * A11y Check MCP 서버 (stdio) — AI 코딩 도구가 접근성 검사·한국어 가이드를
- * 직접 호출하는 진입점. `npx @a11ychk/mcp`로 실행된다.
+ * 직접 호출하는 진입점. `npx @a11ychk/mcp`로 실행된다. 실행 파일은 cli.ts이고,
+ * cli.ts가 Node.js 버전을 확인한 뒤 이 파일을 불러온다.
  *
  * stdout은 JSON-RPC 채널이다. 어떤 경로로든 stdout 출력이 섞이면 프로토콜이 깨지므로
  * 리바인드를 첫 import로 둔다 — 본문에 적으면 ESM 특성상 의존성 평가 뒤에 실행된다.
@@ -9,28 +10,32 @@ import "./silenceStdout";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
-import { BrowserMissingError, closeActiveBrowser } from "./browser";
-import { resolveKwcagItem, runFixGuideTool, runKwcagCheckpointTool } from "./catalog";
+import { closeActiveBrowser } from "./browser";
+import { resolveKwcagItem, runFixGuideTool, runKwcagCheckpointTool, runWcagCriterionTool } from "./catalog";
+import { readEnvLang, resolveLang } from "./defaultLang";
+import {
+  checkpointNotFoundText,
+  collectFailureText,
+  crawlFailureText,
+  scanFailureText,
+  dirTruncatedNote,
+  scanTruncatedNote,
+} from "./errors";
 import { SERVER_INSTRUCTIONS } from "./funnel";
-import { LocalPathError, collectHtmlFiles, validateFileUrl } from "./localFiles";
-import { CRAWL_MAX_PAGES, runCrawlSampleTool } from "./sample";
+import { LocalPathError, collectHtmlFiles, validateFileUrl, type CollectedFiles } from "./localFiles";
+import { runCrawlSampleTool } from "./sample";
 import { runScanTool } from "./scan";
-
-/** 한 호출당 검사 상한 — 클라이언트 도구 타임아웃 보호. 대량은 웹의 사이트 단위 검사로 안내 */
-const SCAN_MAX_URLS = 10;
-
-/**
- * 게시 버전 — 빌드 시 esbuild가 package.json의 version을 주입한다(build 스크립트의
- * --define). 상수로 적어 두면 릴리스마다 갱신을 잊어 serverInfo가 실제 배포본과
- * 어긋난다. 주입이 없는 환경(타입체크·직접 실행)에서는 dev로 보고한다.
- */
-declare const __PACKAGE_VERSION__: string | undefined;
-const VERSION = typeof __PACKAGE_VERSION__ === "string" ? __PACKAGE_VERSION__ : "dev";
+import { runScoreTool } from "./score";
+import { planTargets } from "./targets";
+import { SCAN_MAX_URLS, TOOLS } from "./tools";
+import { VERSION } from "./version";
 
 const server = new McpServer({ name: "a11ychk", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
 
-const langShape = z.enum(["ko", "en"]).optional().describe("결과 언어 (기본 ko)");
+// 결과의 기본 언어 — lang 인자 > A11YCHK_LANG > ko. 잘못된 값은 무시하고 stderr에 한 줄 남긴다(stdout은 JSON-RPC 전용)
+const envLang = readEnvLang(process.env.A11YCHK_LANG);
+if (envLang.warning) process.stderr.write(`${envLang.warning}\n`);
+const langOf = (requested: "ko" | "en" | undefined) => resolveLang(requested, envLang.lang);
 
 // 도구 결과 공통 형태 — 사람이 읽는 text + 기계가 쓰는 structuredContent
 function ok(text: string, structuredContent: Record<string, unknown>) {
@@ -42,194 +47,176 @@ function toolError(message: string) {
 }
 
 /** 브라우저 부재는 프로토콜 에러가 아니라 설치 안내가 담긴 도구 결과로 돌려준다 */
-function scanFailure(e: unknown) {
-  if (e instanceof BrowserMissingError) return toolError(e.message);
-  return toolError(`검사 실행 실패: ${(e as Error).message ?? e}`);
+function scanFailure(e: unknown, lang: "ko" | "en") {
+  return toolError(scanFailureText(e, lang));
 }
 
-server.registerTool(
-  "scan_page",
-  {
-    title: "페이지 접근성 검사",
-    description:
-      "웹 페이지 1개를 WCAG 2.2 AA + KWCAG 2.2 기준으로 검사한다 (axe-core + 자체 규칙). " +
-      "localhost 개발 서버와 로컬 정적 HTML(file:///…)도 검사할 수 있다. 각 위반에 한국어 개선 가이드(guide)가 붙는다. " +
-      "file://는 fetch가 차단되므로 CSR SPA 산출물은 빈 페이지가 된다 — 그런 경우 dev 서버 URL을 쓰세요. " +
-      "사이트 전체 표본 검사·인증 준비 보고서는 a11ychk.com 웹 서비스의 기능이다.",
-    inputSchema: { url: z.string().url().describe("검사할 페이지 URL (http/https 또는 file://)"), lang: langShape },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-  async ({ url, lang }) => {
-    try {
-      if (url.startsWith("file:")) {
-        // 부재 파일·디렉터리는 크로미엄이 오류/목록 페이지를 렌더링해 유령 위반을
-        // 만들므로 브라우저 기동 전에 걸러 안내한다
-        const problem = validateFileUrl(url);
-        if (problem) return toolError(problem);
-      }
-      const r = await runScanTool([url], lang ?? "ko", 1);
-      return ok(r.text, r.structuredContent);
-    } catch (e) {
-      return scanFailure(e);
+server.registerTool("scan_page", TOOLS.scan_page, async ({ url, lang: requested }) => {
+  const lang = langOf(requested);
+  try {
+    if (url.startsWith("file:")) {
+      // 부재 파일·디렉터리는 크로미엄이 오류/목록 페이지를 렌더링해 유령 위반을
+      // 만들므로 브라우저 기동 전에 걸러 안내한다
+      const problem = validateFileUrl(url, lang);
+      if (problem) return toolError(problem);
     }
-  },
-);
-
-server.registerTool(
-  "scan_dir",
-  {
-    title: "로컬 폴더 접근성 검사",
-    description:
-      `로컬 디렉터리의 정적 HTML 파일들을 재귀 수집해 일괄 검사한다 (최대 ${SCAN_MAX_URLS}개, ` +
-      "닷파일·node_modules 등 제외). 빌드 산출물·정적 사이트를 서버 없이 배포 전에 점검하는 용도다. " +
-      "file://로 열므로 fetch에 의존하는 CSR SPA 산출물은 빈 페이지가 된다 — 그런 경우 dev 서버를 띄워 scan_pages를 쓰세요.",
-    inputSchema: {
-      dir: z.string().min(1).describe("검사할 디렉터리 절대 경로"),
-      maxFiles: z
-        .number()
-        .int()
-        .min(1)
-        .max(SCAN_MAX_URLS)
-        .optional()
-        .describe(`검사할 최대 파일 수 (기본 ${SCAN_MAX_URLS})`),
-      lang: langShape,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  async ({ dir, maxFiles, lang }, extra) => {
-    let urls: string[];
-    try {
-      urls = collectHtmlFiles(dir, maxFiles ?? SCAN_MAX_URLS);
-    } catch (e) {
-      if (e instanceof LocalPathError) return toolError(e.message);
-      return toolError(`디렉터리 수집 실패: ${(e as Error).message ?? e}`);
-    }
-    try {
-      const progressToken = extra._meta?.progressToken;
-      const r = await runScanTool(urls, lang ?? "ko", SCAN_MAX_URLS, (done, total, current) => {
-        if (progressToken === undefined) return;
-        void extra
-          .sendNotification({
-            method: "notifications/progress",
-            params: { progressToken, progress: done, total, message: current },
-          })
-          .catch(() => undefined);
-      });
-      return ok(r.text, r.structuredContent);
-    } catch (e) {
-      return scanFailure(e);
-    }
-  },
-);
-
-server.registerTool(
-  "scan_pages",
-  {
-    title: "여러 페이지 접근성 검사",
-    description:
-      `웹 페이지 여러 개(최대 ${SCAN_MAX_URLS}개)를 한 번에 검사한다. crawl_sample이 수집한 표본을 넣기 좋다. ` +
-      "그 이상 규모의 사이트 단위 검사는 a11ychk.com에서 표본 수집부터 보고서까지 자동으로 처리한다.",
-    inputSchema: {
-      urls: z.array(z.string().url()).min(1).describe(`검사할 URL 목록 (최대 ${SCAN_MAX_URLS}개)`),
-      lang: langShape,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-  async ({ urls, lang }, extra) => {
-    try {
-      const progressToken = extra._meta?.progressToken;
-      const r = await runScanTool(urls, lang ?? "ko", SCAN_MAX_URLS, (done, total, current) => {
-        if (progressToken === undefined) return;
-        // 진행 알림 — 클라이언트가 도구 타임아웃을 리셋할 근거 (실패해도 검사는 계속)
-        void extra
-          .sendNotification({
-            method: "notifications/progress",
-            params: { progressToken, progress: done, total, message: current },
-          })
-          .catch(() => undefined);
-      });
-      let text = r.text;
-      if (urls.length > SCAN_MAX_URLS) {
-        text =
-          `요청 ${urls.length}개 중 앞 ${SCAN_MAX_URLS}개만 검사했습니다. ` +
-          `이 규모부터는 a11ychk.com의 사이트 단위 검사(표본 자동 수집 + 통합 보고서)가 적합합니다.\n\n` + text;
-      }
-      return ok(text, r.structuredContent);
-    } catch (e) {
-      return scanFailure(e);
-    }
-  },
-);
-
-server.registerTool(
-  "crawl_sample",
-  {
-    title: "대표 페이지 표본 수집",
-    description:
-      "사이트의 sitemap·내부 링크에서 대표 페이지 표본을 뽑는다 (WCAG-EM 방식 층화 표집, robots.txt 존중). " +
-      "브라우저 없이 동작한다. 결과 URL들을 scan_pages에 넘겨 검사할 수 있다.",
-    inputSchema: {
-      url: z.string().url().describe("사이트 루트 URL"),
-      maxPages: z.number().int().min(1).max(CRAWL_MAX_PAGES).optional().describe(`표본 크기 (기본 8, 최대 ${CRAWL_MAX_PAGES})`),
-      lang: langShape,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-  async ({ url, maxPages, lang }) => {
-    try {
-      const r = await runCrawlSampleTool(url, maxPages, lang ?? "ko");
-      return ok(r.text, r.structuredContent);
-    } catch (e) {
-      return toolError(`표본 수집 실패: ${(e as Error).message ?? e}`);
-    }
-  },
-);
-
-server.registerTool(
-  "get_fix_guide",
-  {
-    title: "규칙 개선 가이드 조회",
-    description:
-      "검사 규칙(axe/자체 규칙) 하나의 한국어 개선 가이드와 WCAG·KWCAG 매핑을 조회한다. " +
-      "코드 예시가 포함되어 수정 작업에 바로 쓸 수 있다. 브라우저 불필요.",
-    inputSchema: { ruleId: z.string().min(1).describe("규칙 id (예: image-alt, color-contrast)"), lang: langShape },
-    annotations: { readOnlyHint: true },
-  },
-  async ({ ruleId, lang }) => {
-    const r = runFixGuideTool(ruleId, lang ?? "ko");
+    const r = await runScanTool([url], lang, 1);
     return ok(r.text, r.structuredContent);
-  },
-);
+  } catch (e) {
+    return scanFailure(e, lang);
+  }
+});
 
-server.registerTool(
-  "kwcag_checkpoint",
-  {
-    title: "KWCAG 검사항목 조회",
-    description:
-      "KWCAG 2.2 검사항목(33개) 하나의 검사 방법·대응 WCAG 성공기준·자동 판정 규칙을 조회한다. " +
-      "검사항목 일련번호(1~33, 예: 8), KS X OT0003:2022 번호(예: 5.4.3) 또는 슬러그(예: text-contrast)로 찾는다. " +
-      "a11ychk MCP 0.1.x의 옛 번호와 뜻이 다르면 결과에 안내가 붙는다. 브라우저 불필요.",
-    inputSchema: {
-      // 설명의 예시(8)처럼 JSON 숫자로 와도 받는다
-      idOrSlug: z
-        .union([z.string().min(1), z.number().int()])
-        .describe("검사항목 일련번호(1~33)·공식 번호(5.4.3)·슬러그(text-contrast)"),
-      lang: langShape,
-    },
-    annotations: { readOnlyHint: true },
-  },
-  async ({ idOrSlug, lang }) => {
-    const key = String(idOrSlug);
-    const match = resolveKwcagItem(key);
-    if (!match) {
-      return toolError(
-        `KWCAG 검사항목을 찾지 못했습니다: "${key}" — 일련번호(예: 8), 공식 번호(예: 5.4.3) 또는 슬러그(예: text-contrast)로 지정해 주세요.`,
-      );
-    }
-    const r = runKwcagCheckpointTool(match, lang ?? "ko");
+server.registerTool("scan_dir", TOOLS.scan_dir, async ({ dir, maxFiles, lang: requested }, extra) => {
+  const lang = langOf(requested);
+  const max = maxFiles ?? SCAN_MAX_URLS;
+  let found: CollectedFiles;
+  try {
+    // 상한보다 하나 더 모아야 뒤쪽 파일을 버렸는지 안다
+    found = collectHtmlFiles(dir, max + 1, lang);
+  } catch (e) {
+    if (e instanceof LocalPathError) return toolError(e.message);
+    return toolError(collectFailureText(e, lang));
+  }
+  try {
+    const progressToken = extra._meta?.progressToken;
+    const r = await runScanTool(found.urls, lang, max, (done, total, current) => {
+      if (progressToken === undefined) return;
+      void extra
+        .sendNotification({
+          method: "notifications/progress",
+          params: { progressToken, progress: done, total, message: current },
+        })
+        .catch(() => undefined);
+    });
+    if (!found.incomplete) return ok(r.text, r.structuredContent);
+    const scanned = r.structuredContent.scannedPages + r.structuredContent.failedUrls.length;
+    return ok(dirTruncatedNote(scanned, lang) + r.text, { ...r.structuredContent, truncated: true });
+  } catch (e) {
+    return scanFailure(e, lang);
+  }
+});
+
+server.registerTool("scan_pages", TOOLS.scan_pages, async ({ urls, lang: requested }, extra) => {
+  const lang = langOf(requested);
+  try {
+    const progressToken = extra._meta?.progressToken;
+    const r = await runScanTool(urls, lang, SCAN_MAX_URLS, (done, total, current) => {
+      if (progressToken === undefined) return;
+      // 진행 알림 — 클라이언트가 도구 타임아웃을 리셋할 근거 (실패해도 검사는 계속)
+      void extra
+        .sendNotification({
+          method: "notifications/progress",
+          params: { progressToken, progress: done, total, message: current },
+        })
+        .catch(() => undefined);
+    });
+    let text = r.text;
+    if (urls.length > SCAN_MAX_URLS) text = scanTruncatedNote(urls.length, SCAN_MAX_URLS, lang) + text;
+    return ok(text, r.structuredContent);
+  } catch (e) {
+    return scanFailure(e, lang);
+  }
+});
+
+// ── 수치만 내는 도구 — 판정은 scan_*과 같고, 가이드·위반 요소 대신 준수율만 돌려준다 ──
+
+/** 진행 알림 — 클라이언트가 도구 타임아웃을 리셋할 근거 (실패해도 검사는 계속) */
+function progressNotifier(extra: {
+  _meta?: { progressToken?: string | number };
+  sendNotification: (n: {
+    method: "notifications/progress";
+    params: { progressToken: string | number; progress: number; total: number; message: string };
+  }) => Promise<void>;
+}) {
+  const progressToken = extra._meta?.progressToken;
+  return (done: number, total: number, current: string) => {
+    if (progressToken === undefined) return;
+    void extra
+      .sendNotification({
+        method: "notifications/progress",
+        params: { progressToken, progress: done, total, message: current },
+      })
+      .catch(() => undefined);
+  };
+}
+
+server.registerTool("score_pages", TOOLS.score_pages, async ({ urls, lang: requested }, extra) => {
+  const lang = langOf(requested);
+  // 실제로 잴 대상(겹침을 빼고 상한에 맞춘 것)만 본다
+  for (const url of planTargets(urls, SCAN_MAX_URLS).targets) {
+    // 부재 파일·디렉터리는 크로미엄이 오류/목록 페이지를 렌더링해 유령 수치를 만든다 — 기동 전에 거른다
+    const problem = url.startsWith("file:") ? validateFileUrl(url, lang) : null;
+    if (problem) return toolError(problem.replace("scan_dir", "score_dir"));
+  }
+  try {
+    // 상한을 넘는 대상은 runScoreTool이 버리고 결과(truncated·요약)에 알린다
+    const r = await runScoreTool(urls, {
+      lang,
+      maxUrls: SCAN_MAX_URLS,
+      version: VERSION,
+      onProgress: progressNotifier(extra),
+    });
+    return ok(r.text, { ...r.structuredContent });
+  } catch (e) {
+    return scanFailure(e, lang);
+  }
+});
+
+server.registerTool("score_dir", TOOLS.score_dir, async ({ dir, lang: requested }, extra) => {
+  const lang = langOf(requested);
+  let found: CollectedFiles;
+  try {
+    // 상한보다 하나 더 모은다 — 넘치면 runScoreTool이 앞부분만 재고 결과에 잘렸다고 싣는다.
+    // 상한만큼만 모으면 뒤쪽 파일을 버린 것을 알 길이 없다
+    found = collectHtmlFiles(dir, SCAN_MAX_URLS + 1, lang);
+  } catch (e) {
+    if (e instanceof LocalPathError) return toolError(e.message.replace("scan_page", "score_pages"));
+    return toolError(collectFailureText(e, lang));
+  }
+  try {
+    const r = await runScoreTool(found.urls, {
+      truncated: found.incomplete,
+      lang,
+      maxUrls: SCAN_MAX_URLS,
+      version: VERSION,
+      onProgress: progressNotifier(extra),
+    });
+    return ok(r.text, { ...r.structuredContent });
+  } catch (e) {
+    return scanFailure(e, lang);
+  }
+});
+
+server.registerTool("crawl_sample", TOOLS.crawl_sample, async ({ url, maxPages, lang: requested }) => {
+  const lang = langOf(requested);
+  try {
+    const r = await runCrawlSampleTool(url, maxPages, lang);
     return ok(r.text, r.structuredContent);
-  },
-);
+  } catch (e) {
+    return toolError(crawlFailureText(e, lang));
+  }
+});
+
+server.registerTool("get_fix_guide", TOOLS.get_fix_guide, async ({ ruleId, lang }) => {
+  const r = runFixGuideTool(ruleId, langOf(lang));
+  return ok(r.text, r.structuredContent);
+});
+
+server.registerTool("kwcag_checkpoint", TOOLS.kwcag_checkpoint, async ({ idOrSlug, lang: requested }) => {
+  const lang = langOf(requested);
+  const key = String(idOrSlug);
+  const match = resolveKwcagItem(key);
+  if (!match) return toolError(checkpointNotFoundText(key, lang));
+  const r = runKwcagCheckpointTool(match, lang);
+  return ok(r.text, r.structuredContent);
+});
+
+server.registerTool("wcag_criterion", TOOLS.wcag_criterion, async ({ sc, lang: requested }) => {
+  const r = runWcagCriterionTool(sc, langOf(requested));
+  if (r.isError) return toolError(r.text);
+  return ok(r.text, r.structuredContent);
+});
 
 // ── 종료 처리 — 클라이언트는 stdin을 닫아 서버를 내린다. 진행 중 chromium이 고아로 남지 않게 한다 ──
 let shuttingDown = false;

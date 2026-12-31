@@ -15,7 +15,7 @@ const ERROR_CODES = ["off", "invalid", "confirm", "notConfigured", "notFound", "
  * 덮지 않는다(role="alert"). live 모드에서는 동기화가 해지·환불을 일으킬 수 있어 확인 체크를 필수로 둔다(서버도 다시 확인한다).
  * 입력은 비제어 — 제출 뒤 폼이 비어도 결과 문구에 행 id가 남는다.
  */
-export function MorSyncForm({ requireConfirm, disabled, describedBy }: { requireConfirm: boolean; disabled: boolean; describedBy: string }) {
+export function MorSyncForm({ requireConfirm, describedBy }: { requireConfirm: boolean; describedBy: string }) {
   const t = useTranslations("admin.billing.tools.morSync");
   const tTools = useTranslations("admin.billing.tools");
   const [state, formAction, pending] = useAdminAction<MorSyncState, FormData>(syncMorSubscriptionNow, {});
@@ -64,7 +64,7 @@ export function MorSyncForm({ requireConfirm, disabled, describedBy }: { require
         </label>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending || disabled} className={BTN_PRIMARY}>
+        <button type="submit" disabled={pending} className={BTN_PRIMARY}>
           {pending ? tTools("running") : t("submit")}
         </button>
         {needsReview ? (

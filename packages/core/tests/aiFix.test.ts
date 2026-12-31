@@ -119,7 +119,7 @@ describe("buildAiFix", () => {
   it("영문 문서도 같은 구조로 나온다", () => {
     const en = buildAiFix({ ...INPUT, lang: "en" });
     expect(en.markdown).toContain("# Web Accessibility Fix Request — https://example.com/");
-    expect(en.markdown).toContain("- Current compliance: 87.5% / Violations: 2 rules, 3 elements");
+    expect(en.markdown).toContain("- Current pass rate: 87.5% / Violations: 2 rules, 3 elements");
     expect(en.markdown).toContain("## Definition of done");
     expect((en.json as { instructions: string }).instructions).toContain("web accessibility engineer");
   });
@@ -174,5 +174,25 @@ describe("groupViolationsForAiFix", () => {
     // 빈 failureSummary는 null로 정규화 (마크다운에서 진단 줄 생략과 일치)
     expect(groups[0]!.nodes[0]!.failureSummary).toBeNull();
     expect(groups[0]!.nodes[1]!.failureSummary).toBe("no alt");
+  });
+});
+
+describe("buildAiFix — WCAG 2.2에서 폐기된 4.1.1", () => {
+  const groups: AiFixInput["groups"] = [
+    { ruleId: "duplicate-id-aria", impact: "critical", tags: ["wcag2a", "wcag412"], helpUrl: null, nodes: [{ pageUrl: "https://example.com/", selector: "#a", html: "<div id=a>", failureSummary: null }] },
+    { ruleId: "a11ychk:markup-validity", impact: "moderate", tags: [], helpUrl: null, nodes: [{ pageUrl: "https://example.com/", selector: "3:5", html: "<b><i>", failureSummary: null }] },
+  ];
+  it("영어는 duplicate-id-aria를 WCAG 4.1.2로, 4.1.1만 걸린 규칙은 WCAG 번호 없이 적는다", () => {
+    const { markdown, json } = buildAiFix({ ...INPUT, lang: "en", groups, failedReviews: [] });
+    const v = json.violations as { ruleId: string; wcag: string[] }[];
+    expect(v.map((x) => [x.ruleId, x.wcag])).toEqual([["duplicate-id-aria", ["4.1.2"]], ["a11ychk:markup-validity", []]]);
+    expect(markdown).not.toMatch(/WCAG 4\.1\.1/);
+    expect(markdown).toContain("WCAG 4.1.2");
+  });
+  it("한국어는 예전 매핑(WCAG 4.1.1) 그대로다", () => {
+    const { markdown, json } = buildAiFix({ ...INPUT, lang: "ko", groups, failedReviews: [] });
+    const v = json.violations as { ruleId: string; wcag: string[] }[];
+    expect(v.every((x) => x.wcag.join() === "4.1.1")).toBe(true);
+    expect(markdown).toContain("WCAG 4.1.1 · KWCAG");
   });
 });

@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -207,7 +208,8 @@ export async function createInquiry(_prev: SaveState, formData: FormData): Promi
   if (error) return { error: "failed" };
   // 관리자 즉시 통지 (best-effort — 실패해도 문의 접수는 성공)
   const { data: profile } = await supabase.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
-  sendAdminInquiryAlert(parsed.data.title as string, (profile?.nickname as string | null) ?? null).catch(() => undefined);
+  // after로 넘긴다 — 그냥 두면 응답을 보낸 뒤 함수가 멈춰 메일이 나가지 않을 수 있다
+  after(() => sendAdminInquiryAlert(parsed.data.title as string, (profile?.nickname as string | null) ?? null).catch(() => undefined));
   revalidateLocalized("/inquiries", "/admin/inquiries");
   return { ok: true };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { appFetch } from "@/lib/serviceStatus";
 
@@ -73,6 +73,7 @@ export function RerunScanButton({ scanId }: { scanId: string }) {
   const t = useTranslations("report.rescan");
   const errorLabel = useApiErrorLabel();
   const router = useRouter();
+  const locale = useLocale();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -80,7 +81,8 @@ export function RerunScanButton({ scanId }: { scanId: string }) {
     setPending(true);
     setMessage(null);
     try {
-      const res = await appFetch(`/api/scans/${scanId}/rerun`, { method: "POST" });
+      // ?lang= — 화면 언어를 서버에 알려 폴백 문구가 화면 언어를 따르게 한다(ScanForm과 같다)
+      const res = await appFetch(`/api/scans/${scanId}/rerun?lang=${locale}`, { method: "POST" });
       const data = (await res.json()) as {
         id?: string;
         error?: string;

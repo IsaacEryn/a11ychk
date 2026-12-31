@@ -4,6 +4,7 @@ import { getRuleEntry, type ScanSummary } from "@a11ychk/core/catalog";
 import { sendScanAlert } from "@/lib/notify";
 import { mailLocale } from "@/lib/profileLocale";
 import { logAppError } from "@/lib/logs";
+import { scopeBrowserLocale } from "@/lib/scan/scanLocale";
 
 /** 회귀 알림 판정에 필요한 검사 행 필드 */
 export interface AlertScanRow {
@@ -62,6 +63,14 @@ export function sampleKey(row: { page_limit?: unknown; scope?: unknown; summary?
   return JSON.stringify([row.page_limit ?? null, row.scope ?? null, excluded]);
 }
 
+/**
+ * 두 검사가 같은 언어판(브라우저 locale)을 검사했는가 — 키가 없는 옛 검사·한국어 검사는 ko-KR로 본다.
+ * 언어판이 다르면 같은 사이트라도 다른 문서를 견주게 되어 준수율·규칙 차이가 회귀가 아니다.
+ */
+export function sameBrowserLocale(prev: { scope?: unknown } | null | undefined, cur: { scope?: unknown }): boolean {
+  return scopeBrowserLocale((prev?.scope ?? null) as object | null) === scopeBrowserLocale((cur.scope ?? null) as object | null);
+}
+
 /** 표본의 모든 페이지를 끝까지 검사했는가 — 시간 초과로 일부만 끝난 검사와 비교하면 가짜 "새 위반"이 나온다 */
 export function isCompleteScan(summary: ScanSummary | null | undefined): boolean {
   return !!summary && summary.scannedPageCount >= summary.pageCount;
@@ -108,6 +117,8 @@ export async function sendAutoAlertIfNeeded(admin: SupabaseClient, scanId: strin
     .maybeSingle();
   const prevSummary = (prev?.summary ?? null) as ScanSummary | null;
   if (!prevSummary) return; // 첫 검사 — 비교 대상 없음
+  // 정기 검사의 언어가 바뀐 첫 회차(사용자가 다른 언어로 검사한 뒤)는 비교하지 않는다 — 다음 회차부터 같은 언어끼리 견준다
+  if (!sameBrowserLocale(prev, cur)) return;
 
   const { regressed, prevRate, newRate, newRuleIds, rateCompared } = detectRegression(prevSummary, curSummary, {
     sameSample:

@@ -28,10 +28,10 @@ export async function reportBillingReadError(what: string, error: { code?: strin
  */
 export async function loadViewer(db: SupabaseClient, userId: string | null): Promise<Viewer> {
   if (!userId) return ANONYMOUS_VIEWER;
-  const { data, error } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+  const { data, error } = await db.from("profiles").select("role, blocked").eq("id", userId).maybeSingle();
   if (error) {
     await reportBillingReadError("viewer", error);
     return ANONYMOUS_VIEWER;
   }
-  return { isAdmin: data?.role === "admin", isTester: billingTestUserIds().has(userId) };
+  return { isAdmin: data?.role === "admin", isTester: billingTestUserIds().has(userId), blocked: data?.blocked === true };
 }

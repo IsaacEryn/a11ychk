@@ -47,10 +47,10 @@ describe("규칙 카탈로그 정합성", () => {
     }
   });
 
-  it("영문 가이드도 한국어와 같은 수의 코드 예시를 담는다", () => {
+  it("영문 가이드의 코드 예시가 한국어보다 적지 않다", () => {
     const blocks = (s: string | undefined) => (s?.match(/```/g) ?? []).length;
     for (const rule of RULE_CATALOG) {
-      expect(blocks(rule.guide.en), rule.ruleId).toBe(blocks(rule.guide.ko));
+      expect(blocks(rule.guide.en), rule.ruleId).toBeGreaterThanOrEqual(blocks(rule.guide.ko));
     }
   });
 

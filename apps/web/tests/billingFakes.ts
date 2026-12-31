@@ -80,6 +80,8 @@ export interface MemoryRows {
   profiles: string[];
   refunds: MemoryRefund[];
   webhookEvents: WebhookEventRow[];
+  /** 이용이 차단된 사용자 id(profiles.blocked) */
+  blocked: string[];
 }
 
 export type MemoryStore = BillingStore & { rows: MemoryRows };
@@ -242,6 +244,7 @@ export function createMemoryStore(seed: Partial<MemoryRows> = {}, opts: { now?: 
     profiles: clone(seed.profiles ?? []),
     refunds: clone(seed.refunds ?? []),
     webhookEvents: clone(seed.webhookEvents ?? []),
+    blocked: clone(seed.blocked ?? []),
   };
   /** FK 흉내(MoR 메서드만) — 23503 대신 저장소 오류로 */
   const fk = (method: string, ok: boolean, what: string) => {
@@ -452,6 +455,35 @@ export function createMemoryStore(seed: Partial<MemoryRows> = {}, opts: { now?: 
         .sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at))
         .slice(0, limit)
         .map(outPayment);
+    },
+
+    async listPendingInitialPayments(userId, livemode, olderThanIso, limit) {
+      const before = Date.parse(olderThanIso);
+      return rows.payments
+        .filter(
+          (p) =>
+            p.user_id === userId &&
+            p.provider === "toss" &&
+            p.livemode === livemode &&
+            p.kind === "initial" &&
+            p.status === "pending" &&
+            Date.parse(p.requested_at) < before,
+        )
+        .sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at))
+        .slice(0, limit)
+        .map(outPayment);
+    },
+
+    async listPaidPayments(subscriptionId, limit) {
+      return rows.payments
+        .filter((p) => p.subscription_id === subscriptionId && p.provider === "toss" && (p.status === "paid" || p.status === "partially_refunded"))
+        .sort((a, b) => Date.parse(b.requested_at) - Date.parse(a.requested_at))
+        .slice(0, limit)
+        .map(outPayment);
+    },
+
+    async isUserBlocked(userId) {
+      return rows.blocked.includes(userId);
     },
 
     async hasPendingPayment(subscriptionId) {

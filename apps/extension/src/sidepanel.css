@@ -370,7 +370,7 @@ h2 {
 }
 .vnodes .locate:hover {
   background: var(--seal);
-  color: #fff;
+  color: var(--paper);
 }
 .vnodes .vmore {
   color: var(--ink-faint);
@@ -434,12 +434,13 @@ h2 {
 }
 .btn-tool[aria-pressed="true"] {
   background: var(--seal);
-  color: #fff;
+  color: var(--paper);
   box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3.5px var(--seal);
 }
 .btn-tool::before {
   /* 활성 체크 표시 공간을 항상 확보 — 토글 시 폭 변화로 옆 요소가 밀리지 않게 */
-  content: "✓ ";
+  /* 뒤의 빈 대체 텍스트: 선택하지 않은 버튼까지 「✓ 통과」로 읽히지 않게 한다. 선택 여부는 aria-pressed가 알린다 */
+  content: "✓ " / "";
   opacity: 0;
 }
 .btn-tool[aria-pressed="true"]::before {
@@ -489,12 +490,13 @@ h2 {
 .chip[aria-pressed="true"] {
   border-color: var(--seal);
   background: var(--seal);
-  color: #fff;
+  color: var(--paper);
   font-weight: 700;
 }
 .chip::before {
   /* 활성 체크 표시 공간을 항상 확보 — 토글 시 폭 변화로 옆 요소가 밀리지 않게 */
-  content: "✓ ";
+  /* 뒤의 빈 대체 텍스트: 선택하지 않은 버튼까지 「✓ 통과」로 읽히지 않게 한다. 선택 여부는 aria-pressed가 알린다 */
+  content: "✓ " / "";
   opacity: 0;
 }
 .chip[aria-pressed="true"]::before {
@@ -542,17 +544,17 @@ h2 {
 .verdict.v-passed[aria-pressed="true"] {
   border-color: var(--seal);
   background: var(--seal);
-  color: #fff;
+  color: var(--paper);
 }
 .verdict.v-failed[aria-pressed="true"] {
   border-color: var(--crit);
   background: var(--crit);
-  color: #fff;
+  color: var(--paper);
 }
 .verdict.v-cannotTell[aria-pressed="true"] {
   border-color: var(--ink-faint);
   background: var(--ink-faint);
-  color: #fff;
+  color: var(--paper);
 }
 .ri-note {
   display: block;
@@ -587,7 +589,7 @@ h2 {
   width: 100%;
   border: 1.5px solid var(--seal);
   background: var(--seal);
-  color: #fff;
+  color: var(--paper);
   border-radius: 5px;
   font-size: 13px;
   font-weight: 700;
@@ -633,7 +635,8 @@ h2 {
 /* 판정 버튼에도 체크 표시 */
 .verdict::before {
   /* 활성 체크 표시 공간을 항상 확보 — 토글 시 폭 변화로 옆 요소가 밀리지 않게 */
-  content: "✓ ";
+  /* 뒤의 빈 대체 텍스트: 선택하지 않은 버튼까지 「✓ 통과」로 읽히지 않게 한다. 선택 여부는 aria-pressed가 알린다 */
+  content: "✓ " / "";
   opacity: 0;
 }
 .verdict[aria-pressed="true"]::before {
@@ -763,7 +766,8 @@ h2 {
 }
 .ri-highlight::before {
   /* 활성 체크 표시 공간을 항상 확보 — 토글 시 폭 변화로 옆 요소가 밀리지 않게 */
-  content: "✓ ";
+  /* 뒤의 빈 대체 텍스트: 선택하지 않은 버튼까지 「✓ 통과」로 읽히지 않게 한다. 선택 여부는 aria-pressed가 알린다 */
+  content: "✓ " / "";
   opacity: 0;
 }
 .ri-highlight[aria-pressed="true"]::before {

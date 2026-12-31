@@ -5,6 +5,7 @@ import {
   earliestChargeAt,
   graceOver,
   graceUntil,
+  isRenewalOverdue,
   iso,
   kstDayOfMonth,
   nextRetryAt,
@@ -51,7 +52,7 @@ import {
  * (refundUngranted — settlePaid·reconcileDone이 쓰고, 첫 결제의 중복 구독 취소와 같은 cancelChargedPayment를 쓴다)
  */
 
-export type RenewalAction = "end_canceled" | "end_unpaid" | "charge" | "retry" | "remind" | "none";
+export type RenewalAction = "end_canceled" | "end_unpaid" | "charge" | "overdue" | "retry" | "remind" | "none";
 /**
  * refunded: 결제는 승인됐지만 그 사이 구독이 끝나 줄 기간이 없어 자동 취소했다.
  * review: 결제는 paid로 남았지만 운영자 확인이 필요하다(자동 취소 실패, 진행 중 구독이 다른 기간에 있음) — paid로 세지 않는다
@@ -85,12 +86,12 @@ const LIVE: SubscriptionExpectation["statuses"] = ["active", "past_due"];
 /** 토스가 이 결제는 돈이 움직이지 않았다고 답한 상태 */
 const NOT_PAID = new Set(["ABORTED", "EXPIRED"]);
 /** 승인 뒤 돌려준 상태 — 돈이 돌아갔다 */
-const RETURNED = new Map<string, "refunded" | "partially_refunded">([
+export const RETURNED = new Map<string, "refunded" | "partially_refunded">([
   ["CANCELED", "refunded"],
   ["PARTIAL_CANCELED", "partially_refunded"],
 ]);
 
-const sameInstant = (a: string | null, b: string | null) => a !== null && b !== null && Date.parse(a) === Date.parse(b);
+export const sameInstant = (a: string | null, b: string | null) => a !== null && b !== null && Date.parse(a) === Date.parse(b);
 const isLive = (s: SubscriptionRow) => s.status === "active" || s.status === "past_due";
 const isAttempt = (p: PaymentRow) => p.kind === "renewal" || p.kind === "retry";
 /** 읽은 그 기간에 아직 진행 중일 때만 */
@@ -103,6 +104,8 @@ export function decideRenewalAction(sub: SubscriptionRow, now: number): RenewalA
   // 생기더라도 해지한 사람에게 재결제하지 않게 같은 규칙으로 끝낸다
   if (sub.cancel_at_period_end) return now >= end ? "end_canceled" : "none";
   if (sub.status === "active") {
+    // 크론이 오래 멈춰 이용이 이미 끊겼다 — 쓰지 못한 기간의 요금을 자동으로 청구하지 않고 운영자에게 넘긴다(flows/overdue.ts)
+    if (isRenewalOverdue(sub, now)) return "overdue";
     if (now >= Date.parse(earliestChargeAt(sub.current_period_end))) return "charge";
     // 안내는 알리는 결제일(기간 끝 하루 전)의 KST 0시 기준 7일(연 30일) 전부터 — 그날 크론이 정확히 D-7·D-30에 보낸다
     if (now >= reminderFrom(sub.current_period_end, sub.interval) && !sameInstant(sub.reminder_sent_for, sub.current_period_end)) return "remind";
@@ -389,7 +392,7 @@ type Resolution = "paid" | "failed" | "unresolved" | "review";
 export type ReconcileCounts = Record<Resolution, number>;
 
 /** 토스가 돌려준 금액 — 응답의 결제액·남은 금액으로 계산하고, 응답에 없으면 결제 금액 전액으로 본다 */
-function returnedAmount(payment: PaymentRow, found: TossPayment): number {
+export function returnedAmount(payment: PaymentRow, found: TossPayment): number {
   if (found.balanceAmount !== null && found.totalAmount > 0) {
     const returned = found.totalAmount - found.balanceAmount;
     if (returned >= 0) return returned;
@@ -449,7 +452,7 @@ async function reconcileNotPaid(deps: BillingDeps, p: PaymentRow, found: TossPay
 const refundResolution = (r: "refunded" | "review"): Resolution => (r === "refunded" ? "failed" : "review");
 
 /** 대사: 토스가 승인됐다고 답했다 */
-async function reconcileDone(deps: BillingDeps, p: PaymentRow, found: TossPayment): Promise<Resolution> {
+export async function reconcileDone(deps: BillingDeps, p: PaymentRow, found: TossPayment): Promise<Resolution> {
   const { store } = deps;
   if (p.kind === "initial" && !p.user_id) {
     // 결제 뒤 사용자가 탈퇴했다(user_id·시도가 비었다) — 구독을 만들 계정이 없다. 매일 다시 조회하지 않고 돌려준다
@@ -622,6 +625,12 @@ export async function runBillingCycle(
             bump("halt_skipped");
             break;
           }
+          // 차단된 계정은 서비스를 쓸 수 없다 — 결제하지 않고 운영자가 정하게 남긴다(미납은 유예가 끝나면 저절로 끝난다)
+          if (sub.user_id && (await store.isUserBlocked(sub.user_id))) {
+            bump("blocked_review");
+            await deps.log(`billing needs review: subscription ${sub.id} belongs to a blocked account and was not charged`);
+            break;
+          }
           const outcome = await chargeOnce(deps, sub, action === "charge" ? "renewal" : "retry");
           bump(`${action}_${outcome.result}`);
           if (outcome.result === "halted") {
@@ -642,6 +651,10 @@ export async function runBillingCycle(
           }
           break;
         }
+        case "overdue":
+          bump("overdue_review");
+          await deps.log(`billing needs review: renewal of subscription ${sub.id} is more than 48 hours late and was not charged`);
+          break;
         case "end_canceled":
         case "end_unpaid": {
           // 결과를 모르는 결제가 있으면(나이·대사 한도와 무관하게) 끝내지 않는다 — 결제가 됐을 수 있다

@@ -267,6 +267,8 @@ export async function renderManual(url: string) {
         b.setAttribute("aria-pressed", String(reviews[entry.id]?.outcome === value));
         b.addEventListener("click", async () => {
           await applyVerdict(url, entry, li, value);
+          // 접으면 누른 버튼이 사라진다 — 초점을 접기 제목으로 먼저 옮긴다
+          summaryEl.focus();
           guide.open = false;
         });
         return b;
@@ -285,6 +287,7 @@ export async function renderManual(url: string) {
     note.className = "ri-note";
     note.rows = 1;
     note.placeholder = msg("notePlaceholder");
+    note.setAttribute("aria-label", msg("noteAria", [pick(entry.name)]));
     note.value = reviews[entry.id]?.note ?? "";
     note.addEventListener("change", () => setReview(url, entry.id, { note: note.value.slice(0, 2000) }));
     li.appendChild(note);

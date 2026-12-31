@@ -2,6 +2,8 @@
   "common": {
     "appName": "A11y Check",
     "skipToMain": "Skip to main content",
+    "mainMenu": "Main menu",
+    "captcha": "Security check",
     "nav": {
       "about": "About",
       "audit": "Audit",
@@ -55,8 +57,8 @@
       "aria": "Service notice",
       "moreAria": "Read the full notice: {title}"
     },
-    "seoTitle": "Web Accessibility Checker — WCAG 2.2 AA & KWCAG 2.2 | A11y Check",
-    "seoDescription": "Automated web accessibility testing against WCAG 2.2 AA and KWCAG 2.2, Korea's national accessibility guidelines. Scan a site from one URL and get a report with remediation guidance."
+    "seoTitle": "Web Accessibility Checker — WCAG 2.2 & KWCAG 2.2 | A11y Check",
+    "seoDescription": "Automated web accessibility testing for WCAG 2.2 AA and KWCAG 2.2, Korea's national guidelines. Scan a site from one URL and get a report with fixes."
   },
   "landing": {
     "heroEyebrow": "WCAG 2.2 AA and KWCAG 2.2 in one report",
@@ -83,14 +85,14 @@
     "how2Title": "Automated audit",
     "how2Desc": "A headless browser opens each page and audits it against WCAG · KWCAG.",
     "how3Title": "Get the report",
-    "how3Desc": "Compliance rate, checkpoint matrix, and remediation guides — on the web and in PDF.",
+    "how3Desc": "Automated pass rate, checkpoint matrix, and remediation guides — on the web and in PDF.",
     "honestyTitle": "Honest automation",
     "honestyDesc": "Automated tools can only find part of all accessibility issues. A11y Check states its limits clearly and guides you through the checks that require a human.",
     "openSourceTitle": "Built in the open on GitHub",
     "openSourceDesc": "The audit engine and rule catalog are developed on GitHub. Contributions to the guides are welcome.",
     "demo": {
       "title": "Web Accessibility Audit Report",
-      "rate": "% automated compliance",
+      "rate": "% automated pass rate",
       "critical": "Critical",
       "serious": "Serious",
       "moderate": "Moderate",
@@ -107,9 +109,10 @@
       "submit": "Check it free",
       "loading": "Checking…",
       "loadingNote": "Analysing the page — this takes about 10–30 seconds.",
+      "doneNote": "Check complete. Pass rate {rate}%, {count} rules with violations. The results are right below.",
       "notSaved": "The result screen is not saved and cannot be viewed again. Only the checked domain and summary figures are collected for service statistics.",
       "cachedNote": "This page was checked recently, so we showed the result instantly.",
-      "rateLabel": "Automated compliance",
+      "rateLabel": "Automated pass rate",
       "impact": {
         "critical": "Critical",
         "serious": "Serious",
@@ -117,15 +120,17 @@
         "minor": "Minor"
       },
       "noViolations": "No violations found by automated checks. (Automated tools cover only part of the criteria — manual review is recommended.)",
-      "nodeCount": "{count} elements",
+      "nodeCount": "{count}{count, plural, one { element} other { elements}}",
       "moreNodes": "Locations of the remaining {count} are available after sign-up",
       "guideToggle": "How to fix",
+      "advisoryNote": "Best-practice advisories ({count}) are left out of the score and the list above because they don't map to a WCAG success criterion. Sign up to see them in the full report.",
       "lockedTitle": "Go deeper with a free account",
       "lockedFeatures": "Site-wide scans · KWCAG 33-item matrix · manual review workflow · certification readiness · PDF/CSV export · scheduled scans",
       "signupCta": "Start free",
       "errors": {
         "invalidUrl": "This address can't be checked. Enter a public web page URL including https://.",
         "captcha": "Bot check failed. Please try again shortly.",
+        "captchaPending": "The security check isn't finished yet. Complete it, then try again.",
         "ipLimit": "You've used today's 2 free checks.",
         "globalCap": "Today's free checks are all used up.",
         "robots": "This site disallows automated checks via robots.txt.",
@@ -176,8 +181,8 @@
       },
       "caption": "Our catalog of {rules} rules links automated rules to {automated} of the {total} WCAG 2.2 A/AA success criteria ({pct}%). Our manual review workflow guides you through the rest — no automated tool alone can guarantee conformance."
     },
-    "seoTitle": "Web Accessibility Checker — WCAG 2.2 AA & KWCAG 2.2 | A11y Check",
-    "seoDescription": "Free web accessibility checker. Enter one URL to crawl representative pages and audit them against WCAG 2.2 AA and KWCAG 2.2 (Korea's 33 accessibility checkpoints), with remediation guidance for every finding. Try a single page without signing in.",
+    "seoTitle": "Web Accessibility Checker — WCAG 2.2 & KWCAG 2.2 | A11y Check",
+    "seoDescription": "Free web accessibility checker. Audit pages from one URL against WCAG 2.2 AA and KWCAG 2.2, Korea's 33 checkpoints, with remediation for every finding.",
     "heroH1": "Web Accessibility Checker",
     "faq": {
       "title": "Frequently asked questions",
@@ -203,7 +208,9 @@
           "a": "If your service is used in South Korea, KWCAG 2.2 is the standard local assessments and certification use. Much of it overlaps with WCAG 2.2, but the wording, grouping, and a few requirements differ. Running both together is the cheapest way to avoid a surprise late in the process."
         }
       ]
-    }
+    },
+    "directoryPrefix": "Results from sites that opted in to public listing are collected in one place.",
+    "directoryLink": "See audited sites"
   },
   "login": {
     "title": "Sign in",
@@ -214,6 +221,7 @@
     "privacy": "We only collect your profile (name, email) to manage your audit history.",
     "privacyLink": "View privacy policy",
     "or": "or with email",
+    "modeGroup": "Sign in or sign up",
     "emailLabel": "Email",
     "emailPlaceholder": "you@example.com",
     "sendLink": "Send sign-in link",
@@ -258,6 +266,7 @@
       "redirecting": "Verified — redirecting…",
       "reissue": "Code expired? Try again",
       "errInvalidCode": "Invalid code. Try again with the latest code from your app.",
+      "errCodeLength": "Enter the 6 digits shown in your authenticator app.",
       "errGeneric": "Something went wrong. Refresh and try again."
     },
     "metaDescription": "Sign in to A11y Check with Google, GitHub, or email.",
@@ -288,6 +297,7 @@
       "loadLabel": "Load a saved preset",
       "loadPlaceholder": "Select a preset…",
       "namePlaceholder": "Preset name (e.g. Company site)",
+      "nameRequired": "Enter a name for the preset.",
       "save": "Save current options",
       "delete": "Delete",
       "saved": "Saved",
@@ -336,7 +346,7 @@
     "autoPagesLabel": "Pages to audit automatically",
     "autoPagesMax": "Max pages per audit: {max}",
     "viewRunning": "View running scan",
-    "manualEmptyHint": "Enter one page URL per line to enable the start button."
+    "manualEmptyHint": "Enter the page URLs to check, one per line."
   },
   "accessCheck": {
     "title": "Bot-block checker",
@@ -344,6 +354,7 @@
     "urlLabel": "Site URL to check",
     "check": "Diagnose",
     "checking": "Diagnosing…",
+    "done": "Diagnosis complete. {verdict}",
     "failed": "Diagnosis failed. Please try again shortly.",
     "verdict": {
       "ok": {
@@ -456,15 +467,15 @@
       "verifyTitle": "How to verify ownership",
       "verifyFailed": "Verification failed. DNS/deploy changes can take a few minutes.",
       "verifySuccess": "Domain ownership verified!",
-      "badgeTitle": "Accessibility badge (latest compliance rate)",
-      "badgeAlt": "A11y Check accessibility compliance rate",
+      "badgeTitle": "Accessibility badge (latest automated pass rate)",
+      "badgeAlt": "A11y Check automated pass rate",
       "autoScanOn": "Scheduled audit on",
       "autoScanEnable": "Enable scheduled audit",
       "autoScanDisable": "Disable scheduled audit",
       "autoScanPaused": "Scheduled audit paused · verify ownership",
       "autoScanNeedsVerify": "Verify ownership to enable scheduled audits",
-      "trendTitle": "Compliance trend",
-      "trendLabel": "Compliance trend for {host}",
+      "trendTitle": "Pass rate trend",
+      "trendLabel": "Pass rate trend for {host}",
       "notifyDisable": "Turn off alerts",
       "notifyEnable": "Turn on alerts",
       "listedOn": "Publicly listed",
@@ -520,7 +531,7 @@
       "publicOff": "Not public",
       "publicLatest": "Latest scan (auto)",
       "publicPickReport": "Pick a specific report",
-      "publicHintOn": "Listed in the public directory; the badge links to this report.",
+      "publicHintOn": "Public listing is on and the badge is linked. If the pass rate meets the directory threshold, the badge opens the site summary in the directory; otherwise it opens this report.",
       "publicHintOff": "Private — the badge image works, but no link or directory listing. Switching to private also invalidates existing public links.",
       "settingSaved": "Saved",
       "settingFailed": "Could not save. Please try again.",
@@ -534,9 +545,11 @@
       "rulesHint": "Exclude rules you consider false positives from this domain's automated scans. Applies from the next scan; reports state that rules were excluded.",
       "rulesSelectLabel": "Select a rule to exclude",
       "rulesAdd": "Add",
+      "rulesSelectFirst": "Select a rule to exclude first.",
+      "rulesLimit": "You can exclude up to {max} rules.",
       "rulesRemove": "Remove",
       "rulesRemoveAria": "Stop excluding {rule}",
-      "rulesNote": "Use exclusions carefully — hiding real violations makes the compliance rate diverge from reality. Up to 20 rules.",
+      "rulesNote": "Use exclusions carefully — hiding real violations makes the pass rate diverge from reality. Up to 20 rules.",
       "excludeTitle": "Scheduled-scan excluded pages",
       "excludeHint": "URLs/paths to drop from scheduled (auto) scan samples. One per line. Use an exact address, or end with * or / (e.g. /admin/*, /tag/) to exclude a whole subtree. Up to 30.",
       "settingsToggle": "Manage settings (schedule, exclusions, rules)"
@@ -557,7 +570,7 @@
     "overview": {
       "title": "Domain overview",
       "desc": "Latest result for each domain you have scanned.",
-      "rate": "Compliance",
+      "rate": "Pass rate",
       "nodes": "{n} violating elements",
       "lastScan": "Last scan {date}",
       "autoOn": "Scheduled scans on",
@@ -568,7 +581,7 @@
       "step1": "Run your first scan",
       "step1Desc": "Enter a site URL and representative pages are collected and scanned automatically.",
       "step2": "Read the report",
-      "step2Desc": "Review the compliance rate and per-violation remediation guides.",
+      "step2Desc": "Review the pass rate and per-violation remediation guides.",
       "step3": "Verify domain ownership",
       "step3Desc": "Verifying in the domain section below raises your per-scan page limit.",
       "step4": "Enable scheduled scans",
@@ -614,15 +627,15 @@
       "engine": "Engine"
     },
     "score": {
-      "title": "Automated compliance rate",
+      "title": "Automated pass rate",
       "desc": "Share of automatically checkable rules that passed. This measures automated coverage, not overall accessibility.",
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}"
     },
     "scores": {
-      "combined": "Combined compliance",
-      "combinedDesc": "Final rate integrating automated checks and reviewer judgments.",
+      "combined": "Combined pass rate",
+      "combinedDesc": "Combines the automated checks and reviewer judgments.",
       "automated": "Automated",
       "automatedDesc": "Automatically determined by axe, custom rules, and site-level checks.",
       "manual": "Manual review",
@@ -630,7 +643,7 @@
       "coverage": "{evaluated}/{total} criteria judged",
       "combinedCoverage": "Results for {evaluated}/{total} success criteria (automated checks and reviewer judgments combined)",
       "combinedCoverageShort": "{evaluated}/{total} criteria with results",
-      "partialNote": "{remaining} success criteria have no result from either automated checks or reviewer judgments and are not included in this score. A high score does not mean conformance.",
+      "partialNote": "{remaining} success criteria have no result from either automated checks or reviewer judgments and are not included in this pass rate. A high pass rate does not mean conformance.",
       "partialNoteAction": "You can judge the remaining criteria in the manual review items below.",
       "passFail": "Pass {passed} · Fail {failed}",
       "noManual": "No judgments entered",
@@ -638,7 +651,7 @@
       "violations": "Violated rules",
       "violationNodes": "Violating elements",
       "unit": "{count}",
-      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG success criterion and are not reflected in the compliance rate. They are labeled ‘best practice’ in the details below."
+      "bestPracticeNote": "Of these, {types} best-practice recommendation(s) ({nodes} element(s)) do not map to a WCAG 2.2 success criterion and are not reflected in the pass rate. This includes markup and duplicate-id checks that map only to 4.1.1 Parsing, which WCAG 2.2 removed. They are labeled ‘best practice’ in the details below."
     },
     "impact": {
       "title": "Violations by severity",
@@ -730,6 +743,7 @@
       "scopeTitle": "Evaluation scope (WCAG-EM 2.0 Step 1)",
       "target": "Target conformance level",
       "baseline": "Accessibility support baseline",
+      "browserLocale": "Browser language",
       "notes": "Notes",
       "sampleTitle": "Exploration & representative sample (Steps 2–3)",
       "technologies": "Technologies relied upon",
@@ -780,7 +794,7 @@
       },
       "new22": "New in 2.2",
       "colPageRate": "Page rate",
-      "certNote": "Page rate is the share of scanned pages with no violations for the item. Korean accessibility certification requires ≥95% per item; the figures here are page-level approximations from automated checks and may differ from the element-level calculation used in audits.",
+      "certNote": "Page rate is the share of scanned pages with no violations for the item. Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when every one of the 33 checkpoints reaches 95% or higher. The figures here come from automated checks and are not an audit result. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only.",
       "derivedBadge": "Derived from WCAG",
       "derivedNote": "Items without a direct judgment derive from the corresponding WCAG criteria (any failure fails the item; a pass requires all criteria judged)."
     },
@@ -791,25 +805,25 @@
       "kwcag": "KWCAG",
       "level": "Level",
       "bp": "Best practice",
-      "nodes": "{count} elements",
+      "nodes": "{count}{count, plural, one { element} other { elements}}",
       "guideTitle": "How to fix",
       "exampleTitle": "Where it occurs",
       "pageLabel": "Page",
       "selectorLabel": "Selector",
       "axeHelp": "axe-core rule docs",
-      "affectedPages": "{count} affected page(s)",
+      "affectedPages": "{count}{count, plural, one { affected page} other { affected pages}}",
       "diagLabel": "Automated diagnosis (axe)",
       "moreExamples": "Show {count} more examples",
       "newWindow": "(new window)"
     },
     "manual": {
       "title": "Checkpoints requiring manual testing",
-      "desc": "Items automated tools cannot fully judge, listed by WCAG 2.2 success criteria (A/AA). Testing guidance comes from the corresponding KWCAG 2.2 items.",
+      "desc": "Items automated tools cannot fully judge, listed by WCAG 2.2 success criteria (A/AA), with testing guidance for each.",
       "howToTest": "How to test",
       "levelAria": "Level",
       "kwcagRef": "KWCAG mapping",
-      "noGuideTitle": "Also verify (no KWCAG guide)",
-      "noGuideDesc": "Success criteria without a KWCAG guide. Verify alongside automated results using the W3C Understanding documents.",
+      "noGuideTitle": "Also verify (no testing guidance here)",
+      "noGuideDesc": "Success criteria without testing guidance here. Verify them alongside the automated results using the W3C Understanding documents.",
       "understanding": "Understanding",
       "kwcagOnlyTitle": "KWCAG-specific items"
     },
@@ -820,6 +834,8 @@
         "timeout": "The page did not finish loading within the time limit. This can happen with slow or heavy sites.",
         "unreachable": "The page could not be reached. The address may have changed or the connection was temporarily unstable.",
         "blocked": "The page could not be audited due to site policy (e.g. robots rules) or because it resolved to a private/internal address.",
+        "refused": "The site refused access to the audit bot, so this page was not audited. Use the bot access check to find the cause, or audit the page with the Chrome extension.",
+        "httpError": "The page returned an error response. Check that the address is right and that the page opens normally.",
         "temporary": "A temporary error occurred during the audit. Re-running usually resolves it.",
         "engine": "The audit engine hit a temporary problem. Please try again.",
         "unknown": "This page could not be audited for an unknown reason. Please try again."
@@ -832,8 +848,8 @@
     "print": "Print",
     "generatedBy": "Generated by A11y Check (a11ychk.com).",
     "inline": {
-      "fixSummary": "How to fix ({count} rules)",
-      "reviewSummary": "How to verify ({count} rules)",
+      "fixSummary": "How to fix ({count}{count, plural, one { rule} other { rules}})",
+      "reviewSummary": "How to verify ({count}{count, plural, one { rule} other { rules}})",
       "manualSummary": "How to test",
       "reviewIntro": "Automated tooling could not judge these rules. Verify them using the guidance below, then record your outcome via 'Review'.",
       "manualFallback": "This success criterion is not covered by automated testing. See the W3C Understanding document for testing guidance.",
@@ -860,7 +876,7 @@
     "compare": {
       "title": "Change since previous audit",
       "desc": "Compared with the audit on {date}. See the effect of your remediation work.",
-      "rate": "Compliance change",
+      "rate": "Pass rate change",
       "nodes": "Violating elements",
       "resolved": "Rules resolved",
       "new": "New violations",
@@ -883,7 +899,7 @@
     "priority": {
       "title": "Top fixes",
       "desc": "Highest-impact violations by severity and scale. Fixing them in this order yields the biggest improvement.",
-      "stats": "{nodes} elements · {pages} pages affected"
+      "stats": "{nodes}{nodes, plural, one { element} other { elements}} · {pages}{pages, plural, one { page} other { pages}} affected"
     },
     "downloadAiFix": "AI fix request (.md)",
     "downloadAiFixJson": ".json",
@@ -913,10 +929,12 @@
       "menu": "Export",
       "csvFindings": "Violations CSV (Excel)",
       "csvKwcag": "KWCAG matrix CSV (Excel)",
+      "csvWcag": "WCAG success criteria matrix CSV (Excel)",
       "aiFixJson": "AI fix request (.json)",
       "reportToolV2": "WCAG-EM Report Tool (JSON · 2.0)",
       "descCsvFindings": "Full list of violating elements — triage in a spreadsheet",
       "descCsvKwcag": "Per-checkpoint KWCAG summary table",
+      "descCsvWcag": "Per-criterion WCAG 2.2 summary: automated result and reviewer judgement",
       "descAiFix": "Fix-request document to paste into AI coding tools",
       "descAiFixJson": "Machine-readable JSON of the fix request",
       "descEarl": "W3C EARL format — exchange results with other tools",
@@ -932,18 +950,21 @@
     "cert": {
       "title": "Certification readiness",
       "band": {
-        "pass": "Meets pass threshold (approx.)",
+        "pass": "Every checkpoint evaluated and at 95% or higher",
+        "partial": "Evaluated checkpoints all at 95% or higher, {count} not evaluated",
+        "short": "Some checkpoints under 95% (average 95% or higher)",
         "second": "Second-review range (85–95%)",
         "below": "Below threshold (<85%)"
       },
       "evaluated": "average over {evaluated} of 33 checkpoints with evidence",
       "belowTitle": "Checkpoints under 95% ({count}) — remediation priority",
       "belowChip": "{id} {title} · {rate}%",
-      "note": "An approximation of the expert-review pass threshold used by Korea's web accessibility quality certification (average compliance of the 33 checkpoints ≥95%; 85–95% triggers a second review), based on automated results and reviewer judgments. Checkpoints without evidence are excluded, and certification uses element-level scoring that may differ. Certification also includes a separate user evaluation (100% task success across disability types)."
+      "note": "Under Korea's Standard Audit Guideline for Web Accessibility Quality Certification Bodies (Dec. 2024), the expert review passes when every one of the 33 checkpoints reaches 95% or higher. The average across checkpoints is used for the second-review criterion (an average across all checkpoints of 85% or higher and under 95%). The figure above is the average of per-checkpoint page rates from automated checks and reviewer judgments; it is not an audit result. Checkpoints without evidence are left out of the average. In an audit, pages are selected according to the guideline's list of page types, and the same error in a common area is deducted on one page only. Certification also includes a separate user evaluation (100% task success across all disability types)."
     },
     "savePublic": "Save as public view",
     "savePublicHint": "Applies the current display mode to visitors via the share link and badge.",
     "savedPublic": "✓ Saved as public view",
+    "savePublicFailed": "Couldn't save. Please try again shortly.",
     "blind": {
       "label": "Blind review mode",
       "hint": "Enter judgments with automated results hidden (for research/audit). Screen-only — does not affect saving, sharing, or PDF.",
@@ -1005,7 +1026,7 @@
       "colDate": "Date",
       "colStatus": "Status",
       "colResult": "Result",
-      "complianceShort": "Compliance {rate}%"
+      "complianceShort": "Automated pass rate {rate}%"
     },
     "referral": {
       "title": "Level up",
@@ -1089,6 +1110,54 @@
         "active": "An audit is in progress. Try again after it finishes.",
         "failed": "Could not delete the account. Try again later or contact us.",
         "billingCancelFailed": "We could not cancel your international (Polar) subscription, so your account was not deleted. Please try again shortly, and contact us if this keeps happening."
+      }
+    },
+    "integrations": {
+      "title": "Integration keys",
+      "cardBody": "Issue and revoke keys that let external apps such as Jira request scans on your account.",
+      "manageLink": "Manage integration keys",
+      "backToMypage": "Back to My page",
+      "intro": "An external app holding an integration key can request web page scans under your account and fetch the results. Scans created with a key count toward your scan quota.",
+      "docsLink": "Integration API docs",
+      "issue": {
+        "title": "Issue a new key",
+        "nameLabel": "Key name",
+        "nameHint": "Use a name that tells you where the key is used, e.g. Jira integration. Up to 60 characters.",
+        "submit": "Issue",
+        "pending": "Issuing…",
+        "issuedTitle": "Key “{name}” issued",
+        "issuedBody": "This key is shown only once. Copy it into your external app now. If you lose it, revoke it and issue a new one.",
+        "keyLabel": "Issued key",
+        "copy": "Copy key",
+        "copied": "Key copied.",
+        "copyFailed": "Could not copy. Select the key and copy it manually.",
+        "error": {
+          "invalid": "Enter a key name between 1 and 60 characters.",
+          "limit": "You can have up to {max} active keys. Revoke a key you no longer use, then try again.",
+          "failed": "Could not issue the key. Please try again shortly."
+        }
+      },
+      "list": {
+        "title": "Your keys",
+        "empty": "You have not issued any keys yet.",
+        "colName": "Name",
+        "colPrefix": "Key prefix",
+        "colCreated": "Issued",
+        "colLastUsed": "Last used",
+        "colStatus": "Status",
+        "never": "Never used",
+        "active": "Active",
+        "revokedOn": "Revoked ({date})",
+        "revoke": "Revoke",
+        "revokeLabel": "Revoke key “{name}”",
+        "revokePending": "Revoking…",
+        "revokeConfirm": "Revoke key “{name}”? Apps using this key will be disconnected immediately. This cannot be undone.",
+        "cancel": "Cancel",
+        "revoked": "Key “{name}” revoked.",
+        "error": {
+          "invalid": "This key was already revoked or could not be found.",
+          "failed": "Could not revoke the key. Please try again shortly."
+        }
       }
     }
   },
@@ -1495,7 +1564,7 @@
       "colRate": "Rate",
       "colViolations": "Violations",
       "colLocale": "Locale",
-      "violationsCell": "{rules} rules · {nodes} elements"
+      "violationsCell": "{rules}{rules, plural, one { rule} other { rules}} · {nodes}{nodes, plural, one { element} other { elements}}"
     },
     "announcement": {
       "title": "Service notices",
@@ -1566,7 +1635,7 @@
         "amountMor": "Subscription amount (taxes excluded)",
         "endedReason": "End reason",
         "createdAt": "Created",
-        "nonManual": "Managing card and international subscriptions (canceling and so on) is on the way. For now you can only view their payments.",
+        "nonManual": "Users cancel card subscriptions themselves on their billing page. Here you can view payments, bring in refunds made at Toss, and settle subscriptions the billing cron left uncharged.",
         "morNote": "Cancel or refund international (Polar) subscriptions in the Polar dashboard. Webhooks and the billing cron reconcile bring the result to this page. Admin refunds are coming later."
       },
       "endedReason": {
@@ -1616,6 +1685,38 @@
           "migrationMissing": "Apply migration 0041, then try again.",
           "userNotFound": "User not found.",
           "failed": "Couldn't save. Please try again shortly."
+        }
+      },
+      "overdue": {
+        "title": {
+          "overdue": "Settle a late renewal",
+          "blocked": "Subscription of a blocked account"
+        },
+        "hint": {
+          "overdue": "This renewal is more than 48 hours late, so it was not charged automatically. Access has lapsed in the meantime. Decide what to do.",
+          "blocked": "Renewals are not charged while the account is blocked. If you unblock it, the next billing cron charges again."
+        },
+        "legend": "What to do",
+        "choice": {
+          "restart": "Continue with a new period from today: the late period is not charged, and the next billing cron charges the saved card. Let the user know first.",
+          "end": "End without charging: the subscription ends now and the user gets an email."
+        },
+        "confirm": "I have checked this choice",
+        "submit": "Apply",
+        "done": {
+          "restarted": "Continued with a new period from today. The next billing cron will charge it.",
+          "ended": "Ended the subscription without charging."
+        },
+        "errors": {
+          "off": "Billing mode is off.",
+          "invalid": "Choose what to do.",
+          "confirm": "Please tick the confirmation.",
+          "notConfigured": "The Toss keys or the encryption key are not set.",
+          "notFound": "No card subscription found in this mode.",
+          "notOverdue": "This subscription does not need settling. Reload the page to see its current state.",
+          "pending": "A payment is still being confirmed. Try again after the billing cron settles it.",
+          "changed": "The subscription changed in the meantime. Reload the page to see its current state.",
+          "failed": "Something went wrong. Check the error log."
         }
       },
       "subnav": {
@@ -1762,6 +1863,8 @@
           "retry_refunded": "Retries auto-canceled (no period to grant)",
           "retry_review": "Retries needing review",
           "halt_skipped": "Charges deferred by a halt",
+          "overdue_review": "Renewals over 48 hours late, not charged, needs review",
+          "blocked_review": "Not charged because the account is blocked, needs review",
           "end_canceled": "Ended after scheduled cancellation",
           "end_unpaid": "Ended for non-payment",
           "held": "Ending held (unresolved payment)",
@@ -1869,8 +1972,22 @@
         "orderId": "Polar order id",
         "newWindow": "(opens in a new window)",
         "noReceipt": "No receipt",
-        "refundNote": "Refunds are handled in the Toss merchant dashboard (an admin refund feature is on the way).",
-        "refundNoteMor": "Refunds are handled in the Polar dashboard (admin refunds are coming later). Refunded amounts include tax."
+        "refundNote": "Refund in the Toss merchant dashboard, then bring it in with the button below. If the fully refunded payment covers the current period, the subscription also ends and is no longer charged. Partial refunds only update the amount.",
+        "refundNoteMor": "Refunds are handled in the Polar dashboard (admin refunds are coming later). Refunded amounts include tax.",
+        "sync": {
+          "submit": "Bring in Toss refunds",
+          "found": "Recorded {refunded} full and {partial} partial refunds.",
+          "none": "No new refunds in the last {checked} payments.",
+          "ended": "The subscription has also ended.",
+          "incomplete": "{failed} payments could not be looked up at Toss. Try again in a moment.",
+          "errors": {
+            "off": "Billing mode is off.",
+            "invalid": "The subscription id is not valid.",
+            "notConfigured": "The Toss keys or the encryption key are not set.",
+            "notFound": "No card subscription found in this mode.",
+            "failed": "Something went wrong. Check the error log."
+          }
+        }
       }
     },
     "pager": {
@@ -1891,7 +2008,9 @@
     "kwcagOnlyTitle": "KWCAG-specific items (no WCAG mapping)",
     "levelAria": "Level",
     "itemIndexTitle": "The 33 KWCAG 2.2 checkpoints",
-    "itemIndexDesc": "Each checkpoint has its own page: how to test it, the matching WCAG success criteria, and what automation can decide."
+    "itemIndexDesc": "Each checkpoint has its own page: how to test it, the matching WCAG success criteria, and what automation can decide.",
+    "metaTitle": "Accessibility testing guide for KWCAG 2.2",
+    "readMore": "Full testing steps"
   },
   "extension": {
     "title": "Connect Chrome extension",
@@ -1916,7 +2035,10 @@
     "persistPrefix": "Still having trouble?",
     "contact": "Contact us",
     "digestLabel": "Error code",
-    "goScan": "Start a scan"
+    "goScan": "Start a scan",
+    "browsePrefix": "Places to start:",
+    "goGuide": "Testing guide",
+    "goDirectory": "Audited sites"
   },
   "about": {
     "title": "About",
@@ -1974,17 +2096,17 @@
       },
       "badge": {
         "name": "Accessibility badge",
-        "desc": "Verified domains get an SVG badge showing the latest compliance rate, ready to embed."
+        "desc": "Verified domains get an SVG badge showing the latest automated pass rate, ready to embed."
       },
       "schedule": {
         "name": "Scheduled scans and alerts",
-        "desc": "Verified domains are scanned automatically on the schedule you pick: daily, weekly or monthly (one domain per account per day). If compliance drops or new violations appear, you get an email; the dashboard shows the trend over time."
+        "desc": "Verified domains are scanned automatically on the schedule you pick: daily, weekly or monthly (one domain per account per day). If the pass rate drops or new violations appear, you get an email; the dashboard shows the trend over time."
       }
     },
     "honestyTitle": "Honest automation",
     "honestyDesc": "Automated tools can only find a portion of accessibility issues. We state that limit in the report itself, not in fine print, and mark everything requiring human judgment as a manual check with testing instructions. Our automated results alone cannot support a conformance claim — and you should be skeptical of any tool that says otherwise.",
     "openTitle": "GitHub",
-    "openDesc": "The code and development history of the scan engine, the WCAG/KWCAG mapping, and the Korean remediation guides are on GitHub. If a verdict looks wrong, check the reasoning there — or propose an improvement.",
+    "openDesc": "The code and development history of the scan engine, the WCAG/KWCAG mapping, and the remediation guides (English and Korean) are on GitHub. If a verdict looks wrong, check the reasoning there — or propose an improvement.",
     "ctaScan": "Start an audit",
     "ctaContact": "Contact",
     "name": {
@@ -1999,7 +2121,8 @@
       "slogan": "알리첵 — we make accessibility issues known, and check them off."
     },
     "kwcagPrimerTitle": "What is KWCAG 2.2?",
-    "kwcagPrimerDesc": "KWCAG 2.2 — the Korean Web Content Accessibility Guidelines — is South Korea's national standard, organised as 33 checkpoints across four principles: perceivable, operable, understandable, and robust. Korea's accessibility quality certification is assessed against it. It overlaps heavily with WCAG 2.2, but the grouping, wording, and a few requirements differ, so a product built to WCAG alone can still fall short of a Korean review. If you ship a service used in Korea, checking both at once is the cheapest way to find that out early rather than late."
+    "kwcagPrimerDesc": "KWCAG 2.2 — the Korean Web Content Accessibility Guidelines — is South Korea's national standard, organised as 33 checkpoints across four principles: perceivable, operable, understandable, and robust. Korea's accessibility quality certification is assessed against it. It overlaps heavily with WCAG 2.2, but the grouping, wording, and a few requirements differ, so a product built to WCAG alone can still fall short of a Korean review. If you ship a service used in Korea, checking both at once is the cheapest way to find that out early rather than late.",
+    "metaDescription": "A11y Check samples representative pages from one URL, audits them against WCAG 2.2 and KWCAG 2.2, and reports what to fix and how. Free and open source."
   },
   "impact": {
     "eyebrow": "Transparency metrics",
@@ -2013,10 +2136,10 @@
     },
     "improve": {
       "title": "Verified improvements",
-      "desc": "When a site is re-audited with fewer violations or a higher compliance rate than its first audit, we count it as a verified improvement.",
+      "desc": "When a site is re-audited with fewer violations or a higher pass rate than its first audit, we count it as a verified improvement.",
       "rescanned": "Sites re-audited",
       "improved": "Sites improved",
-      "avgGain": "Avg. compliance gain"
+      "avgGain": "Avg. pass rate gain"
     },
     "recent": {
       "title": "Audits in the last 30 days",
@@ -2029,22 +2152,23 @@
       "traffic": "Since {since}: {views} repository views ({visitors} visitors) · {clones} clones",
       "npm": "{downloads} npm downloads of the MCP server (@a11ychk/mcp) in the last 30 days — AI coding tools calling the engine directly"
     },
-    "note": "Metrics refresh hourly (last computed: {date}). Compliance rates cover the automated scope only — automated tools find part of all accessibility issues.",
+    "note": "Metrics refresh hourly (last computed: {date}). Pass rates cover the automated scope only — automated tools find part of all accessibility issues.",
     "cta": "Audit your site",
     "usage": {
       "title": "Report usage",
       "desc": "Signals that reports are turning into real remediation work.",
       "shared": "Shared reports",
       "aiFix": "AI fix request downloads"
-    }
+    },
+    "metaDescription": "Aggregate metrics on the change A11y Check creates for web accessibility, published openly. No individual site or user data is included."
   },
   "directory": {
     "eyebrow": "Public directory",
     "title": "Audited sites",
     "desc": "Sites audited with A11y Check that opted in to public listing. Anyone can view each report.",
-    "disclaimer": "The compliance rate shown is based on automated checks (axe + custom rules) and is not an official web accessibility quality certification. Only sites whose owners verified ownership and chose to list publicly appear here.",
+    "disclaimer": "The automated pass rate shown is based on automated checks (axe + custom rules) and is not an official web accessibility quality certification. Only sites whose owners verified ownership and chose to list publicly appear here.",
     "empty": "No sites have been publicly listed yet.",
-    "rate": "{rate}% compliant",
+    "rate": "{rate}% automated pass rate",
     "lastScanned": "Last audited {date}",
     "viewReport": "View report",
     "cta": "To audit your own site and issue a badge,",
@@ -2053,14 +2177,15 @@
     "detail": {
       "breadcrumb": "Breadcrumb",
       "metaTitle": "{name} web accessibility status | A11y Check",
-      "metaDescription": "Automated accessibility compliance of {name}: {rate}% — audited against KWCAG 2.2 and WCAG 2.2, with improvement areas.",
-      "rateLabel": "Automated compliance",
+      "metaDescription": "Automated pass rate of {name}: {rate}% — audited against KWCAG 2.2 and WCAG 2.2, with improvement areas.",
+      "rateLabel": "Automated pass rate",
       "scannedAt": "Scanned",
       "pages": "Pages scanned",
       "violations": "Violations",
       "itemsTitle": "Checkpoints needing improvement",
       "itemsDesc": "KWCAG checkpoints with automated violations. Each links to a remediation guide.",
-      "scanCta": "Scan your site too"
+      "scanCta": "Scan your site too",
+      "breadcrumbHome": "Home"
     }
   },
   "reset": {
@@ -2101,7 +2226,8 @@
     "privacy": "Privacy policy",
     "directory": "Audited sites",
     "groupGuideItems": "KWCAG checkpoint guides",
-    "notices": "Notices"
+    "notices": "Notices",
+    "bot": "About a11ychk-bot"
   },
   "serviceStatus": {
     "offlineTitle": "You are offline",
@@ -2166,7 +2292,7 @@
     "metaDescription": "A11y Check service notices — feature updates and changes."
   },
   "guideItem": {
-    "metaTitle": "How to test {name} — KWCAG 2.2 checkpoint {serial} | A11y Check",
+    "metaTitle": "How to test {name} — KWCAG checkpoint {serial} | A11y Check",
     "metaDescription": "How to evaluate KWCAG 2.2 checkpoint {serial} ({ksNo}), “{name}”. Covers the matching WCAG 2.2 success criteria ({wcag}), what automation can decide, what a person has to check, and how to fix failures.",
     "breadcrumbLabel": "Breadcrumb",
     "breadcrumbGuide": "Testing guide",
@@ -2189,7 +2315,8 @@
     "ctaTitle": "See how your own site does",
     "ctaDesc": "Enter a URL and we will check this checkpoint along with the other 32. One page can be audited without signing in.",
     "ctaButton": "Run a free check",
-    "relatedTitle": "Related checkpoints"
+    "relatedTitle": "Related checkpoints",
+    "breadcrumbHome": "Home"
   },
   "billing": {
     "checkout": {
@@ -2316,6 +2443,7 @@
         "pastDueBodyMor": "Polar will retry the payment. To update your card, use Manage billing (Polar) below.",
         "endingSoon": "The grace period is over, so this subscription will end soon. To keep using the plan, subscribe again after it ends.",
         "statusActiveUntil": "Active · until {date}",
+        "statusOverdue": "Checking the renewal · automatic payment is paused",
         "readOnly": "This subscription cannot be changed here right now.",
         "utcDate": "{date} (UTC)"
       },

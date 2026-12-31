@@ -55,3 +55,27 @@ describe("kwcag_checkpoint — 입력 해석과 결과", () => {
     expect(resolveKwcagItem("no-such")).toBeNull();
   });
 });
+
+describe("get_fix_guide — WCAG 2.2에서 폐기된 4.1.1", () => {
+  it("영어는 4.1.1만 걸린 규칙에 WCAG 번호를 싣지 않고 권고라고 알린다", () => {
+    const en = runFixGuideTool("a11ychk:markup-validity", "en");
+    expect(en.structuredContent.wcag).toEqual([]);
+    // 4.1.1은 권고라고 알리는 까닭 줄에만 나온다
+    expect(en.text.split("\n").filter((l) => l.includes("4.1.1") && !l.startsWith("Under WCAG 2.2"))).toEqual([]);
+    expect(en.text.split("\n")[0]).not.toContain("WCAG");
+    expect(en.text).toContain("Under WCAG 2.2 this is a best-practice advisory");
+  });
+  it("영어는 duplicate-id-aria를 4.1.2로 적는다", () => {
+    const en = runFixGuideTool("duplicate-id-aria", "en");
+    expect(en.structuredContent.wcag).toEqual(["4.1.2"]);
+    expect(en.text.split("\n")[0]).toContain("WCAG 4.1.2");
+    expect(en.text).not.toContain("best-practice advisory");
+  });
+  it("한국어는 예전 매핑 그대로다", () => {
+    for (const id of ["a11ychk:markup-validity", "duplicate-id-aria"]) {
+      const ko = runFixGuideTool(id, "ko");
+      expect(ko.structuredContent.wcag).toEqual(["4.1.1"]);
+      expect(ko.text.split("\n")[0]).toContain("WCAG 4.1.1 · KWCAG");
+    }
+  });
+});

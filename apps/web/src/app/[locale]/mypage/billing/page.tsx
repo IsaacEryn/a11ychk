@@ -7,6 +7,7 @@ import { Notice } from "@/components/Notice";
 import { cardLabel } from "@/lib/billing/cardLabel";
 import { manageReturnOf, returnErrorOf } from "@/lib/billing/checkout";
 import { billingMode, entitlementLivemodes, rowLivemode } from "@/lib/billing/config";
+import { settlePendingInitial } from "@/lib/billing/flows/pendingInitial";
 import { planNameFor } from "@/lib/billing/flows/subscribe";
 import { httpUrl } from "@/lib/billing/httpUrl";
 import {
@@ -17,9 +18,11 @@ import {
   nextChargeAt,
   paymentStatusKey,
   type ManagedSubscription,
+  type PaymentHistoryRow,
 } from "@/lib/billing/manageData";
-import { graceOver, graceUntil, upcomingChargeAt } from "@/lib/billing/period";
+import { graceOver, graceUntil, isRenewalOverdue, upcomingChargeAt } from "@/lib/billing/period";
 import { amountInMajorUnits } from "@/lib/billing/price";
+import { createBillingDeps } from "@/lib/billing/server";
 import { loadEntitlement } from "@/lib/entitlements";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -45,6 +48,9 @@ const hasStarted = (s: ManagedSubscription) => Date.now() >= Date.parse(s.curren
  * 보이고, 지난 날짜(유예 기한)는 보이지 않는다
  */
 const isEnding = (s: ManagedSubscription) => s.status === "past_due" && graceOver(s, Date.now());
+
+/** 결과를 모르는 토스 첫 결제 */
+const isPendingInitial = (p: PaymentHistoryRow) => p.provider === "toss" && p.kind === "initial" && p.status === "pending";
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -103,6 +109,13 @@ export default async function BillingManagePage({
     loadPaymentHistory(supabase, user.id, livemodes),
     loadCardSummaries(admin, user.id, [...new Set(tossRows.map((s) => s.livemode))]),
   ]);
+
+  // 결과를 모르는 첫 결제가 있으면 토스에 다시 물어 승인됐으면 바로 구독을 만든다(크론까지 하루를 기다리지 않게). 승인이 아니면
+  // 아무것도 바꾸지 않고, 여러 번 열려도 구독은 하나다. 메일은 응답 뒤에 보낸다
+  if (actionLivemode !== null && payments.some((p) => isPendingInitial(p) && p.livemode === actionLivemode)) {
+    const deps = createBillingDeps({ deferMail: true });
+    if (deps && (await settlePendingInitial(deps, user.id, actionLivemode))) redirect(`/${locale}/mypage/billing?result=subscribed`);
+  }
 
   const t = await getTranslations("billing.manage");
   const tTier = await getTranslations("mypage.tier");
@@ -278,9 +291,11 @@ export default async function BillingManagePage({
                 ? t("subscription.statusPastDue")
                 : s.cancel_at_period_end
                   ? t("subscription.statusScheduled", { date: day(s.current_period_end) })
-                  : canAct
-                    ? t("subscription.statusActive", { date: day(upcomingChargeAt(s.current_period_end)) })
-                    : t("subscription.statusActiveUntil", { date: day(s.current_period_end) });
+                  : isRenewalOverdue(s)
+                    ? t("subscription.statusOverdue")
+                    : canAct
+                      ? t("subscription.statusActive", { date: day(upcomingChargeAt(s.current_period_end)) })
+                      : t("subscription.statusActiveUntil", { date: day(s.current_period_end) });
               const card = cardLabel(cards.get(s.livemode), cardLocale);
               return (
                 <div key={s.id} className="mt-4">

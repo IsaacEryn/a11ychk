@@ -34,7 +34,7 @@ remediation guides for all 33 KWCAG 2.2 checkpoints.*
 멈추지 않고 **개선 작업으로 이어지는 산출물**을 만듭니다.
 
 - 🇰🇷 **KWCAG 2.2 한국어 규칙 카탈로그** — [`packages/core/src/catalog`](packages/core/src/catalog)에
-  **113개 규칙**(axe-core 98 + 자체 15, 최신 수치는 [커버리지 문서](docs/coverage.md))을 WCAG 2.2 성공기준과 **KWCAG 2.2 검사항목(33개)에 이중 매핑**하고, 규칙마다 한국어
+  **104개 규칙**(axe-core 89 + 자체 15, 최신 수치는 [커버리지 문서](docs/coverage.md))을 WCAG 2.2 성공기준과 **KWCAG 2.2 검사항목(33개)에 이중 매핑**하고, 규칙마다 한국어
   개선 가이드를 담았습니다. 이 카탈로그 자체가 접근성 실무자·개발자에게 독립적으로 유용한 자산입니다.
 - 🔧 **진단 → 수정 연결** — 위반마다 한국어 개선 방법 + AI 코딩 도구(Cursor·Copilot 등)에 그대로 투입
   가능한 **수정 요청 문서(Markdown·JSON)**를 자동 생성합니다.
@@ -91,7 +91,7 @@ Claude Code에서는 플러그인 하나로 감사 스킬 2종과 검사 엔진(
 - `/a11ychk:a11y-audit` — 검사 → 수정 → 재검사 루프 (배포 전 점검)
 - `/a11ychk:kwcag-audit` — KWCAG 2.2 33개 검사항목 관점 점검
 
-MCP 서버만 쓰려면 (Cursor 등 다른 클라이언트 포함):
+MCP 서버만 쓰려면 (Cursor 등 다른 클라이언트 포함). Node.js 22.19 이상이 필요합니다:
 
 ```bash
 claude mcp add a11ychk -- npx -y @a11ychk/mcp
@@ -154,9 +154,10 @@ npm run typecheck && npm run lint
 ## 보안 원칙
 
 - 모든 시크릿은 환경변수로만 관리 — 저장소에는 `.env.example`만 존재
-- 사용자 입력 URL은 SSRF 가드(스킴 검증 → DNS resolve → 사설 대역 차단 → 브라우저 DNS 핀 → redirect 재검증)를 통과
+- 사용자 입력 URL은 SSRF 가드(스킴 검증 → DNS resolve → 사설 대역 차단 → redirect 재검증)를 통과하고, 검사 브라우저의 모든 연결은 같은 기준의 프록시를 통과
 - Supabase RLS로 사용자 데이터 격리, service role은 서버에서 권한 검증 후에만 사용
-- 검사 횟수 제한(일/주/월) + robots.txt 존중, CSP nonce·표준 보안 헤더 적용
+- 검사 횟수 제한(일/주/월) + robots.txt 존중, 표준 보안 헤더 적용
+- CSP에서 인라인 스크립트는 nonce(요청마다 렌더하는 페이지) 또는 빌드 때 계산한 해시(정적 공개 페이지)로만 허용
 
 ## 기여
 

@@ -7,6 +7,12 @@
 import type { CrawlOptions, CrawlResult } from "../types";
 import { guardedFetch } from "../security/urlGuard";
 import { fetchRobots, isPathAllowed, type RobotsRules } from "../security/robots";
+import { coreMessage } from "../catalog/diagnostics";
+import { readBodyText } from "../util/bodyText";
+import { readStartTags } from "../util/htmlTags";
+
+/** 루트 HTML에서 읽는 양의 상한 */
+export const ROOT_HTML_MAX_BYTES = 3_000_000;
 
 /** 문서·미디어 등 HTML이 아닌 것으로 추정되는 확장자 */
 const NON_HTML_EXT =
@@ -58,12 +64,17 @@ function isWwwVariant(a: string, b: string): boolean {
 
 /** 루트 HTML에서 사이트가 선언한 대표 URL(<link rel=canonical> 우선, 없으면 og:url)을 추출. */
 export function extractDeclaredCanonical(html: string): string | null {
-  const linkTag = /<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>/i.exec(html)?.[0];
-  const fromLink = linkTag ? /\bhref\s*=\s*["']([^"']+)["']/i.exec(linkTag)?.[1] : undefined;
-  if (fromLink) return fromLink.trim();
-  const ogTag = /<meta\b[^>]*\bproperty\s*=\s*["']og:url["'][^>]*>/i.exec(html)?.[0];
-  const fromOg = ogTag ? /\bcontent\s*=\s*["']([^"']+)["']/i.exec(ogTag)?.[1] : undefined;
-  return fromOg ? fromOg.trim() : null;
+  let fromOg: string | undefined;
+  for (const { name, attrs } of readStartTags(html, ["link", "meta"])) {
+    if (name === "link" && attrs.get("rel")?.trim().toLowerCase() === "canonical") {
+      const href = attrs.get("href")?.trim();
+      if (href) return href;
+    }
+    if (name === "meta" && attrs.get("property")?.trim().toLowerCase() === "og:url") {
+      fromOg ??= attrs.get("content")?.trim();
+    }
+  }
+  return fromOg || null;
 }
 
 /**
@@ -90,7 +101,7 @@ export async function resolveCanonicalRoot(
     let canonicalRoot = finalUrl && isWwwVariant(finalUrl, rootUrl) ? finalUrl : rootUrl;
     let rootHtml: string | undefined;
     const contentType = res.headers.get("content-type") ?? "";
-    if (res.ok && contentType.includes("html")) rootHtml = (await res.text()).slice(0, 3_000_000);
+    if (res.ok && contentType.includes("html")) rootHtml = await readBodyText(res, ROOT_HTML_MAX_BYTES);
 
     // 리다이렉트로 www가 결정되지 않았다면, 루트 HTML이 선언한 대표 URL을 본다(호스트만, www 변형만).
     if (canonicalRoot === rootUrl && rootHtml) {
@@ -112,13 +123,11 @@ export async function resolveCanonicalRoot(
   }
 }
 
-/** HTML에서 <a href> 후보 추출 (경량 파서 — DOM 없이 정규식 사용) */
+/** HTML에서 <a href> 후보 추출 (경량 파서 — DOM 없이 시작 태그만 읽는다) */
 export function extractLinks(html: string, baseUrl: string): string[] {
   const out = new Set<string>();
-  const re = /<a\b[^>]*?\bhref\s*=\s*("([^"]*)"|'([^']*)')/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    const href = (m[2] ?? m[3] ?? "").trim();
+  for (const { attrs } of readStartTags(html, ["a"])) {
+    const href = (attrs.get("href") ?? "").trim();
     if (!href || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:") || href.startsWith("tel:")) {
       continue;
     }
@@ -145,32 +154,50 @@ export interface Candidate {
 
 const SITEMAP_MAX_BYTES = 2_000_000;
 
-/** sitemap XML을 `<url>`/`<sitemap>` 블록 단위로 파싱해 형제 신호(lastmod·priority 등)를 함께 묶는다. */
+/** `<name>글</name>`의 글. 안에 다른 태그가 있으면 없는 것으로 본다. from부터 찾고 다음 찾을 위치도 준다. */
+function readElementText(xml: string, name: string, from = 0): { text: string; next: number } | null {
+  const open = new RegExp(`<${name}>`, "gi");
+  open.lastIndex = from;
+  if (!open.test(xml)) return null;
+  const end = xml.indexOf("<", open.lastIndex);
+  if (end === -1) return null;
+  const closed = xml.slice(end, end + name.length + 3).toLowerCase() === `</${name}>`;
+  return { text: closed ? xml.slice(open.lastIndex, end).trim() : "", next: end };
+}
+
+/**
+ * sitemap XML을 `<url>`/`<sitemap>` 블록 단위로 파싱해 형제 신호(lastmod·priority 등)를 함께 묶는다.
+ * 여는 태그와 닫는 태그를 앞으로만 찾는다 — 닫히지 않은 블록이 많아도 읽은 곳을 다시 읽지 않는다.
+ */
 function parseSitemapXml(xml: string): { entries: SitemapEntry[]; isIndex: boolean } {
   const isIndex = /<sitemapindex[\s>]/i.test(xml);
   const entries: SitemapEntry[] = [];
-  const blockRe = /<(url|sitemap)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  const openRe = /<(url|sitemap)(?=[\s/>])/gi;
   let m: RegExpExecArray | null;
-  while ((m = blockRe.exec(xml)) !== null) {
-    const body = m[2] ?? "";
-    const loc = /<loc>\s*([^<]+?)\s*<\/loc>/i.exec(body)?.[1]?.trim();
+  while ((m = openRe.exec(xml)) !== null) {
+    const bodyStart = xml.indexOf(">", openRe.lastIndex);
+    if (bodyStart === -1) break;
+    const close = new RegExp(`</${m[1]}>`, "gi");
+    close.lastIndex = bodyStart + 1;
+    const end = close.exec(xml);
+    if (!end) break;
+    openRe.lastIndex = close.lastIndex;
+    const body = xml.slice(bodyStart + 1, end.index);
+    const field = (name: string) => readElementText(body, name)?.text || undefined;
+    const loc = field("loc");
     if (!loc) continue;
-    const lastmod = /<lastmod>\s*([^<]+?)\s*<\/lastmod>/i.exec(body)?.[1]?.trim();
-    const priorityRaw = /<priority>\s*([^<]+?)\s*<\/priority>/i.exec(body)?.[1]?.trim();
-    const changefreq = /<changefreq>\s*([^<]+?)\s*<\/changefreq>/i.exec(body)?.[1]?.trim();
-    const priority = priorityRaw ? Number(priorityRaw) : NaN;
+    const priority = Number(field("priority") ?? NaN);
     entries.push({
       loc,
-      lastmod: lastmod || undefined,
+      lastmod: field("lastmod"),
       priority: Number.isFinite(priority) ? priority : undefined,
-      changefreq: changefreq || undefined,
+      changefreq: field("changefreq"),
     });
   }
   // 블록 매칭이 하나도 없으면(비표준 형식) bare <loc>만이라도 회수
   if (entries.length === 0) {
-    for (const lm of xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)) {
-      const loc = (lm[1] ?? "").trim();
-      if (loc) entries.push({ loc });
+    for (let at = readElementText(xml, "loc"); at; at = readElementText(xml, "loc", at.next)) {
+      if (at.text) entries.push({ loc: at.text });
     }
   }
   return { entries, isIndex };
@@ -191,7 +218,7 @@ export async function fetchSitemapEntries(
   try {
     const res = await fetcher(new URL("/sitemap.xml", origin).toString());
     if (!res.ok) return [];
-    const { entries, isIndex } = parseSitemapXml((await res.text()).slice(0, SITEMAP_MAX_BYTES));
+    const { entries, isIndex } = parseSitemapXml(await readBodyText(res, SITEMAP_MAX_BYTES));
     if (!isIndex) return entries.slice(0, maxEntries);
     // sitemap index → same-origin 하위 sitemap 상위 N개 순회
     const children = entries
@@ -204,7 +231,7 @@ export async function fetchSitemapEntries(
       try {
         const childRes = await fetcher(child);
         if (!childRes.ok) continue;
-        collected.push(...parseSitemapXml((await childRes.text()).slice(0, SITEMAP_MAX_BYTES)).entries);
+        collected.push(...parseSitemapXml(await readBodyText(childRes, SITEMAP_MAX_BYTES)).entries);
       } catch {
         // 이 하위 sitemap만 건너뛴다
       }
@@ -328,7 +355,7 @@ export async function collectCandidateEntries(
     if (rootHtml === undefined) {
       const res = await fetcher(rootUrl);
       const contentType = res.headers.get("content-type") ?? "";
-      if (res.ok && contentType.includes("html")) rootHtml = (await res.text()).slice(0, 3_000_000);
+      if (res.ok && contentType.includes("html")) rootHtml = await readBodyText(res, ROOT_HTML_MAX_BYTES);
     }
     if (rootHtml) {
       linkCandidates = filterCandidateEntries(
@@ -378,7 +405,7 @@ export async function collectCandidates(
 export async function collectPages(rootRawUrl: string, options: CrawlOptions): Promise<CrawlResult> {
   const fetcher = options.fetcher ?? ((u: string) => guardedFetch(u));
   const input = normalizeUrl(rootRawUrl);
-  if (!input) throw new Error(`올바르지 않은 URL: ${rootRawUrl}`);
+  if (!input) throw new Error(coreMessage("invalidUrl", { url: rootRawUrl }));
 
   // 대표 도메인 확정 — apex→www 등 리다이렉트 최종 URL을 이후 same-origin 기준으로 삼는다
   const { canonicalRoot, rootHtml } = await resolveCanonicalRoot(input, fetcher);
@@ -388,7 +415,7 @@ export async function collectPages(rootRawUrl: string, options: CrawlOptions): P
   const robots = await fetchRobots(origin);
   const rootPath = new URL(rootUrl).pathname + new URL(rootUrl).search;
   if (!isPathAllowed(robots, rootPath)) {
-    throw new Error("해당 페이지는 robots.txt에서 크롤링을 허용하지 않습니다.");
+    throw new Error(coreMessage("robotsDisallowed"));
   }
 
   const max = Math.max(1, options.maxPages);

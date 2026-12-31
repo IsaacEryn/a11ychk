@@ -26,6 +26,18 @@ export function earliestChargeAt(periodEnd: string): string {
 export function upcomingChargeAt(periodEnd: string, now: number = Date.now()): string {
   return new Date(Math.max(now, Date.parse(earliestChargeAt(periodEnd)))).toISOString();
 }
+
+/** 정기결제 갱신 크론·결제사 웹훅이 늦어도 권한이 끊기지 않게 주는 여유(이용 권한 판정이 쓴다 — lib/entitlements.ts) */
+export const RENEWAL_GRACE_MS = 2 * DAY_MS;
+
+/**
+ * 갱신이 여유보다 오래 밀린 진행 중 구독 — 이용이 이미 끊겼으므로 지난 기간의 요금을 자동으로 청구하지 않고 운영자가 정한다
+ * (flows/overdue.ts). 해지 예약은 밀렸어도 그대로 끝내면 되니 여기에 들지 않는다.
+ */
+export function isRenewalOverdue(sub: { provider: string; status: string; cancel_at_period_end: boolean; current_period_end: string }, now: number = Date.now()): boolean {
+  return sub.provider === "toss" && sub.status === "active" && !sub.cancel_at_period_end && now >= Date.parse(sub.current_period_end) + RENEWAL_GRACE_MS;
+}
+
 export const GRACE_DAYS = 7;
 /** 첫 실패 뒤 재시도 시점(결제 예정 시각 기준 +N일) */
 const RETRY_OFFSET_DAYS = [1, 3, 5] as const;

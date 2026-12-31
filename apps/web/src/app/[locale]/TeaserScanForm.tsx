@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Turnstile, CAPTCHA_ENABLED, resetTurnstile } from "@/components/Turnstile";
 import { appFetch } from "@/lib/serviceStatus";
+import { sanitizePrefillUrl } from "@/lib/prefillUrl";
+import { useAuthHint } from "@/lib/authHint";
 
 /** /api/teaser-scan 응답(서버에서 로컬라이즈·트리밍 완료 — 규칙당 위치 1개만 옴) */
 interface TeaserRule {
@@ -25,6 +27,8 @@ interface TeaserResult {
   byImpact: Record<TeaserRule["impact"], number>;
   ruleCount: number;
   totalNodes: number;
+  /** 목록·수치에서 뺀 모범 사례 권고 규칙 수. 배포 전 서버의 응답에는 없을 수 있다 */
+  advisoryCount?: number;
   rules: TeaserRule[];
   cached: boolean;
 }
@@ -40,20 +44,38 @@ const IMPACT_COLOR: Record<TeaserRule["impact"], string> = {
 /**
  * 비로그인 맛보기 검사 — URL 1개를 즉석 검사해 같은 자리에서 결과를 보여준다.
  * 결과는 저장되지 않으며(고지), 위반 위치는 규칙당 1개만 표시된다(나머지는 가입 후).
+ *
+ * 비회원 전용이다. 랜딩이 정적 HTML이라 서버는 회원 여부를 모르므로, 첫 페인트는 .auth-out이 가리고
+ * 하이드레이션 뒤에는 로그인 힌트를 보고 아예 그리지 않는다.
  */
-export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
+export function TeaserScanForm() {
   const t = useTranslations("landing.teaser");
   const locale = useLocale() === "en" ? "en" : "ko";
-  // 딥링크 프리필 — 제출은 Turnstile 통과 후 사용자 클릭으로만 (자동 제출 없음)
-  const [url, setUrl] = useState(initialUrl ?? "");
+  const signedIn = useAuthHint();
+  // 딥링크(?url=) 프리필 — 제출은 Turnstile 통과 후 사용자 클릭으로만 (자동 제출 없음)
+  const [url, setUrl] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errorCode, setErrorCode] = useState<string>("");
   const [result, setResult] = useState<TeaserResult | null>(null);
 
+  // 정적 페이지라 검색어는 브라우저에서만 읽힌다. 사용자가 이미 입력했으면 덮어쓰지 않는다.
+  // (회원의 딥링크는 프록시가 /scan으로 보내므로 여기까지 오지 않는다)
+  useEffect(() => {
+    const prefill = sanitizePrefillUrl(new URLSearchParams(window.location.search).get("url"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 외부(주소창) 값을 마운트 때 한 번 반영
+    if (prefill) setUrl((cur) => cur || prefill);
+  }, []);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (status === "loading") return;
+    // 버튼을 꺼 두지 않고, 보안 확인이 아직이면 글로 알린다
+    if (CAPTCHA_ENABLED && !token) {
+      setErrorCode("captchaPending");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setErrorCode("");
     setResult(null);
@@ -83,7 +105,9 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
     }
   }
 
-  const errorKeys = ["invalidUrl", "captcha", "ipLimit", "globalCap", "robots", "scanFailed", "unavailable", "network"];
+  if (signedIn) return null;
+
+  const errorKeys = ["invalidUrl", "captcha", "captchaPending", "ipLimit", "globalCap", "robots", "scanFailed", "unavailable", "network"];
   const errorKey = errorKeys.includes(errorCode) ? errorCode : "scanFailed";
 
   return (
@@ -110,8 +134,7 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
             />
             <button
               type="submit"
-              disabled={status === "loading" || (CAPTCHA_ENABLED && !token)}
-              className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-6 py-3 text-base font-bold text-[var(--color-paper)] shadow-[4px_4px_0_0_var(--color-line)] hover:bg-[var(--color-seal-deep)] disabled:opacity-60"
+              className="rounded border-[1.5px] border-[var(--color-seal)] bg-[var(--color-seal)] px-6 py-3 text-base font-bold text-[var(--color-paper)] shadow-[4px_4px_0_0_var(--color-line)] hover:bg-[var(--color-seal-deep)]"
             >
               {status === "loading" ? t("loading") : t("submit")}
             </button>
@@ -120,9 +143,10 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
           <p className="mt-2 text-xs text-[var(--color-ink-faint)]">{t("notSaved")}</p>
         </form>
 
-        {/* 진행·오류 안내 (SR 포함) */}
+        {/* 진행·완료·오류 안내 — 결과는 아래에 따로 나타나므로 끝났다는 사실과 요약을 여기서 알린다 */}
         <p role="status" aria-live="polite" className="mt-3 text-sm font-semibold">
           {status === "loading" && t("loadingNote")}
+          {status === "done" && result && t("doneNote", { rate: result.rate, count: result.ruleCount })}
           {status === "error" && <span className="text-[var(--color-crit)]">{t(`errors.${errorKey}`)}</span>}
           {(errorCode === "ipLimit" || errorCode === "globalCap") && (
             <Link href="/login" className="ml-2 font-bold text-[var(--color-seal)] underline underline-offset-4">
@@ -194,6 +218,11 @@ export function TeaserScanForm({ initialUrl }: { initialUrl?: string } = {}) {
                   </li>
                 ))}
               </ul>
+            )}
+            {(result.advisoryCount ?? 0) > 0 && (
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-ink-soft)]">
+                {t("advisoryNote", { count: result.advisoryCount ?? 0 })}
+              </p>
             )}
 
             {/* 가입 유도 — 잠긴 기능 안내 */}

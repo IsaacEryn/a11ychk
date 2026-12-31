@@ -299,3 +299,44 @@ describe("WCAG 2.2 SC 매트릭스 (WCAG-EM)", () => {
     expect(s.sample?.technologies).toContain("HTML");
   });
 });
+
+describe("WCAG 2.2 매핑 — 폐기된 4.1.1은 세지 않고, duplicate-id-aria는 4.1.2로 센다", () => {
+  const violation = (ruleId: string, tags: string[]) => ({
+    ruleId,
+    impact: "critical" as const,
+    tags,
+    helpUrl: "",
+    nodes: [{ selector: "#a", html: "<div id=a>", failureSummary: "" }],
+  });
+
+  it("duplicate-id-aria만 실패하면 WCAG 매트릭스 4.1.2가 실패하고 4.1.1 행은 없다", () => {
+    const s = aggregateScan([page({ violations: [violation("duplicate-id-aria", ["wcag2a", "wcag412"])] })], "4.12.0");
+    const row = s.wcagMatrix?.find((r) => r.scId === "4.1.2");
+    expect(row?.outcome).toBe("failed");
+    expect(row?.ruleIds).toEqual(["duplicate-id-aria"]);
+    expect(s.wcagMatrix?.some((r) => r.scId === "4.1.1")).toBe(false);
+    // KWCAG 쪽은 예전 그대로 — 마크업 오류 방지(valid-markup) 위반
+    const kw = s.kwcagMatrix.find((r) => r.itemId === "valid-markup");
+    expect(kw?.status).toBe("fail");
+    expect(kw?.ruleIds).toEqual(["duplicate-id-aria"]);
+    expect(s.bestPractice).toBeUndefined();
+  });
+
+  it("4.1.1만 걸린 규칙(마크업 오류·문서 id 중복·조작 요소 id 중복)은 어떤 WCAG 행에도 들어가지 않고 KWCAG는 그대로 실패", () => {
+    for (const [ruleId, tags] of [
+      ["a11ychk:markup-validity", []],
+      ["a11ychk:duplicate-id", []],
+      ["duplicate-id-active", ["wcag2a-obsolete", "wcag411", "deprecated"]],
+      // 카탈로그에 없는 규칙이 axe 태그로 4.1.1만 달고 와도 같다
+      ["duplicate-id", ["wcag2a-obsolete", "wcag411"]],
+    ] as const) {
+      const s = aggregateScan([page({ violations: [violation(ruleId, [...tags])] })], "4.12.0");
+      expect(s.wcagMatrix?.filter((r) => r.ruleIds.includes(ruleId))).toEqual([]);
+      if (ruleId !== "duplicate-id") {
+        expect(s.kwcagMatrix.find((r) => r.itemId === "valid-markup")?.status).toBe("fail");
+      }
+      // 저장되는 권고 목록은 바뀌지 않는다(한국어 출력은 이 규칙을 위반으로 보인다)
+      expect(s.bestPractice).toBeUndefined();
+    }
+  });
+});
