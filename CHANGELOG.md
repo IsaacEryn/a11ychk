@@ -12,6 +12,42 @@ carry their own versions.*
 
 ---
 
+## 검사 엔진 axe-core 4.14, 레이블과 네임 규칙 / axe-core 4.14 with the label-in-name rule — v1.5.0
+
+### 한국어
+
+**검사 엔진을 axe-core 4.12.1에서 4.14.1로 올려, 같은 페이지에서 새 위반이 나올 수 있습니다.** 레이블과 네임(WCAG
+2.5.3) 규칙 `label-content-name-mismatch`가 새로 돌기 때문입니다. 버튼이나 링크에 보이는 글자가 `aria-label` 같은
+접근 가능한 이름에 들어 있지 않으면 위반이고, 심각도는 serious입니다. `fail-on`을 `serious`로 두었다면 전에
+통과하던 잡이 실패할 수 있습니다.
+
+axe는 두 글자를 단어 단위로 견줘서 「검색」 버튼의 이름이 「검색하기」여도 위반으로 봅니다. 한국어는 조사와 어미가 붙는
+말이라 이런 경우는 통과로 바로잡았고, 띄어쓰기만 다르면 사람이 확인할 항목으로 남깁니다.
+
+색 대비는 겹쳐 놓은 요소의 배경을 더 정확히 찾습니다. 위반이 늘 수도, 줄 수도 있습니다. 한국어 결과에서 일부 실패
+설명이 다른 문장으로 나오거나 영어로 남던 것도 고쳤습니다.
+
+안에서 쓰는 `actions/setup-node`와 `actions/cache`가 Node 24에서 도는 판으로 올라갔습니다. GitHub이 제공하는 러너는
+그대로 쓰면 되고, 자체 러너는 2.327.1 이상이어야 합니다.
+
+### English
+
+**The scan engine moves from axe-core 4.12.1 to 4.14.1, so the same page can report new violations.** The label-in-name
+rule `label-content-name-mismatch` (WCAG 2.5.3) now runs. It fails a button or link whose visible text is missing from
+its accessible name, such as an `aria-label`, with serious impact. If `fail-on` is set to `serious`, a job that used to
+pass may now fail.
+
+axe compares the two texts word by word. Korean attaches particles and endings to words without spaces, so a button that
+shows 「검색」 (search) and is named 「검색하기」 (do a search) would fail even though the name contains the label. Those
+cases now pass, and texts that differ only in spacing are left for manual review.
+
+Color contrast finds the background of overlapping elements more accurately, so contrast violations can go up or down.
+
+The bundled `actions/setup-node` and `actions/cache` now run on Node 24. GitHub-hosted runners need no change;
+self-hosted runners must be version 2.327.1 or later.
+
+---
+
 ## 검사하지 못한 URL이 있으면 잡 실패, 영어 결과 / Jobs fail on unscanned URLs, English output — v1.4.0
 
 ### 한국어
